@@ -25,6 +25,7 @@ import { DriveResource, PomodoroMode } from '../types';
 import { getTodayCurriculum, getWeekCurriculum, loadDriveCurriculum } from '../services/curriculum';
 import { suggestLessonFocus } from '../services/gemini';
 import { DailyPracticeModal } from './DailyPracticeModal';
+import { GuidedSessionView } from './GuidedSessionView';
 
 interface PhaseBlock {
   label: string;
@@ -86,14 +87,21 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
   const [loadingFocusId, setLoadingFocusId] = useState<string | null>(null);
   const [focusError, setFocusError] = useState<Record<string, string>>({});
   const [practiceDoc, setPracticeDoc] = useState<DriveResource | null>(null);
+  const [showGuided, setShowGuided] = useState(false);
 
   useEffect(() => {
     loadDriveCurriculum().then(setAllDocs).catch(() => {});
   }, []);
 
   const todayPlan = useMemo(
-    () => getTodayCurriculum(allDocs, progress.currentStage, progress.startDate, progress.completedDocs || []),
-    [allDocs, progress.currentStage, progress.startDate, progress.completedDocs]
+    () =>
+      getTodayCurriculum(
+        allDocs,
+        progress.currentStage,
+        progress.currentLessonDay || 1,
+        progress.completedDocs || []
+      ),
+    [allDocs, progress.currentStage, progress.currentLessonDay, progress.completedDocs]
   );
 
   const [selectedWeek, setSelectedWeek] = useState<number>(1);
@@ -204,6 +212,30 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
 
   return (
     <div className="space-y-6">
+      {/* Guided 90-Minute Study Hero Banner */}
+      <div className="rounded-2xl border border-indigo-500/40 bg-gradient-to-r from-indigo-600/20 via-slate-900 to-emerald-600/15 p-5 flex items-center justify-between flex-wrap gap-4">
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-300">
+            <Sparkles className="w-4 h-4 text-amber-400" />
+            Học Dẫn Dắt 90 Phút • Không cần mở sách PDF
+          </div>
+          <h1 className="text-xl sm:text-2xl font-extrabold">
+            Ngày {todayPlan.dayNumber}/280 (Tuần {todayPlan.weekNumber}/40) — {todayPlan.focusMode}
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-300">
+            App dẫn từng bước: <strong>15p Ôn SRS</strong> → <strong>45p Lý thuyết &amp; 10+ câu Bài tập</strong> →{' '}
+            <strong>30p Thực hành Output</strong>. Chưa học xong hôm nay sẽ tự động dồn sang ngày mai!
+          </p>
+        </div>
+        <button
+          onClick={() => setShowGuided(true)}
+          className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg transition shrink-0"
+        >
+          <PlayCircle className="w-5 h-5" />
+          Bắt đầu Buổi học 90 phút
+        </button>
+      </div>
+
       {/* Top Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
@@ -591,6 +623,9 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
 
       {practiceDoc && (
         <DailyPracticeModal doc={practiceDoc} onClose={() => setPracticeDoc(null)} />
+      )}
+      {showGuided && (
+        <GuidedSessionView plan={todayPlan} onClose={() => setShowGuided(false)} />
       )}
 
       {/* 4 Stages Selector */}

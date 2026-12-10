@@ -14,7 +14,13 @@ export interface DailyPracticeSet {
   unitTitle: string;
   estimatedMinutes: number;
   summaryNotes: string[];
+  readingPassage?: string;
   questions: QuizQuestion[];
+  outputTask: {
+    type: 'writing' | 'speaking';
+    prompt: string;
+    checklist: string[];
+  };
 }
 
 export const BUILTIN_PRACTICE_SETS: DailyPracticeSet[] = [
@@ -92,6 +98,11 @@ export const BUILTIN_PRACTICE_SETS: DailyPracticeSet[] = [
         explanation: 'Rút gọn mệnh đề bị động ("Because they are faced with...") → dùng V3/ed ("Faced").',
       },
     ],
+    outputTask: {
+      type: 'writing',
+      prompt: 'Viết 3–5 câu mô tả thói quen học tập hoặc xu hướng sử dụng phương tiện công cộng ở thành phố bạn, bắt buộc dùng ít nhất 1 câu Hiện tại hoàn thành và 1 câu Điều kiện loại 2 hoặc Đảo ngữ.',
+      checklist: ['Dùng đúng thì Present Perfect (since/for)', 'Có ít nhất 1 câu phức / điều kiện', 'Kiểm tra chia động từ số ít/nhiều'],
+    },
   },
   {
     id: 'prac-gd1-vocab-1',
@@ -167,6 +178,11 @@ export const BUILTIN_PRACTICE_SETS: DailyPracticeSet[] = [
         explanation: '"sedentary lifestyle" = lối sống ngồi nhiều, ít vận động.',
       },
     ],
+    outputTask: {
+      type: 'speaking',
+      prompt: 'Nói trong 1–2 phút về chủ đề: "What environmental problems exist in your city and how can we mitigate them?" (Cố gắng dùng: mitigate, exacerbate, get rid of, put forward).',
+      checklist: ['Dùng ít nhất 2 từ/cụm từ vừa học', 'Nêu rõ Nguyên nhân → Giải pháp', 'Thu âm và nghe lại phát âm âm cuối'],
+    },
   },
   {
     id: 'prac-gd1-listening-1',
@@ -246,6 +262,11 @@ export const BUILTIN_PRACTICE_SETS: DailyPracticeSet[] = [
         explanation: 'Dự đoán loại từ (N, Adj, Number) giúp tai bắt đúng từ khóa khi audio chạy.',
       },
     ],
+    outputTask: {
+      type: 'speaking',
+      prompt: 'Đọc to 5 câu chứa số liệu và ngày tháng bằng tiếng Anh (ví dụ: £55, 21st May, 07744-82910, 14th vs 40th) và ghi âm để tự kiểm tra trọng âm -teen / -ty.',
+      checklist: ['Phát âm rõ trọng âm thirTEEN vs THIRty', 'Đọc rõ đuôi -th ở ngày tháng'],
+    },
   },
   {
     id: 'prac-gd2-reading-1',
@@ -330,6 +351,11 @@ export const BUILTIN_PRACTICE_SETS: DailyPracticeSet[] = [
         explanation: 'Passage 1 dễ nhất (15p), Passage 2 trung bình (20p), Passage 3 khó và dài nhất (25p).',
       },
     ],
+    outputTask: {
+      type: 'writing',
+      prompt: 'Chọn 2 câu bị sai ở trên, viết lại bằng ngôn ngữ của bạn (Paraphrase) để ghi nhớ cặp từ đồng nghĩa (ví dụ: surge = sharp increase, costly = unaffordable).',
+      checklist: ['Ghi lại các bẫy đã mắc vào Error Log', 'Paraphrase ít nhất 2 cụm từ học thuật'],
+    },
   },
   {
     id: 'prac-gd3-writing-1',
@@ -407,6 +433,11 @@ export const BUILTIN_PRACTICE_SETS: DailyPracticeSet[] = [
         explanation: 'Mỗi Body ~90–110 từ đủ sâu để đạt Task Response 6.5–7.5 mà vẫn kịp thời gian 40 phút.',
       },
     ],
+    outputTask: {
+      type: 'writing',
+      prompt: 'Viết 1 đoạn thân bài PEEL hoàn chỉnh (90–110 từ) cho đề: "Some people believe that governments should invest more in public transport than in building new roads. To what extent do you agree?"',
+      checklist: ['Câu 1 (Point): Nêu trực tiếp luận điểm', 'Câu 2–3 (Explain): Giải thích Nguyên nhân → Hệ quả', 'Câu 4 (Example): Ví dụ cụ thể', 'Bấm chấm bài bằng Gemini AI'],
+    },
   },
 ];
 

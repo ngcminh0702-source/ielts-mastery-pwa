@@ -90,22 +90,16 @@ export interface DailyLessonPlan {
 }
 
 /**
- * Chia lộ trình 40 tuần (280 ngày) theo tỷ lệ 70% Input (Thứ 2-6 / 5 ngày) và 30% Output (Thứ 7-CN / 2 ngày),
- * ưu tiên các tài liệu chưa hoàn thành trong giai đoạn hiện tại.
+ * Lấy bài học hiện tại theo cơ chế Sequential Rollover (`currentLessonDay`):
+ * Nếu hôm nay chưa hoàn thành, `currentLessonDay` giữ nguyên cho ngày hôm sau (tự động đẩy lùi lịch).
  */
 export function getTodayCurriculum(
   allDocs: DriveResource[],
   currentStage: number,
-  startDateISO: string,
+  currentLessonDay: number,
   completedDocs: string[]
 ): DailyLessonPlan {
-  const start = new Date(startDateISO + 'T00:00:00');
-  const now = new Date();
-  const diffDays = Math.max(
-    0,
-    Math.floor((now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24))
-  );
-  const dayNumber = (diffDays % 280) + 1;
+  const dayNumber = Math.min(280, Math.max(1, currentLessonDay || 1));
   const weekNumber = Math.ceil(dayNumber / 7);
   const dayOfWeekIdx = (dayNumber - 1) % 7; // 0..4 => Input (71%), 5..6 => Output (29%)
   const isOutputDay = dayOfWeekIdx >= 5;

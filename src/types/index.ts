@@ -46,6 +46,7 @@ export interface PomodoroSessionLog {
 
 export interface StudyProgress {
   currentStage: number; // 1 | 2 | 3 | 4
+  currentLessonDay: number; // 1..280 (tự động giữ nguyên nếu chưa học xong)
   startDate: string; // YYYY-MM-DD
   completedDays: string[]; // YYYY-MM-DD[]
   completedDocs: string[]; // DriveResource.id[]

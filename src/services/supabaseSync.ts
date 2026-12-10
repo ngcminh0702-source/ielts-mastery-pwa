@@ -61,12 +61,15 @@ export async function pullAllFromSupabase(
   if (errRes.error) throw errRes.error;
 
   const rawCompleted: string[] = progRes.data?.completed_days || [];
-  const completedDays = rawCompleted.filter((x) => !x.startsWith('doc:'));
+  const completedDays = rawCompleted.filter((x) => !x.startsWith('doc:') && !x.startsWith('lesson_day:'));
   const completedDocs = rawCompleted.filter((x) => x.startsWith('doc:'));
+  const dayToken = rawCompleted.find((x) => x.startsWith('lesson_day:'));
+  const currentLessonDay = dayToken ? Math.max(1, Number(dayToken.split(':')[1]) || 1) : 1;
 
   const progress: StudyProgress | undefined = progRes.data
     ? {
         currentStage: progRes.data.current_stage,
+        currentLessonDay,
         startDate: progRes.data.start_date,
         completedDays,
         completedDocs,
@@ -120,7 +123,11 @@ export async function pushProgressToSupabase(
   progress: StudyProgress
 ) {
   const packedCompleted = Array.from(
-    new Set([...(progress.completedDays || []), ...(progress.completedDocs || [])])
+    new Set([
+      ...(progress.completedDays || []),
+      ...(progress.completedDocs || []),
+      `lesson_day:${progress.currentLessonDay || 1}`,
+    ])
   );
   const { error } = await client.from('user_progress').upsert({
     sync_code: syncCode,
