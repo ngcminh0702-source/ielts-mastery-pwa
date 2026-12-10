@@ -55,7 +55,9 @@ export const DailyPracticeModal: React.FC<Props> = ({ doc, onClose }) => {
               {doc.skill} • GĐ {doc.stage} • {doc.category}
             </span>
             <h3 className="text-lg font-bold mt-1.5">{doc.name}</h3>
-            <p className="text-xs text-slate-400 mt-0.5">{baseSet.unitTitle}</p>
+            <p className="text-xs text-slate-400 mt-0.5">
+              {baseSet.unitTitle} • Thời lượng ước tính: ~{baseSet.estimatedMinutes} phút
+            </p>
           </div>
           <button
             onClick={onClose}
@@ -88,7 +90,7 @@ export const DailyPracticeModal: React.FC<Props> = ({ doc, onClose }) => {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition disabled:opacity-50"
           >
             {generating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-            {generating ? 'Đang sinh đề...' : 'AI tạo thêm 4 câu từ tài liệu này'}
+            {generating ? 'Đang sinh 10 câu...' : 'AI tạo thêm 10 câu mới từ tài liệu này'}
           </button>
         </div>
         {genError && <div className="text-xs text-rose-400">{genError}</div>}

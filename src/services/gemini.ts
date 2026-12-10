@@ -150,7 +150,7 @@ export async function generateInteractiveQuiz(
   const prompt = `Bạn là giáo viên IELTS tạo bài tập thực hành cho học viên mục tiêu 6.5 (tư duy logic).
 Tài liệu đang học: "${docName}" (Kỹ năng: ${skill}, Giai đoạn: ${stage}/4).
 
-Hãy tạo đúng 4 câu hỏi trắc nghiệm tiếng Anh sát với nội dung tài liệu và kỹ năng trên để học viên làm bài trực tiếp.
+Hãy tạo đúng 10 câu hỏi trắc nghiệm tiếng Anh sát với nội dung tài liệu và kỹ năng trên để học viên làm bài trực tiếp (đủ 30 phút luyện tập).
 Trả về JSON array thuần (không markdown), mỗi phần tử có đúng 4 khóa:
 - "question": Câu hỏi hoặc câu điền khuyết bằng tiếng Anh (nếu là Reading/Writing/Listening, đưa ngữ cảnh ngắn 1-2 câu).
 - "options": Mảng đúng 4 đáp án lựa chọn ["A...", "B...", "C...", "D..."].
