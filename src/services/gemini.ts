@@ -1,0 +1,115 @@
+export interface GeminiTranslationResult {
+  translation: string;
+  structureAnalysis: string;
+  vocabNotes: string;
+}
+
+export const RECOMMENDED_GEMINI_MODELS = [
+  { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (Nhanh, mặc định)' },
+  { id: 'gemini-4-neon', label: 'Gemini 4 Neon (Cân bằng, thông minh)' },
+  { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash (Ổn định)' },
+  { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon (Chuyên sâu)' },
+];
+
+export async function fetchAvailableGeminiModels(apiKey: string): Promise<string[]> {
+  if (!apiKey.trim()) throw new Error('Vui lòng nhập Gemini API Key.');
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey.trim())}`
+  );
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`Lỗi lấy danh sách model (${res.status}): ${err}`);
+  }
+  const data = await res.json();
+  const models: string[] = (data.models || [])
+    .filter((m: { supportedGenerationMethods?: string[] }) =>
+      m.supportedGenerationMethods?.includes('generateContent')
+    )
+    .map((m: { name: string }) => m.name.replace(/^models\//, ''));
+  return models;
+}
+
+async function callGemini(apiKey: string, model: string, prompt: string, jsonMode = false): Promise<string> {
+  if (!apiKey.trim()) {
+    throw new Error('Chưa cấu hình Gemini API Key trong phần Cài đặt.');
+  }
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    model || 'gemini-4-hydrogen'
+  )}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
+
+  const body: Record<string, unknown> = {
+    contents: [{ parts: [{ text: prompt }] }],
+  };
+  if (jsonMode) {
+    body.generationConfig = { responseMimeType: 'application/json' };
+  }
+
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Gemini API lỗi (${res.status}): ${errText}`);
+  }
+  const data = await res.json();
+  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) throw new Error('Gemini không trả về nội dung.');
+  return text;
+}
+
+export async function translateAndAnalyze(
+  apiKey: string,
+  model: string,
+  selectedText: string
+): Promise<GeminiTranslationResult> {
+  const prompt = `Bạn là trợ lý học IELTS cho người tư duy logic (khối A). Hãy phân tích đoạn tiếng Anh sau:
+"${selectedText}"
+
+Trả về JSON thuần (không markdown) với đúng 3 khóa:
+- "translation": Nghĩa tiếng Việt sát ngữ cảnh, tự nhiên.
+- "structureAnalysis": Phân tích cấu trúc câu theo ký hiệu logic (ví dụ: [S] + [V] + [O], mệnh đề quan hệ, cụm giới từ, thì sử dụng). Nếu chỉ là 1 từ/cụm từ ngắn, ghi rõ từ loại và vai trò ngữ pháp.
+- "vocabNotes": Giải thích ngắn gọn từ khóa/collocation ăn điểm IELTS (nếu có).`;
+
+  const raw = await callGemini(apiKey, model, prompt, true);
+  try {
+    const parsed = JSON.parse(raw);
+    return {
+      translation: parsed.translation || raw,
+      structureAnalysis: parsed.structureAnalysis || 'Không có phân tích cấu trúc.',
+      vocabNotes: parsed.vocabNotes || '',
+    };
+  } catch {
+    return {
+      translation: raw,
+      structureAnalysis: 'Không thể tách JSON tự động.',
+      vocabNotes: '',
+    };
+  }
+}
+
+export async function gradeIeltsWriting(
+  apiKey: string,
+  model: string,
+  taskPrompt: string,
+  essay: string
+): Promise<string> {
+  const prompt = `Bạn là giám khảo IELTS chấm bài cho học viên mục tiêu 6.5+ (tư duy logic, rõ ràng).
+Đề bài: ${taskPrompt || '(Không cung cấp đề bài, hãy đánh giá dựa trên nội dung bài viết)'}
+
+Bài viết của học viên:
+"""
+${essay}
+"""
+
+Hãy nhận xét ngắn gọn, đi thẳng vào vấn đề bằng tiếng Việt theo 4 tiêu chí:
+1. **Task Response / Achievement** (ước lượng band)
+2. **Coherence & Cohesion** (ước lượng band)
+3. **Lexical Resource** (ước lượng band)
+4. **Grammatical Range & Accuracy** (ước lượng band)
+5. **Band tổng ước lượng** & **3 lỗi cần sửa ngay kèm câu viết lại nâng band 7.0+**.`;
+
+  return callGemini(apiKey, model, prompt, false);
+}

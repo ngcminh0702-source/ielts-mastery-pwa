@@ -1,0 +1,355 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Flame,
+  Pause,
+  Play,
+  RotateCcw,
+  SkipForward,
+  Target,
+} from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { ROADMAP_STAGES } from '../data/roadmapData';
+import { downloadIcsFile, generateStudyIcs } from '../services/icsExport';
+import { getTodayISO, isDueToday } from '../services/srs';
+import { PomodoroMode } from '../types';
+
+interface PhaseBlock {
+  label: string;
+  minutes: number;
+  isBreak: boolean;
+}
+
+const POMODORO_PRESETS: Record<PomodoroMode, PhaseBlock[]> = {
+  '25-5-25-5-25': [
+    { label: 'Hiệp 1 (Tập trung)', minutes: 25, isBreak: false },
+    { label: 'Nghỉ ngắn 1', minutes: 5, isBreak: true },
+    { label: 'Hiệp 2 (Tập trung)', minutes: 25, isBreak: false },
+    { label: 'Nghỉ ngắn 2', minutes: 5, isBreak: true },
+    { label: 'Hiệp 3 (Tổng kết)', minutes: 25, isBreak: false },
+  ],
+  '45-5-40': [
+    { label: 'Hiệp 1 (Deep Work)', minutes: 45, isBreak: false },
+    { label: 'Nghỉ giải lao', minutes: 5, isBreak: true },
+    { label: 'Hiệp 2 (Thực hành)', minutes: 40, isBreak: false },
+  ],
+};
+
+function playChime() {
+  try {
+    const ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(660, ctx.currentTime);
+    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.6);
+  } catch {
+    // Ignore audio context restriction if user hasn't interacted
+  }
+}
+
+export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({ onNavigate }) => {
+  const { progress, setStage, toggleDayCompleted, logPomodoro, srsItems, settings } = useApp();
+  const [mode, setMode] = useState<PomodoroMode>('45-5-40');
+  const [phaseIdx, setPhaseIdx] = useState(0);
+  const [secondsLeft, setSecondsLeft] = useState(POMODORO_PRESETS['45-5-40'][0].minutes * 60);
+  const [running, setRunning] = useState(false);
+  const intervalRef = useRef<number | null>(null);
+
+  const blocks = POMODORO_PRESETS[mode];
+  const currentBlock = blocks[phaseIdx] || blocks[0];
+
+  const todayISO = getTodayISO();
+  const isSunday = new Date().getDay() === 0;
+  const dueCount = useMemo(() => srsItems.filter(isDueToday).length, [srsItems]);
+  const todayDone = progress.completedDays.includes(todayISO);
+
+  useEffect(() => {
+    if (!running) {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+      return;
+    }
+    intervalRef.current = window.setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          playChime();
+          if (!currentBlock.isBreak) {
+            logPomodoro(currentBlock.minutes, mode);
+          }
+          if (phaseIdx + 1 < blocks.length) {
+            const nextIdx = phaseIdx + 1;
+            setPhaseIdx(nextIdx);
+            return blocks[nextIdx].minutes * 60;
+          } else {
+            setRunning(false);
+            setPhaseIdx(0);
+            return blocks[0].minutes * 60;
+          }
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
+  }, [running, phaseIdx, blocks, currentBlock, logPomodoro, mode]);
+
+  const handleModeChange = (newMode: PomodoroMode) => {
+    setRunning(false);
+    setMode(newMode);
+    setPhaseIdx(0);
+    setSecondsLeft(POMODORO_PRESETS[newMode][0].minutes * 60);
+  };
+
+  const handleReset = () => {
+    setRunning(false);
+    setPhaseIdx(0);
+    setSecondsLeft(blocks[0].minutes * 60);
+  };
+
+  const handleSkipPhase = () => {
+    setRunning(false);
+    const nextIdx = (phaseIdx + 1) % blocks.length;
+    setPhaseIdx(nextIdx);
+    setSecondsLeft(blocks[nextIdx].minutes * 60);
+  };
+
+  const mm = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
+  const ss = String(secondsLeft % 60).padStart(2, '0');
+
+  const activeStage = ROADMAP_STAGES.find((s) => s.stage === progress.currentStage) || ROADMAP_STAGES[0];
+
+  return (
+    <div className="space-y-6">
+      {/* Top Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+            <Target className="w-4 h-4 text-indigo-500" />
+            Mục tiêu 10 tháng
+          </div>
+          <div className="mt-2 text-2xl font-bold">B1 → 6.5</div>
+          <div className="text-xs text-emerald-500 mt-1">Không kỹ năng nào &lt; 6.0</div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+            <Flame className="w-4 h-4 text-amber-500" />
+            Số buổi hoàn thành
+          </div>
+          <div className="mt-2 text-2xl font-bold">{progress.completedDays.length} buổi</div>
+          <div className="text-xs text-slate-500 mt-1">Tổng {progress.totalMinutes} phút học</div>
+        </div>
+
+        <div
+          onClick={() => onNavigate('srs')}
+          className="cursor-pointer rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 hover:border-indigo-500/60 transition"
+        >
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+            <Clock className="w-4 h-4 text-rose-500" />
+            Thẻ SRS đến hạn
+          </div>
+          <div className="mt-2 text-2xl font-bold">{dueCount} thẻ</div>
+          <div className="text-xs text-indigo-400 mt-1">Nhấn để ôn tập ngay →</div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+            <Calendar className="w-4 h-4 text-cyan-500" />
+            Chế độ hôm nay ({isSunday ? 'Chủ nhật' : 'Thứ 2–7'})
+          </div>
+          <div className="mt-2 text-lg font-bold">
+            {isSunday ? '30% Tổng kết & SRS' : '70% Kỹ năng trọng tâm'}
+          </div>
+          <button
+            onClick={() => toggleDayCompleted(todayISO)}
+            className={`mt-2 inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg transition ${
+              todayDone
+                ? 'bg-emerald-500/20 text-emerald-400'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-indigo-500/20'
+            }`}
+          >
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            {todayDone ? 'Đã điểm danh hôm nay' : 'Điểm danh xong 90p'}
+          </button>
+        </div>
+      </div>
+
+      {/* Pomodoro 90-min + Today 70/30 Plan */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Pomodoro */}
+        <div className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <h2 className="text-lg font-bold">Đồng hồ Pomodoro 90p</h2>
+              <div className="flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-xs">
+                {(['25-5-25-5-25', '45-5-40'] as PomodoroMode[]).map((m) => (
+                  <button
+                    key={m}
+                    onClick={() => handleModeChange(m)}
+                    className={`px-2.5 py-1 rounded-lg font-medium transition ${
+                      mode === m
+                        ? 'bg-indigo-600 text-white shadow'
+                        : 'text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-6 text-center">
+              <span
+                className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${
+                  currentBlock.isBreak
+                    ? 'bg-emerald-500/15 text-emerald-400'
+                    : 'bg-indigo-500/15 text-indigo-400'
+                }`}
+              >
+                {currentBlock.label} ({phaseIdx + 1}/{blocks.length})
+              </span>
+              <div className="mt-4 text-6xl font-mono font-extrabold tracking-tight">
+                {mm}:{ss}
+              </div>
+            </div>
+
+            {/* Phase progress pills */}
+            <div className="mt-5 flex gap-1.5">
+              {blocks.map((b, i) => (
+                <div
+                  key={i}
+                  className={`h-2 flex-1 rounded-full transition ${
+                    i < phaseIdx
+                      ? 'bg-emerald-500'
+                      : i === phaseIdx
+                      ? b.isBreak
+                        ? 'bg-emerald-400 animate-pulse'
+                        : 'bg-indigo-500 animate-pulse'
+                      : 'bg-slate-200 dark:bg-slate-800'
+                  }`}
+                  title={`${b.label}: ${b.minutes}p`}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-6 flex items-center justify-center gap-3">
+            <button
+              onClick={() => setRunning((r) => !r)}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition"
+            >
+              {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+              {running ? 'Tạm dừng' : 'Bắt đầu'}
+            </button>
+            <button
+              onClick={handleSkipPhase}
+              className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
+              title="Chuyển hiệp tiếp theo"
+            >
+              <SkipForward className="w-4 h-4" />
+            </button>
+            <button
+              onClick={handleReset}
+              className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
+              title="Đặt lại đồng hồ"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Active Stage Detail & ICS Export */}
+        <div className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div>
+                <span className="text-xs font-semibold uppercase tracking-wider text-indigo-400">
+                  {activeStage.weeks} • Mục tiêu {activeStage.targetBand}
+                </span>
+                <h2 className="text-xl font-bold mt-0.5">{activeStage.title}</h2>
+              </div>
+              <button
+                onClick={() =>
+                  downloadIcsFile(
+                    generateStudyIcs(settings.studyReminderTime, progress.startDate)
+                  )
+                }
+                className="inline-flex items-center gap-2 text-xs font-semibold px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white transition"
+              >
+                <Calendar className="w-4 h-4" />
+                Xuất lịch nhắc (.ics)
+              </button>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+              <div className="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20">
+                <div className="font-semibold text-indigo-400">Thứ 2 – Thứ 7 (70% Trọng tâm)</div>
+                <p className="mt-1 text-slate-600 dark:text-slate-300">{activeStage.monToSat70}</p>
+              </div>
+              <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                <div className="font-semibold text-emerald-400">Chủ nhật (30% Duy trì & Tổng kết)</div>
+                <p className="mt-1 text-slate-600 dark:text-slate-300">{activeStage.sunday30}</p>
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <div className="text-xs font-semibold uppercase text-slate-400 mb-2">
+                Cấu trúc 90 phút mỗi tối:
+              </div>
+              <ul className="space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
+                {activeStage.dailyPlan.map((step, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <span className="mt-1 w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0" />
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 4 Stages Selector */}
+      <div>
+        <h3 className="text-base font-bold mb-3">Lộ trình 4 Giai đoạn (10 Tháng)</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+          {ROADMAP_STAGES.map((st) => {
+            const isCurrent = st.stage === progress.currentStage;
+            return (
+              <div
+                key={st.stage}
+                onClick={() => setStage(st.stage)}
+                className={`cursor-pointer rounded-2xl border p-4 transition ${
+                  isCurrent
+                    ? 'border-indigo-500 bg-indigo-500/10'
+                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-600'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-indigo-400">{st.weeks}</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 font-semibold">
+                    {st.targetBand}
+                  </span>
+                </div>
+                <h4 className="font-bold mt-2">{st.title}</h4>
+                <ul className="mt-2 space-y-1 text-xs text-slate-500 dark:text-slate-400">
+                  {st.books.map((b, i) => (
+                    <li key={i}>• {b}</li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,413 @@
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import {
+  ErrorLogItem,
+  PomodoroMode,
+  SrsItem,
+  StudyProgress,
+  TranslationEntry,
+  UserSettings,
+} from '../types';
+import { STARTER_SRS_ITEMS } from '../data/roadmapData';
+import { advanceSrsItem, getTodayISO, resetSrsItem } from '../services/srs';
+import {
+  deleteErrorLogFromSupabase,
+  deleteSrsItemFromSupabase,
+  formatSupabaseError,
+  getSupabaseClient,
+  pullAllFromSupabase,
+  pushProgressToSupabase,
+  upsertErrorLogToSupabase,
+  upsertManyCacheToSupabase,
+  upsertManyErrorLogsToSupabase,
+  upsertManySrsToSupabase,
+  upsertSrsItemToSupabase,
+  upsertTranslationCacheToSupabase,
+  validateSupabaseConfig,
+} from '../services/supabaseSync';
+
+const STORAGE_KEYS = {
+  settings: 'ielts_mastery_settings_v1',
+  progress: 'ielts_mastery_progress_v1',
+  srs: 'ielts_mastery_srs_v1',
+  translationCache: 'ielts_mastery_translation_cache_v1',
+  errorLogs: 'ielts_mastery_error_logs_v1',
+};
+
+const DEFAULT_SETTINGS: UserSettings = {
+  geminiApiKey: '',
+  geminiModel: 'gemini-4-hydrogen',
+  supabaseUrl: '',
+  supabaseAnonKey: '',
+  syncCode: 'default-learner',
+  darkMode: true,
+  studyReminderTime: '20:00',
+};
+
+const DEFAULT_PROGRESS: StudyProgress = {
+  currentStage: 1,
+  startDate: getTodayISO(),
+  completedDays: [],
+  pomodoroSessions: [],
+  totalMinutes: 0,
+  updatedAt: new Date().toISOString(),
+};
+
+function loadJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'error' | 'offline';
+
+interface AppContextValue {
+  settings: UserSettings;
+  updateSettings: (partial: Partial<UserSettings>) => void;
+  progress: StudyProgress;
+  setStage: (stage: 1 | 2 | 3 | 4) => void;
+  toggleDayCompleted: (dateISO?: string) => void;
+  logPomodoro: (minutes: number, mode: PomodoroMode) => void;
+  srsItems: SrsItem[];
+  addSrsItem: (item: Omit<SrsItem, 'id' | 'stepIndex' | 'nextReviewDate' | 'createdAt' | 'updatedAt'>) => void;
+  reviewSrsItem: (id: string, remembered: boolean) => void;
+  deleteSrsItem: (id: string) => void;
+  translationCache: Record<string, TranslationEntry>;
+  saveTranslationCache: (entry: TranslationEntry) => void;
+  errorLogs: ErrorLogItem[];
+  addErrorLog: (log: Omit<ErrorLogItem, 'id' | 'createdAt'>) => void;
+  deleteErrorLog: (id: string) => void;
+  syncStatus: SyncStatus;
+  lastSyncMessage: string;
+  syncNow: () => Promise<void>;
+  exportBackupJson: () => void;
+  importBackupJson: (jsonStr: string) => void;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [settings, setSettings] = useState<UserSettings>(() =>
+    loadJson(STORAGE_KEYS.settings, DEFAULT_SETTINGS)
+  );
+  const [progress, setProgress] = useState<StudyProgress>(() =>
+    loadJson(STORAGE_KEYS.progress, DEFAULT_PROGRESS)
+  );
+  const [srsItems, setSrsItems] = useState<SrsItem[]>(() =>
+    loadJson(STORAGE_KEYS.srs, STARTER_SRS_ITEMS)
+  );
+  const [translationCache, setTranslationCache] = useState<Record<string, TranslationEntry>>(() =>
+    loadJson(STORAGE_KEYS.translationCache, {})
+  );
+  const [errorLogs, setErrorLogs] = useState<ErrorLogItem[]>(() =>
+    loadJson(STORAGE_KEYS.errorLogs, [])
+  );
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
+  const [lastSyncMessage, setLastSyncMessage] = useState<string>('');
+
+  // Apply Dark Mode class to <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    if (settings.darkMode) root.classList.add('dark');
+    else root.classList.remove('dark');
+  }, [settings.darkMode]);
+
+  // Persist locally
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
+  }, [settings]);
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.progress, JSON.stringify(progress));
+  }, [progress]);
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.srs, JSON.stringify(srsItems));
+  }, [srsItems]);
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.translationCache, JSON.stringify(translationCache));
+  }, [translationCache]);
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.errorLogs, JSON.stringify(errorLogs));
+  }, [errorLogs]);
+
+  const getClient = useCallback(() => {
+    return getSupabaseClient(settings.supabaseUrl, settings.supabaseAnonKey);
+  }, [settings.supabaseUrl, settings.supabaseAnonKey]);
+
+  const syncNow = useCallback(async () => {
+    const configErr = validateSupabaseConfig(settings.supabaseUrl, settings.supabaseAnonKey);
+    if (configErr) {
+      setSyncStatus('error');
+      setLastSyncMessage(configErr);
+      return;
+    }
+    const client = getClient();
+    if (!client) {
+      setSyncStatus('offline');
+      setLastSyncMessage('Chưa cấu hình Supabase URL/Key (đang lưu cục bộ).');
+      return;
+    }
+    const code = settings.syncCode || 'default-learner';
+    setSyncStatus('syncing');
+    try {
+      const remote = await pullAllFromSupabase(client, code);
+
+      // 1. Progress: two-way
+      if (remote.progress && remote.progress.updatedAt > progress.updatedAt) {
+        setProgress(remote.progress);
+      } else {
+        await pushProgressToSupabase(client, code, progress);
+      }
+
+      // 2. SRS Items: merge & push local-only/newer
+      const srsMap = new Map<string, SrsItem>();
+      srsItems.forEach((i) => srsMap.set(i.id, i));
+      const remoteSrsMap = new Map(remote.srsItems.map((r) => [r.id, r]));
+      remote.srsItems.forEach((r) => {
+        const existing = srsMap.get(r.id);
+        if (!existing || r.updatedAt > existing.updatedAt) {
+          srsMap.set(r.id, r);
+        }
+      });
+      const mergedSrs = Array.from(srsMap.values());
+      setSrsItems(mergedSrs);
+      const toPushSrs = mergedSrs.filter((item) => {
+        const r = remoteSrsMap.get(item.id);
+        return !r || item.updatedAt > r.updatedAt;
+      });
+      await upsertManySrsToSupabase(client, code, toPushSrs);
+
+      // 3. translationCache: merge & push local-only
+      const mergedCache = { ...remote.translationCache, ...translationCache };
+      setTranslationCache(mergedCache);
+      const toPushCache = Object.values(mergedCache).filter(
+        (c) => !remote.translationCache[c.normalizedKey]
+      );
+      await upsertManyCacheToSupabase(client, code, toPushCache);
+
+      // 4. ErrorLogs: merge & push local-only
+      const errMap = new Map<string, ErrorLogItem>();
+      errorLogs.forEach((e) => errMap.set(e.id, e));
+      const remoteErrIds = new Set(remote.errorLogs.map((r) => r.id));
+      remote.errorLogs.forEach((r) => errMap.set(r.id, r));
+      const mergedErrors = Array.from(errMap.values()).sort((a, b) =>
+        b.createdAt.localeCompare(a.createdAt)
+      );
+      setErrorLogs(mergedErrors);
+      const toPushErrors = mergedErrors.filter((e) => !remoteErrIds.has(e.id));
+      await upsertManyErrorLogsToSupabase(client, code, toPushErrors);
+
+      setSyncStatus('synced');
+      setLastSyncMessage(`Đã đồng bộ 2 chiều lúc ${new Date().toLocaleTimeString('vi-VN')}`);
+    } catch (err) {
+      setSyncStatus('error');
+      setLastSyncMessage(formatSupabaseError(err));
+    }
+  }, [getClient, settings.supabaseUrl, settings.supabaseAnonKey, settings.syncCode, progress, srsItems, translationCache, errorLogs]);
+
+  // Initial pull if Supabase is configured
+  useEffect(() => {
+    if (settings.supabaseUrl && settings.supabaseAnonKey) {
+      syncNow();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings.supabaseUrl, settings.supabaseAnonKey, settings.syncCode]);
+
+  const updateSettings = (partial: Partial<UserSettings>) => {
+    setSettings((prev) => ({ ...prev, ...partial }));
+  };
+
+  const syncProgress = (next: StudyProgress) => {
+    const client = getClient();
+    if (client) {
+      pushProgressToSupabase(client, settings.syncCode || 'default-learner', next).catch(() => {});
+    }
+  };
+
+  const setStage = (stage: 1 | 2 | 3 | 4) => {
+    setProgress((prev) => {
+      const next = { ...prev, currentStage: stage, updatedAt: new Date().toISOString() };
+      syncProgress(next);
+      return next;
+    });
+  };
+
+  const toggleDayCompleted = (dateISO = getTodayISO()) => {
+    setProgress((prev) => {
+      const exists = prev.completedDays.includes(dateISO);
+      const completedDays = exists
+        ? prev.completedDays.filter((d) => d !== dateISO)
+        : [...prev.completedDays, dateISO];
+      const next = { ...prev, completedDays, updatedAt: new Date().toISOString() };
+      syncProgress(next);
+      return next;
+    });
+  };
+
+  const logPomodoro = (minutes: number, mode: PomodoroMode) => {
+    setProgress((prev) => {
+      const today = getTodayISO();
+      const session = {
+        id: `pomo-${Date.now()}`,
+        date: today,
+        minutes,
+        mode,
+        stage: prev.currentStage,
+      };
+      const completedDays = prev.completedDays.includes(today)
+        ? prev.completedDays
+        : [...prev.completedDays, today];
+      const next: StudyProgress = {
+        ...prev,
+        completedDays,
+        pomodoroSessions: [session, ...prev.pomodoroSessions],
+        totalMinutes: prev.totalMinutes + minutes,
+        updatedAt: new Date().toISOString(),
+      };
+      syncProgress(next);
+      return next;
+    });
+  };
+
+  const addSrsItem: AppContextValue['addSrsItem'] = (item) => {
+    const now = new Date().toISOString();
+    const newItem: SrsItem = {
+      ...item,
+      id: `srs-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      stepIndex: 0,
+      nextReviewDate: getTodayISO(),
+      createdAt: now,
+      updatedAt: now,
+    };
+    setSrsItems((prev) => [newItem, ...prev]);
+    const client = getClient();
+    if (client) {
+      upsertSrsItemToSupabase(client, settings.syncCode || 'default-learner', newItem).catch(
+        () => {}
+      );
+    }
+  };
+
+  const reviewSrsItem = (id: string, remembered: boolean) => {
+    setSrsItems((prev) =>
+      prev.map((item) => {
+        if (item.id !== id) return item;
+        const updated = remembered ? advanceSrsItem(item) : resetSrsItem(item);
+        const client = getClient();
+        if (client) {
+          upsertSrsItemToSupabase(client, settings.syncCode || 'default-learner', updated).catch(
+            () => {}
+          );
+        }
+        return updated;
+      })
+    );
+  };
+
+  const deleteSrsItem = (id: string) => {
+    setSrsItems((prev) => prev.filter((i) => i.id !== id));
+    const client = getClient();
+    if (client) {
+      deleteSrsItemFromSupabase(client, settings.syncCode || 'default-learner', id).catch(() => {});
+    }
+  };
+
+  const saveTranslationCache = (entry: TranslationEntry) => {
+    setTranslationCache((prev) => ({ ...prev, [entry.normalizedKey]: entry }));
+    const client = getClient();
+    if (client) {
+      upsertTranslationCacheToSupabase(
+        client,
+        settings.syncCode || 'default-learner',
+        entry
+      ).catch(() => {});
+    }
+  };
+
+  const addErrorLog: AppContextValue['addErrorLog'] = (log) => {
+    const item: ErrorLogItem = {
+      ...log,
+      id: `err-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      createdAt: new Date().toISOString(),
+    };
+    setErrorLogs((prev) => [item, ...prev]);
+    const client = getClient();
+    if (client) {
+      upsertErrorLogToSupabase(client, settings.syncCode || 'default-learner', item).catch(
+        () => {}
+      );
+    }
+  };
+
+  const deleteErrorLog = (id: string) => {
+    setErrorLogs((prev) => prev.filter((e) => e.id !== id));
+    const client = getClient();
+    if (client) {
+      deleteErrorLogFromSupabase(client, settings.syncCode || 'default-learner', id).catch(
+        () => {}
+      );
+    }
+  };
+
+  const exportBackupJson = () => {
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      progress,
+      srsItems,
+      translationCache,
+      errorLogs,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ielts-mastery-backup-${getTodayISO()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const importBackupJson = (jsonStr: string) => {
+    const data = JSON.parse(jsonStr);
+    if (data.progress) setProgress(data.progress);
+    if (Array.isArray(data.srsItems)) setSrsItems(data.srsItems);
+    if (data.translationCache) setTranslationCache(data.translationCache);
+    if (Array.isArray(data.errorLogs)) setErrorLogs(data.errorLogs);
+  };
+
+  return (
+    <AppContext.Provider
+      value={{
+        settings,
+        updateSettings,
+        progress,
+        setStage,
+        toggleDayCompleted,
+        logPomodoro,
+        srsItems,
+        addSrsItem,
+        reviewSrsItem,
+        deleteSrsItem,
+        translationCache,
+        saveTranslationCache,
+        errorLogs,
+        addErrorLog,
+        deleteErrorLog,
+        syncStatus,
+        lastSyncMessage,
+        syncNow,
+        exportBackupJson,
+        importBackupJson,
+      }}
+    >
+      {children}
+    </AppContext.Provider>
+  );
+};
+
+export function useApp() {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used inside AppProvider');
+  return ctx;
+}

@@ -1,0 +1,136 @@
+import React, { useState } from 'react';
+import {
+  BookOpen,
+  Cloud,
+  Columns,
+  LayoutDashboard,
+  Lightbulb,
+  Repeat,
+  Settings,
+} from 'lucide-react';
+import { AppProvider, useApp } from './context/AppContext';
+import { DashboardView } from './components/DashboardView';
+import { SrsView } from './components/SrsView';
+import { GrammarVocabView } from './components/GrammarVocabView';
+import { IdeaErrorView } from './components/IdeaErrorView';
+import { WorkspaceView } from './components/WorkspaceView';
+import { SettingsView } from './components/SettingsView';
+import { SelectionTranslator } from './components/SelectionTranslator';
+import { isDueToday } from './services/srs';
+
+type NavTab = 'dashboard' | 'srs' | 'labs' | 'ideas' | 'workspace' | 'settings';
+
+const MainShell: React.FC = () => {
+  const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
+  const { srsItems, syncStatus } = useApp();
+  const dueCount = srsItems.filter(isDueToday).length;
+
+  const navItems: { id: NavTab; label: string; icon: React.ReactNode; badge?: number }[] = [
+    { id: 'dashboard', label: 'Lộ trình & Pomodoro', icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: 'srs', label: 'Ôn tập SRS', icon: <Repeat className="w-4 h-4" />, badge: dueCount },
+    { id: 'labs', label: 'Grammar & Vocab', icon: <BookOpen className="w-4 h-4" /> },
+    { id: 'ideas', label: 'Idea & Error Log', icon: <Lightbulb className="w-4 h-4" /> },
+    { id: 'workspace', label: '4-Skills & Drive', icon: <Columns className="w-4 h-4" /> },
+    { id: 'settings', label: 'Cài đặt', icon: <Settings className="w-4 h-4" /> },
+  ];
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+      {/* Top Navbar */}
+      <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white font-extrabold text-xs flex items-center justify-center">
+              6.5
+            </div>
+            <div>
+              <div className="font-bold text-sm leading-tight">IELTS Mastery</div>
+              <div className="text-[10px] text-slate-400">Logic Lab • 10 Months</div>
+            </div>
+          </div>
+
+          <nav className="hidden md:flex items-center gap-1">
+            {navItems.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+                  activeTab === item.id
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+                {item.badge !== undefined && item.badge > 0 && (
+                  <span className="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px]">
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-2 text-xs">
+            <span
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium ${
+                syncStatus === 'synced'
+                  ? 'bg-emerald-500/15 text-emerald-400'
+                  : syncStatus === 'error'
+                  ? 'bg-rose-500/15 text-rose-400'
+                  : 'bg-slate-200 dark:bg-slate-800 text-slate-400'
+              }`}
+            >
+              <Cloud className="w-3.5 h-3.5" />
+              {syncStatus === 'synced' ? 'Synced' : syncStatus === 'syncing' ? 'Syncing...' : 'Local'}
+            </span>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-6 pb-24 md:pb-8">
+        {activeTab === 'dashboard' && <DashboardView onNavigate={(t) => setActiveTab(t as NavTab)} />}
+        {activeTab === 'srs' && <SrsView />}
+        {activeTab === 'labs' && <GrammarVocabView />}
+        {activeTab === 'ideas' && <IdeaErrorView />}
+        {activeTab === 'workspace' && <WorkspaceView />}
+        {activeTab === 'settings' && <SettingsView />}
+      </main>
+
+      {/* Mobile Bottom Tab Bar (iPhone / iPad PWA) */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md flex justify-around py-2 px-1">
+        {navItems.map((item) => (
+          <button
+            key={item.id}
+            onClick={() => setActiveTab(item.id)}
+            className={`relative flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-medium ${
+              activeTab === item.id ? 'text-indigo-400' : 'text-slate-500'
+            }`}
+          >
+            {item.icon}
+            <span className="truncate max-w-[56px]">{item.label.split(' ')[0]}</span>
+            {item.badge !== undefined && item.badge > 0 && (
+              <span className="absolute -top-0.5 right-0.5 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] flex items-center justify-center">
+                {item.badge}
+              </span>
+            )}
+          </button>
+        ))}
+      </nav>
+
+      {/* Global AI Selection Translator */}
+      <SelectionTranslator />
+    </div>
+  );
+};
+
+export function App() {
+  return (
+    <AppProvider>
+      <MainShell />
+    </AppProvider>
+  );
+}
+
+export default App;
