@@ -47,6 +47,7 @@ const DEFAULT_PROGRESS: StudyProgress = {
   currentStage: 1,
   startDate: getTodayISO(),
   completedDays: [],
+  completedDocs: [],
   pomodoroSessions: [],
   totalMinutes: 0,
   updatedAt: new Date().toISOString(),
@@ -69,6 +70,7 @@ interface AppContextValue {
   progress: StudyProgress;
   setStage: (stage: 1 | 2 | 3 | 4) => void;
   toggleDayCompleted: (dateISO?: string) => void;
+  toggleDocCompleted: (docId: string) => void;
   logPomodoro: (minutes: number, mode: PomodoroMode) => void;
   srsItems: SrsItem[];
   addSrsItem: (item: Omit<SrsItem, 'id' | 'stepIndex' | 'nextReviewDate' | 'createdAt' | 'updatedAt'>) => void;
@@ -92,9 +94,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [settings, setSettings] = useState<UserSettings>(() =>
     loadJson(STORAGE_KEYS.settings, DEFAULT_SETTINGS)
   );
-  const [progress, setProgress] = useState<StudyProgress>(() =>
-    loadJson(STORAGE_KEYS.progress, DEFAULT_PROGRESS)
-  );
+  const [progress, setProgress] = useState<StudyProgress>(() => {
+    const loaded = loadJson(STORAGE_KEYS.progress, DEFAULT_PROGRESS);
+    return { ...DEFAULT_PROGRESS, ...loaded, completedDocs: loaded.completedDocs || [] };
+  });
   const [srsItems, setSrsItems] = useState<SrsItem[]>(() =>
     loadJson(STORAGE_KEYS.srs, STARTER_SRS_ITEMS)
   );
@@ -245,6 +248,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
+  const toggleDocCompleted = (docId: string) => {
+    setProgress((prev) => {
+      const currentDocs = prev.completedDocs || [];
+      const exists = currentDocs.includes(docId);
+      const completedDocs = exists
+        ? currentDocs.filter((d) => d !== docId)
+        : [...currentDocs, docId];
+      const next = { ...prev, completedDocs, updatedAt: new Date().toISOString() };
+      syncProgress(next);
+      return next;
+    });
+  };
+
   const logPomodoro = (minutes: number, mode: PomodoroMode) => {
     setProgress((prev) => {
       const today = getTodayISO();
@@ -384,6 +400,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         progress,
         setStage,
         toggleDayCompleted,
+        toggleDocCompleted,
         logPomodoro,
         srsItems,
         addSrsItem,

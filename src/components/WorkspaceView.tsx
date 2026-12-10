@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import Papa from 'papaparse';
 import {
   CheckSquare,
   ExternalLink,
@@ -16,25 +15,7 @@ import {
 import { DriveResource } from '../types';
 import { useApp } from '../context/AppContext';
 import { gradeIeltsWriting } from '../services/gemini';
-
-function classifyStage(folder: string, name: string): 1 | 2 | 3 | 4 {
-  const s = `${folder} ${name}`.toLowerCase();
-  if (s.includes('cambridge ielts academic 15') || s.includes('cam 20') || s.includes('cambridge ielts 20')) {
-    return 4;
-  }
-  if (s.includes('advantage writing') || s.includes('idea for writing') || s.includes('cambridge guide')) {
-    return 3;
-  }
-  if (s.includes('complete ielts') || s.includes('sách colin') || s.includes('collins') || s.includes('cambridge vocabulary')) {
-    return 2;
-  }
-  return 1;
-}
-
-function toDrivePreviewUrl(url: string): string {
-  if (!url) return '';
-  return url.replace(/\/view(\?.*)?$/, '/preview');
-}
+import { loadDriveCurriculum } from '../services/curriculum';
 
 type ToolTab = 'dictation' | 'writing' | 'speaking';
 
@@ -69,28 +50,8 @@ export const WorkspaceView: React.FC = () => {
   const chunksRef = useRef<Blob[]>([]);
 
   useEffect(() => {
-    fetch(`${import.meta.env.BASE_URL}tai-lieu-drive.csv`)
-      .then((r) => r.text())
-      .then((csvText) => {
-        const parsed = Papa.parse<Record<string, string>>(csvText, {
-          header: true,
-          skipEmptyLines: true,
-        });
-        const list: DriveResource[] = parsed.data
-          .filter((row) => row['Tên tài liệu'] && row['Link xem/nhúng'])
-          .map((row) => {
-            const folder = row['Thư mục'] || '';
-            const name = row['Tên tài liệu'] || '';
-            const viewUrl = row['Link xem/nhúng'] || '';
-            return {
-              folder,
-              name,
-              mimeType: row['Loại file'] || '',
-              viewUrl,
-              previewUrl: toDrivePreviewUrl(viewUrl),
-              stage: classifyStage(folder, name),
-            };
-          });
+    loadDriveCurriculum()
+      .then((list) => {
         setResources(list);
         const firstPdf = list.find((r) => r.mimeType.includes('pdf'));
         if (firstPdf) setSelectedDoc(firstPdf);

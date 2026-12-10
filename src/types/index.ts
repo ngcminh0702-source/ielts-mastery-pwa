@@ -48,6 +48,7 @@ export interface StudyProgress {
   currentStage: number; // 1 | 2 | 3 | 4
   startDate: string; // YYYY-MM-DD
   completedDays: string[]; // YYYY-MM-DD[]
+  completedDocs: string[]; // DriveResource.id[]
   pomodoroSessions: PomodoroSessionLog[];
   totalMinutes: number;
   updatedAt: string;
@@ -63,13 +64,18 @@ export interface UserSettings {
   studyReminderTime: string; // e.g., "20:00"
 }
 
+export type IeltsSkill = 'Grammar' | 'Vocab' | 'Listening' | 'Reading' | 'Writing' | 'Speaking';
+
 export interface DriveResource {
+  id: string;
   folder: string;
   name: string;
   mimeType: string;
   viewUrl: string;
   previewUrl: string;
   stage: 1 | 2 | 3 | 4;
+  skill: IeltsSkill;
+  category: 'Input' | 'Output';
 }
 
 export interface GrammarFormula {

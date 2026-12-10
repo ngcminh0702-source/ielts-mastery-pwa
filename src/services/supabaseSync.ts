@@ -60,11 +60,16 @@ export async function pullAllFromSupabase(
   if (cacheRes.error) throw cacheRes.error;
   if (errRes.error) throw errRes.error;
 
+  const rawCompleted: string[] = progRes.data?.completed_days || [];
+  const completedDays = rawCompleted.filter((x) => !x.startsWith('doc:'));
+  const completedDocs = rawCompleted.filter((x) => x.startsWith('doc:'));
+
   const progress: StudyProgress | undefined = progRes.data
     ? {
         currentStage: progRes.data.current_stage,
         startDate: progRes.data.start_date,
-        completedDays: progRes.data.completed_days || [],
+        completedDays,
+        completedDocs,
         pomodoroSessions: progRes.data.pomodoro_sessions || [],
         totalMinutes: progRes.data.total_minutes || 0,
         updatedAt: progRes.data.updated_at,
@@ -114,11 +119,14 @@ export async function pushProgressToSupabase(
   syncCode: string,
   progress: StudyProgress
 ) {
+  const packedCompleted = Array.from(
+    new Set([...(progress.completedDays || []), ...(progress.completedDocs || [])])
+  );
   const { error } = await client.from('user_progress').upsert({
     sync_code: syncCode,
     current_stage: progress.currentStage,
     start_date: progress.startDate,
-    completed_days: progress.completedDays,
+    completed_days: packedCompleted,
     pomodoro_sessions: progress.pomodoroSessions,
     total_minutes: progress.totalMinutes,
     updated_at: progress.updatedAt,

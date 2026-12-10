@@ -113,3 +113,22 @@ Hãy nhận xét ngắn gọn, đi thẳng vào vấn đề bằng tiếng Việ
 
   return callGemini(apiKey, model, prompt, false);
 }
+
+export async function suggestLessonFocus(
+  apiKey: string,
+  model: string,
+  docName: string,
+  skill: string,
+  stage: number
+): Promise<string> {
+  const prompt = `Bạn là huấn luyện viên IELTS cho người tư duy logic (khối A), mục tiêu Aptis B1 -> IELTS 6.5 trong 10 tháng (90 phút/tối).
+Học viên chuẩn bị học tài liệu: "${docName}" (Kỹ năng: ${skill}, Giai đoạn: ${stage}/4).
+
+Hãy gợi ý ngắn gọn bằng tiếng Việt (tối đa 5 gạch đầu dòng):
+1. Trọng tâm cần đạt được trong buổi học này.
+2. Phương pháp tiếp cận theo tư duy logic / công thức cho tài liệu này.
+3. Các bẫy hoặc lỗi sai phổ biến cần tránh.
+4. Đầu ra cụ thể cần lưu vào SRS 1-3-7-14-30 ngày hoặc Error Log sau khi học xong.`;
+
+  return callGemini(apiKey, model, prompt, false);
+}

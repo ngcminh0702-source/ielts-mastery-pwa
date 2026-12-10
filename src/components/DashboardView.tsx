@@ -1,20 +1,26 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BookOpen,
   Calendar,
   CheckCircle2,
   Clock,
+  ExternalLink,
   Flame,
+  Loader2,
   Pause,
   Play,
   RotateCcw,
   SkipForward,
+  Sparkles,
   Target,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ROADMAP_STAGES } from '../data/roadmapData';
 import { downloadIcsFile, generateStudyIcs } from '../services/icsExport';
 import { getTodayISO, isDueToday } from '../services/srs';
-import { PomodoroMode } from '../types';
+import { DriveResource, PomodoroMode } from '../types';
+import { getTodayCurriculum, loadDriveCurriculum } from '../services/curriculum';
+import { suggestLessonFocus } from '../services/gemini';
 
 interface PhaseBlock {
   label: string;
@@ -56,12 +62,59 @@ function playChime() {
 }
 
 export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({ onNavigate }) => {
-  const { progress, setStage, toggleDayCompleted, logPomodoro, srsItems, settings } = useApp();
+  const { progress, setStage, toggleDayCompleted, toggleDocCompleted, logPomodoro, srsItems, settings } = useApp();
   const [mode, setMode] = useState<PomodoroMode>('45-5-40');
   const [phaseIdx, setPhaseIdx] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(POMODORO_PRESETS['45-5-40'][0].minutes * 60);
   const [running, setRunning] = useState(false);
   const intervalRef = useRef<number | null>(null);
+
+  // Auto-Curriculum state
+  const [allDocs, setAllDocs] = useState<DriveResource[]>([]);
+  const [lessonFocusMap, setLessonFocusMap] = useState<Record<string, string>>(() => {
+    try {
+      const saved = localStorage.getItem('ielts_lesson_focus_cache_v1');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [loadingFocusId, setLoadingFocusId] = useState<string | null>(null);
+  const [focusError, setFocusError] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    loadDriveCurriculum().then(setAllDocs).catch(() => {});
+  }, []);
+
+  const todayPlan = useMemo(
+    () => getTodayCurriculum(allDocs, progress.currentStage, progress.startDate, progress.completedDocs || []),
+    [allDocs, progress.currentStage, progress.startDate, progress.completedDocs]
+  );
+
+  const handleSuggestFocus = async (doc: DriveResource) => {
+    if (lessonFocusMap[doc.id]) return;
+    setLoadingFocusId(doc.id);
+    setFocusError((p) => ({ ...p, [doc.id]: '' }));
+    try {
+      const tip = await suggestLessonFocus(
+        settings.geminiApiKey,
+        settings.geminiModel,
+        doc.name,
+        doc.skill,
+        doc.stage
+      );
+      const next = { ...lessonFocusMap, [doc.id]: tip };
+      setLessonFocusMap(next);
+      localStorage.setItem('ielts_lesson_focus_cache_v1', JSON.stringify(next));
+    } catch (err) {
+      setFocusError((p) => ({
+        ...p,
+        [doc.id]: err instanceof Error ? err.message : 'Lỗi gọi Gemini AI',
+      }));
+    } finally {
+      setLoadingFocusId(null);
+    }
+  };
 
   const blocks = POMODORO_PRESETS[mode];
   const currentBlock = blocks[phaseIdx] || blocks[0];
@@ -314,6 +367,107 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
               </ul>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Today's Auto-Curriculum Lessons from tai-lieu-drive.csv */}
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <div className="flex items-center gap-2">
+              <BookOpen className="w-5 h-5 text-indigo-400" />
+              <h2 className="text-lg font-bold">Bài học hôm nay (Auto-Curriculum từ Drive)</h2>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Tuần {todayPlan.weekNumber}/40 • Ngày {todayPlan.dayNumber}/280 • Chế độ{' '}
+              <span className="font-semibold text-indigo-400">{todayPlan.focusMode}</span> • Đã hoàn thành{' '}
+              <span className="font-semibold text-emerald-400">
+                {(progress.completedDocs || []).length}/{allDocs.length}
+              </span>{' '}
+              tài liệu
+            </p>
+          </div>
+          <button
+            onClick={() => onNavigate('workspace')}
+            className="text-xs font-semibold text-indigo-400 hover:underline"
+          >
+            Mở toàn bộ kho trong 4-Skills Workspace →
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {todayPlan.lessons.map((doc) => {
+            const done = (progress.completedDocs || []).includes(doc.id);
+            const focusText = lessonFocusMap[doc.id];
+            const isLoading = loadingFocusId === doc.id;
+            const errMsg = focusError[doc.id];
+            return (
+              <div
+                key={doc.id}
+                className={`rounded-2xl border p-4 flex flex-col justify-between space-y-3 transition ${
+                  done
+                    ? 'border-emerald-500/40 bg-emerald-500/5'
+                    : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40'
+                }`}
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-1 flex-wrap">
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400">
+                      {doc.skill} • {doc.category}
+                    </span>
+                    <span className="text-[11px] text-slate-400">GĐ {doc.stage}</span>
+                  </div>
+                  <div className="font-semibold text-sm leading-snug break-words">{doc.name}</div>
+                </div>
+
+                {focusText && (
+                  <div className="p-2.5 rounded-xl bg-slate-950/90 border border-indigo-500/30 text-xs whitespace-pre-wrap text-slate-200 max-h-44 overflow-y-auto">
+                    {focusText}
+                  </div>
+                )}
+                {errMsg && <div className="text-xs text-rose-400">{errMsg}</div>}
+
+                <div className="space-y-2 pt-1">
+                  <div className="flex gap-2">
+                    <a
+                      href={doc.viewUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      Mở tài liệu
+                    </a>
+                    <button
+                      onClick={() => handleSuggestFocus(doc)}
+                      disabled={isLoading}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-indigo-500/20 text-xs font-semibold transition"
+                      title="Dùng Gemini AI gợi ý trọng tâm buổi học"
+                    >
+                      {isLoading ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                      )}
+                      AI Gợi ý
+                    </button>
+                  </div>
+
+                  <button
+                    onClick={() => toggleDocCompleted(doc.id)}
+                    className={`w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold transition ${
+                      done
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-emerald-600 hover:text-white'
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    {done ? 'Đã hoàn thành bài học' : 'Hoàn thành bài học'}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 
