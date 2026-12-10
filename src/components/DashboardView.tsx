@@ -3,12 +3,15 @@ import {
   BookOpen,
   Calendar,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   ExternalLink,
   Flame,
   Loader2,
   Pause,
   Play,
+  PlayCircle,
   RotateCcw,
   SkipForward,
   Sparkles,
@@ -19,8 +22,9 @@ import { ROADMAP_STAGES } from '../data/roadmapData';
 import { downloadIcsFile, generateStudyIcs } from '../services/icsExport';
 import { getTodayISO, isDueToday } from '../services/srs';
 import { DriveResource, PomodoroMode } from '../types';
-import { getTodayCurriculum, loadDriveCurriculum } from '../services/curriculum';
+import { getTodayCurriculum, getWeekCurriculum, loadDriveCurriculum } from '../services/curriculum';
 import { suggestLessonFocus } from '../services/gemini';
+import { DailyPracticeModal } from './DailyPracticeModal';
 
 interface PhaseBlock {
   label: string;
@@ -81,6 +85,7 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
   });
   const [loadingFocusId, setLoadingFocusId] = useState<string | null>(null);
   const [focusError, setFocusError] = useState<Record<string, string>>({});
+  const [practiceDoc, setPracticeDoc] = useState<DriveResource | null>(null);
 
   useEffect(() => {
     loadDriveCurriculum().then(setAllDocs).catch(() => {});
@@ -89,6 +94,24 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
   const todayPlan = useMemo(
     () => getTodayCurriculum(allDocs, progress.currentStage, progress.startDate, progress.completedDocs || []),
     [allDocs, progress.currentStage, progress.startDate, progress.completedDocs]
+  );
+
+  const [selectedWeek, setSelectedWeek] = useState<number>(1);
+  const [selectedDayNum, setSelectedDayNum] = useState<number>(1);
+
+  useEffect(() => {
+    setSelectedWeek(todayPlan.weekNumber);
+    setSelectedDayNum(todayPlan.dayNumber);
+  }, [todayPlan.weekNumber, todayPlan.dayNumber]);
+
+  const weekSchedule = useMemo(
+    () => getWeekCurriculum(allDocs, selectedWeek),
+    [allDocs, selectedWeek]
+  );
+
+  const activeDaySchedule = useMemo(
+    () => weekSchedule.find((d) => d.dayNumber === selectedDayNum) || weekSchedule[0],
+    [weekSchedule, selectedDayNum]
   );
 
   const handleSuggestFocus = async (doc: DriveResource) => {
@@ -370,106 +393,205 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
         </div>
       </div>
 
-      {/* Today's Auto-Curriculum Lessons from tai-lieu-drive.csv */}
+      {/* 40-Week Day-by-Day Auto-Curriculum from tai-lieu-drive.csv */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-2">
+        <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
             <div className="flex items-center gap-2">
               <BookOpen className="w-5 h-5 text-indigo-400" />
-              <h2 className="text-lg font-bold">Bài học hôm nay (Auto-Curriculum từ Drive)</h2>
+              <h2 className="text-lg font-bold">Lộ trình từng ngày & Bài tập (40 Tuần / 280 Ngày)</h2>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Tuần {todayPlan.weekNumber}/40 • Ngày {todayPlan.dayNumber}/280 • Chế độ{' '}
-              <span className="font-semibold text-indigo-400">{todayPlan.focusMode}</span> • Đã hoàn thành{' '}
+              Đã hoàn thành{' '}
               <span className="font-semibold text-emerald-400">
                 {(progress.completedDocs || []).length}/{allDocs.length}
               </span>{' '}
-              tài liệu
+              tài liệu • Chia 70% Input (Thứ 2–6) &amp; 30% Output (Thứ 7–CN)
             </p>
           </div>
-          <button
-            onClick={() => onNavigate('workspace')}
-            className="text-xs font-semibold text-indigo-400 hover:underline"
-          >
-            Mở toàn bộ kho trong 4-Skills Workspace →
-          </button>
+
+          {/* Week Navigator */}
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => {
+                const w = Math.max(1, selectedWeek - 1);
+                setSelectedWeek(w);
+                setSelectedDayNum((w - 1) * 7 + 1);
+              }}
+              className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white transition"
+              title="Tuần trước"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <select
+              value={selectedWeek}
+              onChange={(e) => {
+                const w = Number(e.target.value);
+                setSelectedWeek(w);
+                setSelectedDayNum((w - 1) * 7 + 1);
+              }}
+              className="rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold outline-none"
+            >
+              {Array.from({ length: 40 }, (_, i) => i + 1).map((w) => (
+                <option key={w} value={w}>
+                  Tuần {w}/40
+                </option>
+              ))}
+            </select>
+            <button
+              onClick={() => {
+                const w = Math.min(40, selectedWeek + 1);
+                setSelectedWeek(w);
+                setSelectedDayNum((w - 1) * 7 + 1);
+              }}
+              className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white transition"
+              title="Tuần sau"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => {
+                setSelectedWeek(todayPlan.weekNumber);
+                setSelectedDayNum(todayPlan.dayNumber);
+              }}
+              className="px-2.5 py-1.5 rounded-lg bg-indigo-500/15 text-indigo-400 text-xs font-semibold hover:bg-indigo-600 hover:text-white transition"
+            >
+              Hôm nay
+            </button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {todayPlan.lessons.map((doc) => {
-            const done = (progress.completedDocs || []).includes(doc.id);
-            const focusText = lessonFocusMap[doc.id];
-            const isLoading = loadingFocusId === doc.id;
-            const errMsg = focusError[doc.id];
+        {/* 7-Day Strip (Thứ 2 -> Chủ nhật) */}
+        <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+          {weekSchedule.map((day) => {
+            const isSelected = day.dayNumber === activeDaySchedule?.dayNumber;
+            const isToday = day.dayNumber === todayPlan.dayNumber;
+            const allDone =
+              day.lessons.length > 0 &&
+              day.lessons.every((l) => (progress.completedDocs || []).includes(l.id));
             return (
-              <div
-                key={doc.id}
-                className={`rounded-2xl border p-4 flex flex-col justify-between space-y-3 transition ${
-                  done
-                    ? 'border-emerald-500/40 bg-emerald-500/5'
-                    : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40'
+              <button
+                key={day.dayNumber}
+                onClick={() => setSelectedDayNum(day.dayNumber)}
+                className={`p-2 rounded-xl border text-center transition ${
+                  isSelected
+                    ? 'border-indigo-500 bg-indigo-600 text-white shadow'
+                    : allDone
+                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
+                    : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 hover:border-indigo-500/50'
                 }`}
               >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-1 flex-wrap">
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400">
-                      {doc.skill} • {doc.category}
-                    </span>
-                    <span className="text-[11px] text-slate-400">GĐ {doc.stage}</span>
-                  </div>
-                  <div className="font-semibold text-sm leading-snug break-words">{doc.name}</div>
+                <div className="text-[10px] font-bold opacity-80">{day.weekdayLabel}</div>
+                <div className="text-xs sm:text-sm font-extrabold mt-0.5">
+                  Ngày {day.dayNumber}
                 </div>
-
-                {focusText && (
-                  <div className="p-2.5 rounded-xl bg-slate-950/90 border border-indigo-500/30 text-xs whitespace-pre-wrap text-slate-200 max-h-44 overflow-y-auto">
-                    {focusText}
-                  </div>
-                )}
-                {errMsg && <div className="text-xs text-rose-400">{errMsg}</div>}
-
-                <div className="space-y-2 pt-1">
-                  <div className="flex gap-2">
-                    <a
-                      href={doc.viewUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      Mở tài liệu
-                    </a>
-                    <button
-                      onClick={() => handleSuggestFocus(doc)}
-                      disabled={isLoading}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-indigo-500/20 text-xs font-semibold transition"
-                      title="Dùng Gemini AI gợi ý trọng tâm buổi học"
-                    >
-                      {isLoading ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                      )}
-                      AI Gợi ý
-                    </button>
-                  </div>
-
-                  <button
-                    onClick={() => toggleDocCompleted(doc.id)}
-                    className={`w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold transition ${
-                      done
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-emerald-600 hover:text-white'
-                    }`}
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    {done ? 'Đã hoàn thành bài học' : 'Hoàn thành bài học'}
-                  </button>
+                <div
+                  className={`text-[9px] mt-0.5 font-semibold ${
+                    isSelected
+                      ? 'text-indigo-100'
+                      : day.focusMode.includes('Output')
+                      ? 'text-amber-400'
+                      : 'text-cyan-400'
+                  }`}
+                >
+                  {isToday ? '★ Hôm nay' : day.focusMode}
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
+
+        {/* Selected Day Lessons */}
+        {activeDaySchedule && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+            {activeDaySchedule.lessons.map((doc) => {
+              const done = (progress.completedDocs || []).includes(doc.id);
+              const focusText = lessonFocusMap[doc.id];
+              const isLoading = loadingFocusId === doc.id;
+              const errMsg = focusError[doc.id];
+              return (
+                <div
+                  key={doc.id}
+                  className={`rounded-2xl border p-4 flex flex-col justify-between space-y-3 transition ${
+                    done
+                      ? 'border-emerald-500/40 bg-emerald-500/5'
+                      : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40'
+                  }`}
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-1 flex-wrap">
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400">
+                        {doc.skill} • {doc.category}
+                      </span>
+                      <span className="text-[11px] text-slate-400">
+                        Ngày {activeDaySchedule.dayNumber} • GĐ {doc.stage}
+                      </span>
+                    </div>
+                    <div className="font-semibold text-sm leading-snug break-words">{doc.name}</div>
+                  </div>
+
+                  {focusText && (
+                    <div className="p-2.5 rounded-xl bg-slate-950/90 border border-indigo-500/30 text-xs whitespace-pre-wrap text-slate-200 max-h-44 overflow-y-auto">
+                      {focusText}
+                    </div>
+                  )}
+                  {errMsg && <div className="text-xs text-rose-400">{errMsg}</div>}
+
+                  <div className="space-y-2 pt-1">
+                    <button
+                      onClick={() => setPracticeDoc(doc)}
+                      className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition"
+                    >
+                      <PlayCircle className="w-4 h-4" />
+                      Làm bài tập ngay (Kiến thức + Quiz)
+                    </button>
+
+                    <div className="flex gap-2">
+                      <a
+                        href={doc.viewUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-indigo-500/20 text-xs font-semibold transition"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        Mở PDF
+                      </a>
+                      <button
+                        onClick={() => handleSuggestFocus(doc)}
+                        disabled={isLoading}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-indigo-500/20 text-xs font-semibold transition"
+                      >
+                        {isLoading ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                        )}
+                        AI Gợi ý
+                      </button>
+                    </div>
+
+                    <button
+                      onClick={() => toggleDocCompleted(doc.id)}
+                      className={`w-full inline-flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-semibold transition ${
+                        done
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-emerald-600 hover:text-white'
+                      }`}
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      {done ? 'Đã hoàn thành bài học' : 'Hoàn thành bài học'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
+
+      {practiceDoc && (
+        <DailyPracticeModal doc={practiceDoc} onClose={() => setPracticeDoc(null)} />
+      )}
 
       {/* 4 Stages Selector */}
       <div>

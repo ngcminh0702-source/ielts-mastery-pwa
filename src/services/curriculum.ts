@@ -147,3 +147,74 @@ export function getTodayCurriculum(
     lessons,
   };
 }
+
+export interface DayScheduleItem {
+  dayNumber: number; // 1..280
+  weekdayLabel: string; // Thứ 2..Chủ nhật
+  stage: 1 | 2 | 3 | 4;
+  focusMode: '70% Input' | '30% Output';
+  lessons: DriveResource[];
+}
+
+const WEEKDAY_LABELS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
+
+export function getStageForWeek(weekNumber: number): 1 | 2 | 3 | 4 {
+  if (weekNumber <= 8) return 1;
+  if (weekNumber <= 20) return 2;
+  if (weekNumber <= 32) return 3;
+  return 4;
+}
+
+/**
+ * Sinh lịch học đầy đủ 7 ngày cho bất kỳ tuần nào (Tuần 1 -> Tuần 40)
+ */
+export function getWeekCurriculum(
+  allDocs: DriveResource[],
+  weekNumber: number
+): DayScheduleItem[] {
+  const stage = getStageForWeek(weekNumber);
+  const stageDocs = allDocs.filter((d) => d.stage === stage);
+  const pool = stageDocs.length > 0 ? stageDocs : allDocs;
+  const inputPool = pool.filter((d) => d.category === 'Input');
+  const outputPool = pool.filter((d) => d.category === 'Output');
+
+  const pickSlice = (list: DriveResource[], count: number, offset: number): DriveResource[] => {
+    if (list.length === 0) return [];
+    const res: DriveResource[] = [];
+    for (let i = 0; i < Math.min(count, list.length); i++) {
+      res.push(list[(offset + i) % list.length]);
+    }
+    return res;
+  };
+
+  return WEEKDAY_LABELS.map((weekdayLabel, idx) => {
+    const dayNumber = (weekNumber - 1) * 7 + idx + 1;
+    const isOutputDay = idx >= 5; // Thứ 7 & Chủ nhật = 30% Output
+    let lessons: DriveResource[] = [];
+    if (isOutputDay) {
+      const outs = pickSlice(
+        outputPool.length > 0 ? outputPool : allDocs.filter((d) => d.category === 'Output'),
+        2,
+        dayNumber
+      );
+      const ins = pickSlice(inputPool.length > 0 ? inputPool : pool, 1, dayNumber);
+      lessons = [...outs, ...ins].slice(0, 3);
+    } else {
+      const ins = pickSlice(inputPool.length > 0 ? inputPool : pool, 2, dayNumber);
+      const extra = pickSlice(
+        pool.filter((d) => !ins.some((x) => x.id === d.id)),
+        1,
+        dayNumber
+      );
+      lessons = [...ins, ...extra].slice(0, 3);
+    }
+
+    return {
+      dayNumber,
+      weekdayLabel,
+      stage,
+      focusMode: isOutputDay ? '30% Output' : '70% Input',
+      lessons,
+    };
+  });
+}

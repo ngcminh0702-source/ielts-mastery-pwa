@@ -132,3 +132,33 @@ Hãy gợi ý ngắn gọn bằng tiếng Việt (tối đa 5 gạch đầu dòn
 
   return callGemini(apiKey, model, prompt, false);
 }
+
+export interface GeneratedQuizQuestion {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export async function generateInteractiveQuiz(
+  apiKey: string,
+  model: string,
+  docName: string,
+  skill: string,
+  stage: number
+): Promise<GeneratedQuizQuestion[]> {
+  const prompt = `Bạn là giáo viên IELTS tạo bài tập thực hành cho học viên mục tiêu 6.5 (tư duy logic).
+Tài liệu đang học: "${docName}" (Kỹ năng: ${skill}, Giai đoạn: ${stage}/4).
+
+Hãy tạo đúng 4 câu hỏi trắc nghiệm tiếng Anh sát với nội dung tài liệu và kỹ năng trên để học viên làm bài trực tiếp.
+Trả về JSON array thuần (không markdown), mỗi phần tử có đúng 4 khóa:
+- "question": Câu hỏi hoặc câu điền khuyết bằng tiếng Anh (nếu là Reading/Writing/Listening, đưa ngữ cảnh ngắn 1-2 câu).
+- "options": Mảng đúng 4 đáp án lựa chọn ["A...", "B...", "C...", "D..."].
+- "correctIndex": Số nguyên 0, 1, 2 hoặc 3 chỉ đáp án đúng.
+- "explanation": Giải thích ngắn gọn bằng tiếng Việt theo tư duy logic/công thức.`;
+
+  const raw = await callGemini(apiKey, model, prompt, true);
+  const parsed = JSON.parse(raw);
+  if (!Array.isArray(parsed)) throw new Error('Gemini không trả về mảng câu hỏi hợp lệ.');
+  return parsed;
+}
