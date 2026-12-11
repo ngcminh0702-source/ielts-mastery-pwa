@@ -1,6 +1,11 @@
 import { IeltsSkill } from '../types';
-import { WEEK_1_PART_1 } from './week1Part1';
-import { WEEK_1_PART_2 } from './week1Part2';
+import { WEEK_1_DAY_1 } from './week1Day1';
+import { WEEK_1_DAY_2 } from './week1Day2';
+import { WEEK_1_DAY_3 } from './week1Day3';
+import { WEEK_1_DAY_4 } from './week1Day4';
+import { WEEK_1_DAY_5 } from './week1Day5';
+import { WEEK_1_DAY_6 } from './week1Day6';
+import { WEEK_1_DAY_7 } from './week1Day7';
 
 export type ExerciseKind = 'mcq' | 'order' | 'fill' | 'listen';
 
@@ -365,8 +370,13 @@ const STAGE_2_TO_4_PREVIEW: DuolingoLessonNode[] = [
 ];
 
 export const DUOLINGO_LESSONS: DuolingoLessonNode[] = [
-  ...WEEK_1_PART_1,
-  ...WEEK_1_PART_2,
+  WEEK_1_DAY_1,
+  WEEK_1_DAY_2,
+  WEEK_1_DAY_3,
+  WEEK_1_DAY_4,
+  WEEK_1_DAY_5,
+  WEEK_1_DAY_6,
+  WEEK_1_DAY_7,
   ...STAGE_2_TO_4_PREVIEW,
 ].map((item, idx) => ({
   ...item,

@@ -154,6 +154,9 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
     }
   };
 
+  const isOutputSkill = section.skill === 'Writing' || section.skill === 'Speaking';
+  const aiCount = isOutputSkill ? 1 : 5;
+
   const handleGenerateAiSection = async () => {
     setGeneratingAi(true);
     try {
@@ -162,7 +165,8 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
         settings.geminiModel,
         `${lesson.sourceBook} — ${section.sectionLabel}`,
         section.skill,
-        lesson.stage
+        lesson.stage,
+        aiCount
       );
       const converted: DuolingoExercise[] = qs.map((q) => ({
         kind: 'mcq',
@@ -303,7 +307,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                   className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-50"
                 >
                   {generatingAi ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
-                  AI thêm 10 câu cho phần này
+                  {isOutputSkill ? 'AI thêm 1 câu cho phần này' : 'AI thêm 5 câu cho phần này'}
                 </button>
               </div>
               {section.logicTips.map((tip, i) => (
