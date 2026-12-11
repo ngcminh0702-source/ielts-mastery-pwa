@@ -1,7 +1,20 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Award, CheckCircle2, Clock, Turtle, Volume2, X, XCircle } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Award,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  Mic,
+  Sparkles,
+  Square,
+  Turtle,
+  Volume2,
+  X,
+  XCircle,
+} from 'lucide-react';
 import { DuolingoExercise, DuolingoLessonNode } from '../data/duolingoPath';
 import { useApp } from '../context/AppContext';
+import { generateInteractiveQuiz, gradeIeltsWriting } from '../services/gemini';
 
 interface Props {
   lesson: DuolingoLessonNode;
@@ -34,19 +47,57 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
   isCurrentActiveDay,
   onClose,
 }) => {
-  const { todayActiveSeconds, isStudyingActive, completeCurrentLessonDay } = useApp();
-  const [idx, setIdx] = useState(0);
+  const { settings, todayActiveSeconds, isStudyingActive, completeCurrentLessonDay } = useApp();
+
+  const [secIdx, setSecIdx] = useState(0);
+  const [exIdx, setExIdx] = useState(0);
   const [checked, setChecked] = useState<null | boolean>(null);
   const [correctCount, setCorrectCount] = useState(0);
+  const [answeredTotal, setAnsweredTotal] = useState(0);
   const [finished, setFinished] = useState(false);
 
-  // Per-question user input states
+  // Per-exercise input
   const [selectedMcq, setSelectedMcq] = useState<number | null>(null);
   const [typedAnswer, setTypedAnswer] = useState('');
   const [pickedTiles, setPickedTiles] = useState<{ id: number; word: string }[]>([]);
 
-  const total = lesson.exercises.length;
-  const ex: DuolingoExercise | undefined = lesson.exercises[idx];
+  // Extra AI-generated exercises per section
+  const [extraExercises, setExtraExercises] = useState<Record<string, DuolingoExercise[]>>({});
+  const [generatingAi, setGeneratingAi] = useState(false);
+
+  // Section 5 Writing / Speaking
+  const [writingText, setWritingText] = useState('');
+  const [aiFeedback, setAiFeedback] = useState('');
+  const [grading, setGrading] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [recordedUrl, setRecordedUrl] = useState('');
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+
+  const section = lesson.sections[secIdx];
+  const exercises = useMemo(
+    () => [...section.exercises, ...(extraExercises[section.id] || [])],
+    [section, extraExercises]
+  );
+  const ex = exercises[exIdx];
+
+  const totalExercisesInLesson = useMemo(
+    () =>
+      lesson.sections.reduce(
+        (sum, s) => sum + s.exercises.length + (extraExercises[s.id]?.length || 0),
+        0
+      ),
+    [lesson.sections, extraExercises]
+  );
+
+  const completedBeforeThisSec = useMemo(() => {
+    let count = 0;
+    for (let i = 0; i < secIdx; i++) {
+      const s = lesson.sections[i];
+      count += s.exercises.length + (extraExercises[s.id]?.length || 0);
+    }
+    return count + exIdx + (checked !== null ? 1 : 0);
+  }, [secIdx, exIdx, checked, lesson.sections, extraExercises]);
 
   const shuffledPool = useMemo(() => {
     if (ex?.kind === 'order' && ex.targetSentence) {
@@ -60,7 +111,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
     setTypedAnswer('');
     setPickedTiles([]);
     setChecked(null);
-  }, [idx]);
+  }, [secIdx, exIdx]);
 
   const activeMin = Math.floor(todayActiveSeconds / 60);
   const activeSec = todayActiveSeconds % 60;
@@ -88,236 +139,411 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
       ok = built.toLowerCase() === ex.targetSentence.trim().toLowerCase();
     }
     setChecked(ok);
+    setAnsweredTotal((t) => t + 1);
     if (ok) setCorrectCount((c) => c + 1);
   };
 
   const handleNext = () => {
-    if (idx + 1 < total) {
-      setIdx((i) => i + 1);
+    if (exIdx + 1 < exercises.length) {
+      setExIdx((i) => i + 1);
+    } else if (secIdx + 1 < lesson.sections.length) {
+      setSecIdx((s) => s + 1);
+      setExIdx(0);
     } else {
       setFinished(true);
     }
   };
 
-  const handleCompleteLesson = () => {
-    if (isCurrentActiveDay) {
-      completeCurrentLessonDay(0); // Time is already auto-tracked every minute!
+  const handleGenerateAiSection = async () => {
+    setGeneratingAi(true);
+    try {
+      const qs = await generateInteractiveQuiz(
+        settings.geminiApiKey,
+        settings.geminiModel,
+        `${lesson.sourceBook} — ${section.sectionLabel}`,
+        section.skill,
+        lesson.stage
+      );
+      const converted: DuolingoExercise[] = qs.map((q) => ({
+        kind: 'mcq',
+        prompt: q.question,
+        options: q.options,
+        correctIndex: q.correctIndex,
+        explanation: q.explanation,
+      }));
+      setExtraExercises((p) => ({
+        ...p,
+        [section.id]: [...(p[section.id] || []), ...converted],
+      }));
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Lỗi gọi Gemini AI');
+    } finally {
+      setGeneratingAi(false);
     }
-    onClose();
   };
 
-  const progressPct = finished ? 100 : Math.round(((idx + (checked !== null ? 1 : 0)) / total) * 100);
+  const handleGradeWriting = async () => {
+    if (!writingText.trim()) return;
+    setGrading(true);
+    setAiFeedback('');
+    try {
+      const fb = await gradeIeltsWriting(
+        settings.geminiApiKey,
+        settings.geminiModel,
+        section.writingPrompt || lesson.title,
+        writingText
+      );
+      setAiFeedback(fb);
+    } catch (err) {
+      setAiFeedback(err instanceof Error ? err.message : 'Lỗi chấm bài AI');
+    } finally {
+      setGrading(false);
+    }
+  };
+
+  const toggleRecording = async () => {
+    if (recording) {
+      mediaRecorderRef.current?.stop();
+      setRecording(false);
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mr = new MediaRecorder(stream);
+      chunksRef.current = [];
+      mr.ondataavailable = (ev) => {
+        if (ev.data.size > 0) chunksRef.current.push(ev.data);
+      };
+      mr.onstop = () => {
+        const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
+        if (recordedUrl) URL.revokeObjectURL(recordedUrl);
+        setRecordedUrl(URL.createObjectURL(blob));
+        stream.getTracks().forEach((t) => t.stop());
+      };
+      mr.start();
+      mediaRecorderRef.current = mr;
+      setRecording(true);
+    } catch {
+      alert('Vui lòng cấp quyền Micro để thu âm Speaking.');
+    }
+  };
+
+  const progressPct = finished
+    ? 100
+    : Math.round((completedBeforeThisSec / Math.max(1, totalExercisesInLesson)) * 100);
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950 text-slate-100 flex flex-col">
-      {/* Top Progress Bar + Auto Timer */}
-      <div className="max-w-3xl w-full mx-auto px-4 pt-4 pb-2 flex items-center gap-3">
-        <button
-          onClick={onClose}
-          className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800"
-          title="Thoát bài học"
-        >
-          <X className="w-5 h-5" />
-        </button>
+      {/* Top Progress & Section Pills */}
+      <div className="border-b border-slate-800 bg-slate-900/90 px-4 py-3 space-y-2.5">
+        <div className="max-w-4xl mx-auto flex items-center gap-3">
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800"
+          >
+            <X className="w-5 h-5" />
+          </button>
 
-        <div className="flex-1 h-3 rounded-full bg-slate-800 overflow-hidden">
+          <div className="flex-1 h-3 rounded-full bg-slate-800 overflow-hidden">
+            <div
+              className="h-full bg-emerald-500 transition-all duration-300 rounded-full"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+
           <div
-            className="h-full bg-emerald-500 transition-all duration-300 rounded-full"
-            style={{ width: `${progressPct}%` }}
-          />
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
+              isStudyingActive
+                ? 'bg-emerald-500/15 text-emerald-400'
+                : 'bg-amber-500/15 text-amber-400'
+            }`}
+          >
+            <Clock className="w-3.5 h-3.5" />
+            {String(activeMin).padStart(2, '0')}:{String(activeSec).padStart(2, '0')}
+          </div>
         </div>
 
-        <div
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
-            isStudyingActive
-              ? 'bg-emerald-500/15 text-emerald-400'
-              : 'bg-amber-500/15 text-amber-400'
-          }`}
-          title="Tự động tính giờ khi bạn thao tác, tự tạm dừng khi rời màn hình"
-        >
-          <Clock className="w-3.5 h-3.5" />
-          {String(activeMin).padStart(2, '0')}:{String(activeSec).padStart(2, '0')}
+        {/* 5 Section Tabs */}
+        <div className="max-w-4xl mx-auto flex gap-1.5 overflow-x-auto pb-0.5">
+          {lesson.sections.map((s, i) => (
+            <button
+              key={s.id}
+              onClick={() => {
+                setFinished(false);
+                setSecIdx(i);
+                setExIdx(0);
+              }}
+              className={`shrink-0 px-3 py-1 rounded-lg text-[11px] font-bold transition ${
+                secIdx === i && !finished
+                  ? 'bg-indigo-600 text-white'
+                  : i < secIdx || finished
+                  ? 'bg-emerald-500/15 text-emerald-400'
+                  : 'bg-slate-800 text-slate-400 hover:text-white'
+              }`}
+            >
+              {s.sectionLabel}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Main Card Area */}
-      <div className="flex-1 overflow-y-auto max-w-2xl w-full mx-auto px-4 py-4 flex flex-col justify-center">
+      {/* Main Content */}
+      <div className="flex-1 overflow-y-auto max-w-3xl w-full mx-auto px-4 py-5 space-y-5">
         {!finished && ex ? (
-          <div className="space-y-5">
-            {/* Logic Brief on Question 1 */}
-            {idx === 0 && (
-              <div className="rounded-2xl border border-indigo-500/30 bg-indigo-500/10 p-4 space-y-1.5">
-                <div className="text-xs font-bold uppercase text-indigo-400">
-                  {lesson.title} • {lesson.sourceBook}
-                </div>
-                {lesson.logicTips.map((tip, i) => (
-                  <div key={i} className="text-xs text-slate-200">
-                    • {tip}
-                  </div>
-                ))}
+          <>
+            {/* Section Logic Notes */}
+            <div className="rounded-2xl border border-indigo-500/30 bg-indigo-500/10 p-4 space-y-1.5">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="text-xs font-bold uppercase text-indigo-400">
+                  {section.sectionLabel} • {lesson.title}
+                </span>
+                <button
+                  onClick={handleGenerateAiSection}
+                  disabled={generatingAi}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-50"
+                >
+                  {generatingAi ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+                  AI thêm 10 câu cho phần này
+                </button>
               </div>
-            )}
-
-            <div className="space-y-1">
-              <div className="text-xs font-bold uppercase text-slate-400">
-                Câu {idx + 1} / {total}
-              </div>
-              <h2 className="text-lg sm:text-xl font-bold leading-snug">{ex.prompt}</h2>
-              {ex.formulaHint && (
-                <div className="inline-block text-xs font-mono bg-slate-900 border border-slate-800 text-indigo-300 px-2.5 py-1 rounded-lg mt-1">
-                  💡 Công thức: {ex.formulaHint}
+              {section.logicTips.map((tip, i) => (
+                <div key={i} className="text-xs text-slate-200">
+                  • {tip}
                 </div>
-              )}
+              ))}
             </div>
 
-            {/* Audio controls for Listen */}
-            {ex.kind === 'listen' && ex.audioText && (
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => speakText(ex.audioText!, 1)}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow"
-                >
-                  <Volume2 className="w-5 h-5" /> Nghe (1.0x)
-                </button>
-                <button
-                  onClick={() => speakText(ex.audioText!, 0.72)}
-                  className="inline-flex items-center gap-1.5 px-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs"
-                  title="Nghe chậm"
-                >
-                  <Turtle className="w-4 h-4 text-emerald-400" /> Nghe chậm
-                </button>
-              </div>
-            )}
-
-            {/* MCQ Options */}
-            {(ex.kind === 'mcq' || (ex.kind === 'listen' && ex.options)) && ex.options && (
-              <div className="space-y-2.5">
-                {ex.options.map((opt, oIdx) => {
-                  const picked = selectedMcq === oIdx;
-                  const isCorrect = oIdx === ex.correctIndex;
-                  let cls =
-                    'border-slate-800 bg-slate-900 hover:border-indigo-500/60 text-slate-200';
-                  if (checked !== null) {
-                    if (isCorrect) cls = 'border-emerald-500 bg-emerald-500/15 text-emerald-300';
-                    else if (picked) cls = 'border-rose-500 bg-rose-500/15 text-rose-300';
-                  } else if (picked) {
-                    cls = 'border-indigo-500 bg-indigo-500/20 text-white';
-                  }
-                  return (
-                    <button
-                      key={oIdx}
-                      disabled={checked !== null}
-                      onClick={() => setSelectedMcq(oIdx)}
-                      className={`w-full text-left p-4 rounded-2xl border-2 text-sm font-medium transition flex items-center gap-3 ${cls}`}
-                    >
-                      <span className="w-6 h-6 rounded-lg border border-current flex items-center justify-center text-xs font-bold shrink-0">
-                        {oIdx + 1}
+            {/* Section 04: Reading Passage */}
+            {section.readingPassage && (
+              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-2.5">
+                <div className="font-bold text-sm text-emerald-400">
+                  📖 Bài đọc: {section.readingPassage.title}
+                </div>
+                <div className="space-y-2 text-sm leading-relaxed text-slate-200">
+                  {section.readingPassage.paragraphs.map((p, i) => (
+                    <p key={i}>{p}</p>
+                  ))}
+                </div>
+                {section.readingPassage.glossary && (
+                  <div className="pt-2 border-t border-slate-800 flex flex-wrap gap-2">
+                    {section.readingPassage.glossary.map((g, i) => (
+                      <span
+                        key={i}
+                        className="text-[11px] px-2 py-0.5 rounded-md bg-slate-800 text-indigo-300"
+                      >
+                        <strong>{g.term}:</strong> {g.meaning}
                       </span>
-                      <span>{opt}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Fill-in-the-blank */}
-            {(ex.kind === 'fill' || (ex.kind === 'listen' && ex.acceptedAnswers)) && (
-              <div className="space-y-3">
-                {ex.sentenceWithBlank && (
-                  <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-base leading-relaxed">
-                    {ex.sentenceWithBlank}
+                    ))}
                   </div>
                 )}
-                <input
-                  value={typedAnswer}
-                  disabled={checked !== null}
-                  onChange={(e) => setTypedAnswer(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && canCheck && checked === null) handleCheck();
-                  }}
-                  placeholder="Gõ đáp án của bạn..."
-                  className="w-full rounded-2xl bg-slate-900 border-2 border-slate-700 focus:border-indigo-500 px-4 py-3 text-base outline-none"
-                  autoFocus
-                />
               </div>
             )}
 
-            {/* Word-Tile Ordering (Duolingo Style) */}
-            {ex.kind === 'order' && (
-              <div className="space-y-4">
-                {/* Answer tray */}
-                <div className="min-h-[72px] p-3 rounded-2xl border-2 border-dashed border-slate-700 bg-slate-900/60 flex flex-wrap gap-2 items-center">
-                  {pickedTiles.length === 0 ? (
-                    <span className="text-xs text-slate-500">
-                      Bấm vào các mảnh từ bên dưới theo đúng thứ tự câu...
-                    </span>
-                  ) : (
-                    pickedTiles.map((tile) => (
-                      <button
-                        key={tile.id}
-                        disabled={checked !== null}
-                        onClick={() =>
-                          setPickedTiles((p) => p.filter((t) => t.id !== tile.id))
-                        }
-                        className="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold shadow"
-                      >
-                        {tile.word}
-                      </button>
-                    ))
-                  )}
+            {/* Section 05: Speaking Models or Writing Prompt */}
+            {section.speakingModels && (
+              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-3">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <span className="text-xs font-bold uppercase text-amber-400">
+                    Mẫu Speaking Part 1–3 &amp; Thu âm luyện nói
+                  </span>
+                  <button
+                    onClick={toggleRecording}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white ${
+                      recording ? 'bg-rose-600 animate-pulse' : 'bg-indigo-600 hover:bg-indigo-500'
+                    }`}
+                  >
+                    {recording ? <Square className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+                    {recording ? 'Dừng thu âm' : 'Thu âm giọng bạn'}
+                  </button>
                 </div>
+                {recordedUrl && <audio src={recordedUrl} controls className="w-full h-9" />}
+                <div className="space-y-2">
+                  {section.speakingModels.map((m, i) => (
+                    <div key={i} className="p-3 rounded-xl bg-slate-950 text-xs space-y-1">
+                      <div className="font-bold text-indigo-300">Q: {m.question}</div>
+                      <div className="text-slate-300">A: {m.sampleAnswer}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
-                {/* Word pool */}
-                <div className="flex flex-wrap gap-2 justify-center">
-                  {shuffledPool.map((tile) => {
-                    const used = pickedTiles.some((t) => t.id === tile.id);
+            {section.writingPrompt && (
+              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-2.5">
+                <div className="text-xs font-bold uppercase text-amber-400">
+                  ✍️ Thực hành Writing: {section.writingPrompt}
+                </div>
+                <textarea
+                  value={writingText}
+                  onChange={(e) => setWritingText(e.target.value)}
+                  rows={4}
+                  placeholder="Viết đoạn văn của bạn tại đây để Gemini chấm..."
+                  className="w-full rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs outline-none"
+                />
+                <button
+                  onClick={handleGradeWriting}
+                  disabled={grading || !writingText.trim()}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold disabled:opacity-50"
+                >
+                  {grading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                  Chấm bài bằng Gemini AI
+                </button>
+                {aiFeedback && (
+                  <div className="p-3 rounded-xl bg-slate-950 text-xs whitespace-pre-wrap text-slate-200 max-h-48 overflow-y-auto">
+                    {aiFeedback}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Current Exercise */}
+            <div className="space-y-4 pt-1">
+              <div className="text-xs font-bold uppercase text-slate-400">
+                Bài tập {exIdx + 1} / {exercises.length} ({section.sectionLabel})
+              </div>
+              <h2 className="text-lg font-bold leading-snug">{ex.prompt}</h2>
+
+              {ex.kind === 'listen' && ex.audioText && (
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => speakText(ex.audioText!, 1)}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm"
+                  >
+                    <Volume2 className="w-5 h-5" /> Nghe (1.0x)
+                  </button>
+                  <button
+                    onClick={() => speakText(ex.audioText!, 0.72)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs"
+                  >
+                    <Turtle className="w-4 h-4 text-emerald-400" /> Nghe chậm
+                  </button>
+                </div>
+              )}
+
+              {(ex.kind === 'mcq' || (ex.kind === 'listen' && ex.options)) && ex.options && (
+                <div className="space-y-2">
+                  {ex.options.map((opt, oIdx) => {
+                    const picked = selectedMcq === oIdx;
+                    const isCorrect = oIdx === ex.correctIndex;
+                    let cls =
+                      'border-slate-800 bg-slate-900 hover:border-indigo-500/60 text-slate-200';
+                    if (checked !== null) {
+                      if (isCorrect) cls = 'border-emerald-500 bg-emerald-500/15 text-emerald-300';
+                      else if (picked) cls = 'border-rose-500 bg-rose-500/15 text-rose-300';
+                    } else if (picked) {
+                      cls = 'border-indigo-500 bg-indigo-500/20 text-white';
+                    }
                     return (
                       <button
-                        key={tile.id}
-                        disabled={used || checked !== null}
-                        onClick={() => setPickedTiles((p) => [...p, tile])}
-                        className={`px-3.5 py-2 rounded-xl border-2 text-sm font-semibold transition ${
-                          used
-                            ? 'border-slate-800 bg-slate-900 text-transparent select-none'
-                            : 'border-slate-700 bg-slate-800 hover:border-indigo-500 text-slate-100'
-                        }`}
+                        key={oIdx}
+                        disabled={checked !== null}
+                        onClick={() => setSelectedMcq(oIdx)}
+                        className={`w-full text-left p-3.5 rounded-2xl border-2 text-sm font-medium transition flex items-center gap-3 ${cls}`}
                       >
-                        {tile.word}
+                        <span className="w-6 h-6 rounded-lg border border-current flex items-center justify-center text-xs font-bold shrink-0">
+                          {oIdx + 1}
+                        </span>
+                        <span>{opt}</span>
                       </button>
                     );
                   })}
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+
+              {(ex.kind === 'fill' || (ex.kind === 'listen' && ex.acceptedAnswers)) && (
+                <div className="space-y-2.5">
+                  {ex.sentenceWithBlank && (
+                    <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-base">
+                      {ex.sentenceWithBlank}
+                    </div>
+                  )}
+                  <input
+                    value={typedAnswer}
+                    disabled={checked !== null}
+                    onChange={(e) => setTypedAnswer(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && canCheck && checked === null) handleCheck();
+                    }}
+                    placeholder="Gõ đáp án của bạn..."
+                    className="w-full rounded-2xl bg-slate-900 border-2 border-slate-700 focus:border-indigo-500 px-4 py-3 text-base outline-none"
+                    autoFocus
+                  />
+                </div>
+              )}
+
+              {ex.kind === 'order' && (
+                <div className="space-y-3">
+                  <div className="min-h-[68px] p-3 rounded-2xl border-2 border-dashed border-slate-700 bg-slate-900/60 flex flex-wrap gap-2 items-center">
+                    {pickedTiles.length === 0 ? (
+                      <span className="text-xs text-slate-500">
+                        Bấm vào các mảnh từ bên dưới theo đúng thứ tự...
+                      </span>
+                    ) : (
+                      pickedTiles.map((tile) => (
+                        <button
+                          key={tile.id}
+                          disabled={checked !== null}
+                          onClick={() => setPickedTiles((p) => p.filter((t) => t.id !== tile.id))}
+                          className="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold"
+                        >
+                          {tile.word}
+                        </button>
+                      ))
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2 justify-center">
+                    {shuffledPool.map((tile) => {
+                      const used = pickedTiles.some((t) => t.id === tile.id);
+                      return (
+                        <button
+                          key={tile.id}
+                          disabled={used || checked !== null}
+                          onClick={() => setPickedTiles((p) => [...p, tile])}
+                          className={`px-3.5 py-2 rounded-xl border-2 text-sm font-semibold transition ${
+                            used
+                              ? 'border-slate-800 bg-slate-900 text-transparent select-none'
+                              : 'border-slate-700 bg-slate-800 hover:border-indigo-500 text-slate-100'
+                          }`}
+                        >
+                          {tile.word}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          </>
         ) : (
-          /* Celebration Screen */
-          <div className="text-center space-y-5 py-8">
+          <div className="text-center space-y-5 py-10">
             <div className="w-20 h-20 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
               <Award className="w-10 h-10" />
             </div>
             <h2 className="text-2xl font-extrabold text-emerald-400">
-              Hoàn thành {lesson.title}!
+              Hoàn thành trọn vẹn 5 Section — {lesson.title}!
             </h2>
             <p className="text-sm text-slate-300">
-              Độ chính xác: <strong>{Math.round((correctCount / total) * 100)}%</strong> ({correctCount}/{total} câu đúng)
+              Độ chính xác: <strong>{answeredTotal ? Math.round((correctCount / answeredTotal) * 100) : 100}%</strong> ({correctCount}/{answeredTotal} câu đúng)
             </p>
             <button
-              onClick={handleCompleteLesson}
-              className="px-8 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-base shadow-lg transition"
+              onClick={() => {
+                if (isCurrentActiveDay) completeCurrentLessonDay(0);
+                onClose();
+              }}
+              className="px-8 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-base shadow-lg"
             >
               {isCurrentActiveDay
-                ? `Mở khóa Bài Ngày ${dayNumber + 1}`
+                ? `Mở khóa LESSON ${String(dayNumber + 1).padStart(2, '0')}`
                 : 'Quay lại Bản đồ học tập'}
             </button>
           </div>
         )}
       </div>
 
-      {/* Bottom Check / Continue Bar */}
+      {/* Bottom Bar */}
       {!finished && ex && (
         <div
-          className={`border-t px-4 py-4 transition ${
+          className={`border-t px-4 py-3.5 ${
             checked === true
               ? 'border-emerald-500/40 bg-emerald-950/60'
               : checked === false
@@ -325,7 +551,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
               : 'border-slate-800 bg-slate-900'
           }`}
         >
-          <div className="max-w-2xl mx-auto flex items-center justify-between gap-4 flex-wrap">
+          <div className="max-w-3xl mx-auto flex items-center justify-between gap-4 flex-wrap">
             {checked !== null ? (
               <div className="flex-1 min-w-[200px] space-y-1">
                 <div
@@ -357,7 +583,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
               </div>
             ) : (
               <div className="text-xs text-slate-400">
-                Chọn hoặc hoàn thành câu trả lời rồi bấm Kiểm tra
+                Làm hết 5 Section (Grammar → Vocab → Listening → Reading → Speaking/Writing)
               </div>
             )}
 
@@ -365,18 +591,22 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
               <button
                 onClick={handleCheck}
                 disabled={!canCheck}
-                className="px-7 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold text-sm transition ml-auto"
+                className="px-7 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold text-sm ml-auto"
               >
                 KIỂM TRA
               </button>
             ) : (
               <button
                 onClick={handleNext}
-                className={`px-7 py-3 rounded-2xl font-bold text-sm text-white transition ml-auto ${
+                className={`px-7 py-2.5 rounded-2xl font-bold text-sm text-white ml-auto ${
                   checked ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-rose-600 hover:bg-rose-500'
                 }`}
               >
-                {idx + 1 < total ? 'TIẾP TỤC' : 'XEM KẾT QUẢ'}
+                {exIdx + 1 < exercises.length
+                  ? 'CÂU TIẾP'
+                  : secIdx + 1 < lesson.sections.length
+                  ? 'SANG SECTION TIẾP'
+                  : 'HOÀN THÀNH LESSON'}
               </button>
             )}
           </div>

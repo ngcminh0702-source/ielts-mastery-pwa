@@ -34,6 +34,15 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
     isCurrent: boolean;
   } | null>(null);
   const [showGuide, setShowGuide] = useState(false);
+  const [stageFilter, setStageFilter] = useState<0 | 1 | 2 | 3 | 4>(0);
+
+  const visibleLessons = useMemo(
+    () =>
+      stageFilter === 0
+        ? DUOLINGO_LESSONS
+        : DUOLINGO_LESSONS.filter((l) => l.stage === stageFilter),
+    [stageFilter]
+  );
 
   const currentDay = progress.currentLessonDay || 1;
   const dueCount = useMemo(() => srsItems.filter(isDueToday).length, [srsItems]);
@@ -169,30 +178,54 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
           </div>
         </div>
 
+        {/* Stage Filter Pills */}
+        <div className="flex gap-2 flex-wrap">
+          {([
+            { id: 0, label: `Tất cả (${DUOLINGO_LESSONS.length} Lesson)` },
+            { id: 1, label: 'GĐ 1: Nền tảng' },
+            { id: 2, label: 'GĐ 2: Tăng tốc' },
+            { id: 3, label: 'GĐ 3: Chuyên sâu' },
+            { id: 4, label: 'GĐ 4: Về đích' },
+          ] as const).map((s) => (
+            <button
+              key={s.id}
+              onClick={() => setStageFilter(s.id)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+                stageFilter === s.id
+                  ? 'bg-indigo-600 text-white'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300'
+              }`}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+
         {/* Winding Path Nodes */}
         <div className="max-w-xl mx-auto py-4 space-y-4">
-          {DUOLINGO_LESSONS.map((node, index) => {
+          {visibleLessons.map((node, index) => {
             const isCompleted = node.lessonNumber < currentDay;
             const isCurrent = node.lessonNumber === currentDay;
             const isLocked = node.lessonNumber > currentDay;
+            const totalEx = node.sections.reduce((acc, s) => acc + s.exercises.length, 0);
             // Winding offset: center -> right -> center -> left
             const offsets = ['translate-x-0', 'translate-x-8 sm:translate-x-12', 'translate-x-0', '-translate-x-8 sm:-translate-x-12'];
             const offsetClass = offsets[index % 4];
             const showUnitHeader =
-              index === 0 || DUOLINGO_LESSONS[index - 1].unitTitle !== node.unitTitle;
+              index === 0 || visibleLessons[index - 1].unitTitle !== node.unitTitle;
 
             return (
               <React.Fragment key={node.lessonNumber}>
                 {showUnitHeader && (
-                  <div className="mt-4 mb-2 px-4 py-2.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-between">
+                  <div className="mt-4 mb-2 px-4 py-2.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-between gap-2">
                     <div>
                       <div className="text-[11px] font-bold uppercase text-indigo-400">
                         Giai đoạn {node.stage}
                       </div>
                       <div className="text-sm font-bold">{node.unitTitle}</div>
                     </div>
-                    <span className="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 font-semibold">
-                      {node.skill}
+                    <span className="text-[11px] px-2.5 py-1 rounded-full bg-slate-800 text-emerald-400 font-semibold shrink-0">
+                      5 Sections
                     </span>
                   </div>
                 )}
@@ -228,16 +261,16 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
                       <Lock className="w-6 h-6" />
                     )}
                     <span className="text-[10px] font-bold mt-0.5">
-                      Bài {node.lessonNumber}
+                      Lesson {String(node.lessonNumber).padStart(2, '0')}
                     </span>
                   </button>
 
-                  <div className="mt-1.5 text-center max-w-[230px]">
+                  <div className="mt-1.5 text-center max-w-[260px]">
                     <div className={`text-xs font-bold ${isLocked ? 'text-slate-500' : 'text-slate-200'}`}>
                       {node.title}
                     </div>
                     <div className="text-[10px] text-slate-400">
-                      {node.exercises.length} bài tập đa dạng • {node.sourceBook}
+                      5 Sections • {totalEx} câu sẵn + AI mở rộng • {node.sourceBook}
                     </div>
                   </div>
                 </div>
