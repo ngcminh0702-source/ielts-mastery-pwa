@@ -65,16 +65,14 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
               Tự động tính giờ học hôm nay
             </div>
             <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                isStudyingActive
-                  ? 'bg-emerald-500/15 text-emerald-400'
-                  : 'bg-amber-500/15 text-amber-400'
-              }`}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${isStudyingActive
+                ? 'bg-emerald-500/15 text-emerald-400'
+                : 'bg-amber-500/15 text-amber-400'
+                }`}
             >
               <span
-                className={`w-2 h-2 rounded-full ${
-                  isStudyingActive ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
-                }`}
+                className={`w-2 h-2 rounded-full ${isStudyingActive ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                  }`}
               />
               {isStudyingActive ? 'Đang học' : 'Tạm dừng (idle)'}
             </span>
@@ -245,13 +243,12 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
                         isCurrent,
                       })
                     }
-                    className={`w-20 h-20 rounded-full border-4 flex flex-col items-center justify-center shadow-lg transition transform hover:scale-105 ${
-                      isCompleted
-                        ? 'bg-emerald-600 border-emerald-400 text-white'
-                        : isCurrent
+                    className={`w-20 h-20 rounded-full border-4 flex flex-col items-center justify-center shadow-lg transition transform hover:scale-105 ${isCompleted
+                      ? 'bg-emerald-600 border-emerald-400 text-white'
+                      : isCurrent
                         ? 'bg-indigo-600 border-emerald-400 text-white ring-4 ring-emerald-500/30'
                         : 'bg-slate-800 border-slate-700 text-slate-400 hover:border-slate-500'
-                    }`}
+                      }`}
                   >
                     {isCompleted ? (
                       <Check className="w-7 h-7 stroke-[3]" />
@@ -292,11 +289,10 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
               <div
                 key={st.stage}
                 onClick={() => setStage(st.stage)}
-                className={`cursor-pointer rounded-2xl border p-4 transition ${
-                  isCurrent
-                    ? 'border-indigo-500 bg-indigo-500/10'
-                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-600'
-                }`}
+                className={`cursor-pointer rounded-2xl border p-4 transition ${isCurrent
+                  ? 'border-indigo-500 bg-indigo-500/10'
+                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-600'
+                  }`}
               >
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-indigo-400">{st.weeks}</span>
