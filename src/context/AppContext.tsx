@@ -85,6 +85,8 @@ interface AppContextValue {
   deleteErrorLog: (id: string) => void;
   syncStatus: SyncStatus;
   lastSyncMessage: string;
+  todayActiveSeconds: number;
+  isStudyingActive: boolean;
   syncNow: () => Promise<void>;
   exportBackupJson: () => void;
   importBackupJson: (jsonStr: string) => void;
@@ -116,6 +118,55 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
   const [lastSyncMessage, setLastSyncMessage] = useState<string>('');
+
+  // Automatic Activity-Aware Study Timer (tự động tính giờ khi đang học, tự tạm dừng khi rời màn hình/idle 90s)
+  const [todayActiveSeconds, setTodayActiveSeconds] = useState<number>(() => {
+    const key = `ielts_active_sec_${getTodayISO()}`;
+    return Number(localStorage.getItem(key) || '0');
+  });
+  const [isStudyingActive, setIsStudyingActive] = useState<boolean>(true);
+
+  useEffect(() => {
+    let lastActivity = Date.now();
+    const markActive = () => {
+      lastActivity = Date.now();
+      if (document.visibilityState === 'visible') {
+        setIsStudyingActive(true);
+      }
+    };
+    const events = ['pointerdown', 'keydown', 'scroll', 'touchstart', 'mousemove'];
+    events.forEach((ev) => window.addEventListener(ev, markActive, { passive: true }));
+    document.addEventListener('visibilitychange', markActive);
+
+    const ticker = window.setInterval(() => {
+      const idleMs = Date.now() - lastActivity;
+      const visible = document.visibilityState === 'visible';
+      if (visible && idleMs < 90_000) {
+        setIsStudyingActive(true);
+        setTodayActiveSeconds((prev) => {
+          const next = prev + 1;
+          const key = `ielts_active_sec_${getTodayISO()}`;
+          localStorage.setItem(key, String(next));
+          if (next % 60 === 0) {
+            setProgress((p) => ({
+              ...p,
+              totalMinutes: p.totalMinutes + 1,
+              updatedAt: new Date().toISOString(),
+            }));
+          }
+          return next;
+        });
+      } else {
+        setIsStudyingActive(false);
+      }
+    }, 1000);
+
+    return () => {
+      events.forEach((ev) => window.removeEventListener(ev, markActive));
+      document.removeEventListener('visibilitychange', markActive);
+      clearInterval(ticker);
+    };
+  }, []);
 
   // Apply Dark Mode class to <html>
   useEffect(() => {
@@ -442,6 +493,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deleteErrorLog,
         syncStatus,
         lastSyncMessage,
+        todayActiveSeconds,
+        isStudyingActive,
         syncNow,
         exportBackupJson,
         importBackupJson,
