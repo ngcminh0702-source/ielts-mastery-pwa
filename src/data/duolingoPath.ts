@@ -13,6 +13,13 @@ import { WEEK_2_DAY_4 } from './week2Day4';
 import { WEEK_2_DAY_5 } from './week2Day5';
 import { WEEK_2_DAY_6 } from './week2Day6';
 import { WEEK_2_DAY_7 } from './week2Day7';
+import { WEEK_3_DAY_1 } from './week3Day1';
+import { WEEK_3_DAY_2 } from './week3Day2';
+import { WEEK_3_DAY_3 } from './week3Day3';
+import { WEEK_3_DAY_4 } from './week3Day4';
+import { WEEK_3_DAY_5 } from './week3Day5';
+import { WEEK_3_DAY_6 } from './week3Day6';
+import { WEEK_3_DAY_7 } from './week3Day7';
 
 export type ExerciseKind = 'mcq' | 'order' | 'fill' | 'listen';
 
@@ -391,6 +398,13 @@ export const DUOLINGO_LESSONS: DuolingoLessonNode[] = [
   WEEK_2_DAY_5,
   WEEK_2_DAY_6,
   WEEK_2_DAY_7,
+  WEEK_3_DAY_1,
+  WEEK_3_DAY_2,
+  WEEK_3_DAY_3,
+  WEEK_3_DAY_4,
+  WEEK_3_DAY_5,
+  WEEK_3_DAY_6,
+  WEEK_3_DAY_7,
   ...STAGE_2_TO_4_PREVIEW,
 ].map((item, idx) => ({
   ...item,
