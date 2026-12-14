@@ -55,6 +55,13 @@ import { WEEK_8_DAY_4 } from './week8Day4';
 import { WEEK_8_DAY_5 } from './week8Day5';
 import { WEEK_8_DAY_6 } from './week8Day6';
 import { WEEK_8_DAY_7 } from './week8Day7';
+import { WEEK_9_DAY_1 } from './week9Day1';
+import { WEEK_9_DAY_2 } from './week9Day2';
+import { WEEK_9_DAY_3 } from './week9Day3';
+import { WEEK_9_DAY_4 } from './week9Day4';
+import { WEEK_9_DAY_5 } from './week9Day5';
+import { WEEK_9_DAY_6 } from './week9Day6';
+import { WEEK_9_DAY_7 } from './week9Day7';
 
 export type ExerciseKind = 'mcq' | 'order' | 'fill' | 'listen';
 
@@ -475,6 +482,13 @@ export const DUOLINGO_LESSONS: DuolingoLessonNode[] = [
   WEEK_8_DAY_5,
   WEEK_8_DAY_6,
   WEEK_8_DAY_7,
+  WEEK_9_DAY_1,
+  WEEK_9_DAY_2,
+  WEEK_9_DAY_3,
+  WEEK_9_DAY_4,
+  WEEK_9_DAY_5,
+  WEEK_9_DAY_6,
+  WEEK_9_DAY_7,
   ...STAGE_2_TO_4_PREVIEW,
 ].map((item, idx) => ({
   ...item,
