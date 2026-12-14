@@ -49,11 +49,36 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
 }) => {
   const { settings, todayActiveSeconds, isStudyingActive, completeCurrentLessonDay } = useApp();
 
-  const [secIdx, setSecIdx] = useState(0);
-  const [exIdx, setExIdx] = useState(0);
+  const resumeKey = `ielts_lesson_resume_v1_${lesson.lessonNumber}`;
+  const loadSavedProgress = () => {
+    try {
+      const raw = localStorage.getItem(resumeKey);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as {
+        secIdx: number;
+        exIdx: number;
+        correctCount: number;
+        answeredTotal: number;
+      };
+      if (
+        typeof parsed.secIdx === 'number' &&
+        parsed.secIdx >= 0 &&
+        parsed.secIdx < lesson.sections.length
+      ) {
+        return parsed;
+      }
+    } catch {
+      // ignore corrupted storage
+    }
+    return null;
+  };
+  const initialSaved = useMemo(loadSavedProgress, [resumeKey, lesson.sections.length]);
+
+  const [secIdx, setSecIdx] = useState(initialSaved?.secIdx ?? 0);
+  const [exIdx, setExIdx] = useState(initialSaved?.exIdx ?? 0);
   const [checked, setChecked] = useState<null | boolean>(null);
-  const [correctCount, setCorrectCount] = useState(0);
-  const [answeredTotal, setAnsweredTotal] = useState(0);
+  const [correctCount, setCorrectCount] = useState(initialSaved?.correctCount ?? 0);
+  const [answeredTotal, setAnsweredTotal] = useState(initialSaved?.answeredTotal ?? 0);
   const [finished, setFinished] = useState(false);
 
   // Per-exercise input
@@ -113,6 +138,30 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
     setChecked(null);
   }, [secIdx, exIdx]);
 
+  // Auto-save mid-lesson progress after every move/answer
+  useEffect(() => {
+    if (finished) {
+      localStorage.removeItem(resumeKey);
+      return;
+    }
+    if (answeredTotal > 0 || secIdx > 0 || exIdx > 0) {
+      localStorage.setItem(
+        resumeKey,
+        JSON.stringify({ secIdx, exIdx, correctCount, answeredTotal })
+      );
+    }
+  }, [resumeKey, secIdx, exIdx, correctCount, answeredTotal, finished]);
+
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    if (!finished && checked === null && (ex?.kind === 'fill' || (ex?.kind === 'listen' && ex?.acceptedAnswers))) {
+      // Focus input nicely on desktop without jarring mobile keyboards
+      if (window.matchMedia('(min-width: 768px)').matches) {
+        inputRef.current?.focus();
+      }
+    }
+  }, [secIdx, exIdx, checked, finished, ex]);
+
   const activeMin = Math.floor(todayActiveSeconds / 60);
   const activeSec = todayActiveSeconds % 60;
 
@@ -153,6 +202,34 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
       setFinished(true);
     }
   };
+
+  // Global Enter shortcut: 1st Enter submits (Check), 2nd Enter advances (Next)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+
+      if (!finished && ex) {
+        if (checked === null) {
+          if (canCheck) {
+            e.preventDefault();
+            handleCheck();
+          }
+        } else {
+          e.preventDefault();
+          handleNext();
+        }
+      } else if (finished) {
+        e.preventDefault();
+        localStorage.removeItem(resumeKey);
+        if (isCurrentActiveDay) completeCurrentLessonDay(0);
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
   const isOutputSkill = section.skill === 'Writing' || section.skill === 'Speaking';
   const aiCount = isOutputSkill ? 1 : 5;
@@ -239,7 +316,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
   return (
     <div className="fixed inset-0 z-50 bg-slate-950 text-slate-100 flex flex-col">
       {/* Top Progress & Section Pills */}
-      <div className="border-b border-slate-800 bg-slate-900/90 px-4 py-3 space-y-2.5">
+      <div className="border-b border-slate-800 bg-slate-900/95 px-3 sm:px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2.5 space-y-2.5">
         <div className="max-w-4xl mx-auto flex items-center gap-3">
           <button
             onClick={onClose}
@@ -462,15 +539,13 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                     </div>
                   )}
                   <input
+                    ref={inputRef}
                     value={typedAnswer}
                     disabled={checked !== null}
                     onChange={(e) => setTypedAnswer(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && canCheck && checked === null) handleCheck();
-                    }}
+                    enterKeyHint={checked === null ? 'done' : 'next'}
                     placeholder="Gõ đáp án của bạn..."
                     className="w-full rounded-2xl bg-slate-900 border-2 border-slate-700 focus:border-indigo-500 px-4 py-3 text-base outline-none"
-                    autoFocus
                   />
                 </div>
               )}
@@ -547,7 +622,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
       {/* Bottom Bar */}
       {!finished && ex && (
         <div
-          className={`border-t px-4 py-3.5 ${
+          className={`border-t px-3 sm:px-4 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] ${
             checked === true
               ? 'border-emerald-500/40 bg-emerald-950/60'
               : checked === false
@@ -586,8 +661,8 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                 <div className="text-xs text-slate-300">{ex.explanation}</div>
               </div>
             ) : (
-              <div className="text-xs text-slate-400">
-                Làm hết 5 Section (Grammar → Vocab → Listening → Reading → Speaking/Writing)
+              <div className="text-[11px] sm:text-xs text-slate-400">
+                <span className="hidden sm:inline">Làm hết 5 Section • </span>Tự động lưu sau mỗi câu
               </div>
             )}
 
@@ -595,14 +670,14 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
               <button
                 onClick={handleCheck}
                 disabled={!canCheck}
-                className="px-7 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold text-sm ml-auto"
+                className="px-6 sm:px-7 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold text-sm ml-auto"
               >
-                KIỂM TRA
+                KIỂM TRA <span className="hidden md:inline text-[10px] opacity-75 ml-1">(Enter)</span>
               </button>
             ) : (
               <button
                 onClick={handleNext}
-                className={`px-7 py-2.5 rounded-2xl font-bold text-sm text-white ml-auto ${
+                className={`px-6 sm:px-7 py-2.5 rounded-2xl font-bold text-sm text-white ml-auto ${
                   checked ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-rose-600 hover:bg-rose-500'
                 }`}
               >
@@ -611,6 +686,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                   : secIdx + 1 < lesson.sections.length
                   ? 'SANG SECTION TIẾP'
                   : 'HOÀN THÀNH LESSON'}
+                <span className="hidden md:inline text-[10px] opacity-75 ml-1">(Enter)</span>
               </button>
             )}
           </div>

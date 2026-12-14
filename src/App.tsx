@@ -25,19 +25,19 @@ const MainShell: React.FC = () => {
   const { srsItems, syncStatus } = useApp();
   const dueCount = srsItems.filter(isDueToday).length;
 
-  const navItems: { id: NavTab; label: string; icon: React.ReactNode; badge?: number }[] = [
-    { id: 'dashboard', label: 'Lộ trình & Pomodoro', icon: <LayoutDashboard className="w-4 h-4" /> },
-    { id: 'srs', label: 'Ôn tập SRS', icon: <Repeat className="w-4 h-4" />, badge: dueCount },
-    { id: 'labs', label: 'Grammar & Vocab', icon: <BookOpen className="w-4 h-4" /> },
-    { id: 'ideas', label: 'Idea & Error Log', icon: <Lightbulb className="w-4 h-4" /> },
-    { id: 'workspace', label: '4-Skills & Drive', icon: <Columns className="w-4 h-4" /> },
-    { id: 'settings', label: 'Cài đặt', icon: <Settings className="w-4 h-4" /> },
+  const navItems: { id: NavTab; label: string; shortLabel: string; icon: React.ReactNode; badge?: number }[] = [
+    { id: 'dashboard', label: 'Lộ trình & Pomodoro', shortLabel: 'Lộ trình', icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: 'srs', label: 'Ôn tập SRS', shortLabel: 'Ôn SRS', icon: <Repeat className="w-4 h-4" />, badge: dueCount },
+    { id: 'labs', label: 'Grammar & Vocab', shortLabel: 'Ngữ pháp', icon: <BookOpen className="w-4 h-4" /> },
+    { id: 'ideas', label: 'Idea & Error Log', shortLabel: 'Ý tưởng', icon: <Lightbulb className="w-4 h-4" /> },
+    { id: 'workspace', label: '4-Skills & Drive', shortLabel: '4 Kỹ năng', icon: <Columns className="w-4 h-4" /> },
+    { id: 'settings', label: 'Cài đặt', shortLabel: 'Cài đặt', icon: <Settings className="w-4 h-4" /> },
   ];
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md pt-[env(safe-area-inset-top)]">
         <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white font-extrabold text-xs flex items-center justify-center">
@@ -89,7 +89,7 @@ const MainShell: React.FC = () => {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-6 pb-24 md:pb-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-8">
         {activeTab === 'dashboard' && <DashboardView onNavigate={(t) => setActiveTab(t as NavTab)} />}
         {activeTab === 'srs' && <SrsView />}
         {activeTab === 'labs' && <GrammarVocabView />}
@@ -99,17 +99,17 @@ const MainShell: React.FC = () => {
       </main>
 
       {/* Mobile Bottom Tab Bar (iPhone / iPad PWA) */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md flex justify-around py-2 px-1">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md flex justify-around pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-1">
         {navItems.map((item) => (
           <button
             key={item.id}
             onClick={() => setActiveTab(item.id)}
-            className={`relative flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-medium ${
-              activeTab === item.id ? 'text-indigo-400' : 'text-slate-500'
+            className={`relative flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] font-semibold min-w-[52px] ${
+              activeTab === item.id ? 'text-indigo-500 dark:text-indigo-400' : 'text-slate-500'
             }`}
           >
             {item.icon}
-            <span className="truncate max-w-[56px]">{item.label.split(' ')[0]}</span>
+            <span className="whitespace-nowrap">{item.shortLabel}</span>
             {item.badge !== undefined && item.badge > 0 && (
               <span className="absolute -top-0.5 right-0.5 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] flex items-center justify-center">
                 {item.badge}
