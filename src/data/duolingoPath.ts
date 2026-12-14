@@ -90,6 +90,10 @@ import { WEEK_17_LESSONS } from './week17';
 import { WEEK_18_LESSONS } from './week18';
 import { WEEK_19_LESSONS } from './week19';
 import { WEEK_20_LESSONS } from './week20';
+import { WEEK_21_LESSONS } from './week21';
+import { WEEK_22_LESSONS } from './week22';
+import { WEEK_23_LESSONS } from './week23';
+import { WEEK_24_LESSONS } from './week24';
 
 export type ExerciseKind = 'mcq' | 'order' | 'fill' | 'listen';
 
@@ -570,6 +574,10 @@ export const DUOLINGO_LESSONS: DuolingoLessonNode[] = [
   ...WEEK_18_LESSONS,
   ...WEEK_19_LESSONS,
   ...WEEK_20_LESSONS,
+  ...WEEK_21_LESSONS,
+  ...WEEK_22_LESSONS,
+  ...WEEK_23_LESSONS,
+  ...WEEK_24_LESSONS,
   ...STAGE_2_TO_4_PREVIEW,
 ].map((item, idx) => ({
   ...item,
