@@ -136,6 +136,7 @@ export const WEEK_8_DAY_6: DuolingoLessonNode = {
     {
       id: 'w8-d6-sw',
       sectionLabel: 'SECTION 05: SPEAKING & WRITING (10 câu)',
+      writingPrompt: 'Write a complete Introduction + 1 Body Paragraph (120–150 words) for: Learning a second language should be compulsory in primary schools. Use clear linkers (Firstly, For instance, Furthermore, In conclusion).',
       skill: 'Speaking',
       logicTips: ['Hoàn thiện kỹ năng viết đoạn văn và trả lời Speaking Part 1-2-3.'],
       exercises: [

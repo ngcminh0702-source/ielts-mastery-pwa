@@ -133,6 +133,7 @@ export const WEEK_7_DAY_1: DuolingoLessonNode = {
     {
       id: 'w7d1-s5',
       sectionLabel: 'SECTION 05: SPEAKING & WRITING (10 câu)',
+      writingPrompt: 'Write a short paragraph (80–100 words) describing a tourist destination you enjoy visiting. Use at least 3 V-ing structures (enjoy/avoid/suggest/consider + V-ing) and vocabulary: ecotourism, heritage, preserve, local economy.',
       skill: 'Speaking',
       logicTips: ['Luyện cấu trúc V-ing và từ vựng Du lịch để nói/viết về một địa điểm bạn đã đến.'],
       exercises: [

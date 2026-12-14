@@ -137,6 +137,7 @@ export const WEEK_8_DAY_1: DuolingoLessonNode = {
     {
       id: 'w8-d1-sw',
       sectionLabel: 'SECTION 05: SPEAKING & WRITING (10 câu)',
+      writingPrompt: 'Write a paragraph (100–120 words) discussing the advantages and disadvantages of remote work. Use Present Perfect and at least 2 Passive Voice sentences.',
       skill: 'Speaking',
       logicTips: ['Kết hợp linh hoạt các thì và câu bị động trong Speaking & Writing.'],
       exercises: [

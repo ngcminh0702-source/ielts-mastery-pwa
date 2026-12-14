@@ -133,6 +133,7 @@ export const WEEK_7_DAY_7: DuolingoLessonNode = {
     {
       id: 'w7d7-s5',
       sectionLabel: 'SECTION 05: SPEAKING & WRITING (10 câu)',
+      writingPrompt: 'Mini Writing Task 2 (120–150 words): Some people believe tourism harms local culture and the environment. To what extent do you agree or disagree? Use V-ing, to V, and used to.',
       skill: 'Speaking',
       logicTips: ['Tổng kết kỹ năng nói/viết chủ đề Du lịch & Văn hóa.'],
       exercises: [

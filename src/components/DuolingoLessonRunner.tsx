@@ -113,6 +113,58 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
 
+  // Writing Timer (20m Task 1 / 40m Task 2)
+  const [writingTimerSec, setWritingTimerSec] = useState<number>(20 * 60);
+  const [writingTimerRunning, setWritingTimerRunning] = useState(false);
+
+  // Speaking Part 2 Cue Card Timer (1m prep -> 2m speak)
+  const [cuePhase, setCuePhase] = useState<'idle' | 'prep' | 'speak' | 'done'>('idle');
+  const [cueSec, setCueSec] = useState<number>(60);
+
+  useEffect(() => {
+    if (!writingTimerRunning) return;
+    const id = window.setInterval(() => {
+      setWritingTimerSec((s) => {
+        if (s <= 1) {
+          setWritingTimerRunning(false);
+          return 0;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [writingTimerRunning]);
+
+  useEffect(() => {
+    if (cuePhase !== 'prep' && cuePhase !== 'speak') return;
+    const id = window.setInterval(() => {
+      setCueSec((s) => {
+        if (s <= 1) {
+          if (cuePhase === 'prep') {
+            setCuePhase('speak');
+            return 120;
+          }
+          setCuePhase('done');
+          if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+            mediaRecorderRef.current.stop();
+            setRecording(false);
+          }
+          return 0;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [cuePhase]);
+
+  const formatTimer = (sec: number) =>
+    `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+
+  const writingWordCount = useMemo(
+    () => (writingText.trim() ? writingText.trim().split(/\s+/).length : 0),
+    [writingText]
+  );
+
   const section = lesson.sections[secIdx];
   const exercises = useMemo(
     () => [...section.exercises, ...(extraExercises[section.id] || [])],
@@ -476,12 +528,12 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
               </div>
             )}
 
-            {/* Section 05: Speaking Models or Writing Prompt */}
-            {section.speakingModels && (
+            {/* Section 05: Speaking Models & Cue Card Timer */}
+            {(section.speakingModels || section.skill === 'Speaking') && (
               <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-3">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <span className="text-xs font-bold uppercase text-amber-400">
-                    Mẫu Speaking Part 1–3 &amp; Thu âm luyện nói
+                    🎙️ Speaking Part 2 Cue Card Timer &amp; Thu âm
                   </span>
                   <button
                     onClick={toggleRecording}
@@ -493,15 +545,78 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                     {recording ? 'Dừng thu âm' : 'Thu âm giọng bạn'}
                   </button>
                 </div>
-                {recordedUrl && <audio src={recordedUrl} controls className="w-full h-9" />}
-                <div className="space-y-2">
-                  {section.speakingModels.map((m, i) => (
-                    <div key={i} className="p-3 rounded-xl bg-slate-950 text-xs space-y-1">
-                      <div className="font-bold text-indigo-300">Q: {m.question}</div>
-                      <div className="text-slate-300">A: {m.sampleAnswer}</div>
-                    </div>
-                  ))}
+
+                {/* Cue Card 1m prep -> 2m speak */}
+                <div className="flex items-center justify-between flex-wrap gap-2 p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+                  <div className="flex items-center gap-2 text-xs">
+                    <span
+                      className={`px-2 py-0.5 rounded-md font-bold ${
+                        cuePhase === 'prep'
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : cuePhase === 'speak'
+                          ? 'bg-emerald-500/20 text-emerald-300 animate-pulse'
+                          : cuePhase === 'done'
+                          ? 'bg-indigo-500/20 text-indigo-300'
+                          : 'bg-slate-800 text-slate-400'
+                      }`}
+                    >
+                      {cuePhase === 'prep'
+                        ? 'Chuẩn bị (1p)'
+                        : cuePhase === 'speak'
+                        ? 'Đang nói (2p)'
+                        : cuePhase === 'done'
+                        ? 'Hết giờ!'
+                        : 'Sẵn sàng'}
+                    </span>
+                    <span className="font-mono font-bold text-sm text-white">
+                      {formatTimer(cuePhase === 'idle' ? 60 : cueSec)}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <button
+                      onClick={() => {
+                        setCuePhase('prep');
+                        setCueSec(60);
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-bold"
+                    >
+                      1p Chuẩn bị
+                    </button>
+                    <button
+                      onClick={() => {
+                        setCuePhase('speak');
+                        setCueSec(120);
+                        if (!recording) toggleRecording();
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold"
+                    >
+                      2p Nói + Thu âm
+                    </button>
+                    {cuePhase !== 'idle' && (
+                      <button
+                        onClick={() => {
+                          setCuePhase('idle');
+                          setCueSec(60);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
                 </div>
+
+                {recordedUrl && <audio src={recordedUrl} controls className="w-full h-9" />}
+                {section.speakingModels && (
+                  <div className="space-y-2">
+                    {section.speakingModels.map((m, i) => (
+                      <div key={i} className="p-3 rounded-xl bg-slate-950 text-xs space-y-1">
+                        <div className="font-bold text-indigo-300">Q: {m.question}</div>
+                        <div className="text-slate-300">A: {m.sampleAnswer}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -510,10 +625,54 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                 <div className="text-xs font-bold uppercase text-amber-400">
                   ✍️ Thực hành Writing: {section.writingPrompt}
                 </div>
+
+                {/* Writing Timer Bar: 20m Task 1 / 40m Task 2 */}
+                <div className="flex items-center justify-between flex-wrap gap-2 p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+                  <div className="flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-emerald-400" />
+                    <span className="font-mono font-bold text-sm text-white">
+                      {formatTimer(writingTimerSec)}
+                    </span>
+                    <span className="text-[11px] text-slate-400">
+                      • <strong>{writingWordCount}</strong> từ
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <button
+                      onClick={() => {
+                        setWritingTimerSec(20 * 60);
+                        setWritingTimerRunning(true);
+                      }}
+                      className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-[11px] font-semibold text-slate-200"
+                    >
+                      20p Task 1
+                    </button>
+                    <button
+                      onClick={() => {
+                        setWritingTimerSec(40 * 60);
+                        setWritingTimerRunning(true);
+                      }}
+                      className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-[11px] font-semibold text-slate-200"
+                    >
+                      40p Task 2
+                    </button>
+                    <button
+                      onClick={() => setWritingTimerRunning((r) => !r)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold text-white ${
+                        writingTimerRunning
+                          ? 'bg-amber-600 hover:bg-amber-500'
+                          : 'bg-emerald-600 hover:bg-emerald-500'
+                      }`}
+                    >
+                      {writingTimerRunning ? 'Tạm dừng' : 'Bắt đầu'}
+                    </button>
+                  </div>
+                </div>
+
                 <textarea
                   value={writingText}
                   onChange={(e) => setWritingText(e.target.value)}
-                  rows={4}
+                  rows={5}
                   placeholder="Viết đoạn văn của bạn tại đây để Gemini chấm..."
                   className="w-full rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs outline-none"
                 />

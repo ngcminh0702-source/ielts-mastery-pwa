@@ -133,6 +133,7 @@ export const WEEK_8_DAY_4: DuolingoLessonNode = {
     {
       id: 'w8-d4-sw',
       sectionLabel: 'SECTION 05: SPEAKING & WRITING (10 câu)',
+      writingPrompt: 'Mini Writing Task 1 (80–110 words): Summarize the key rules and opening hours of a city library or sports center using accurate prepositions (at/on/in/by) and passive forms (can be booked, are charged).',
       skill: 'Speaking',
       logicTips: ['Luyện nói và viết câu thông báo, hỏi đáp thông tin chính xác.'],
       exercises: [

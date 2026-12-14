@@ -137,6 +137,7 @@ export const WEEK_8_DAY_3: DuolingoLessonNode = {
     {
       id: 'w8-d3-sw',
       sectionLabel: 'SECTION 05: SPEAKING & WRITING (10 câu)',
+      writingPrompt: 'Write a paragraph (100–120 words) comparing mass tourism and sustainable tourism. Use double comparative (The more..., the...) and Although/Despite.',
       skill: 'Speaking',
       logicTips: ['Kết hợp Although/Despite và so sánh kép để ghi điểm IELTS.'],
       exercises: [

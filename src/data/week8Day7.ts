@@ -136,6 +136,7 @@ export const WEEK_8_DAY_7: DuolingoLessonNode = {
     {
       id: 'w8-d7-sw',
       sectionLabel: 'SECTION 05: SPEAKING & WRITING CHECKPOINT (10 câu)',
+      writingPrompt: 'Stage 1 Final Writing Checkpoint (150–180 words — Task 2 style): Although rapid urbanization brings economic growth, cities face serious traffic and pollution problems. What solutions should governments adopt? (Aim for clear structure: Intro + Body + Conclusion).',
       skill: 'Speaking',
       logicTips: ['Chúc mừng bạn hoàn thành Giai đoạn 1 (B1 → IELTS 5.0)! Hãy tổng hợp 10 câu chuẩn IELTS.'],
       exercises: [

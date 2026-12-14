@@ -133,6 +133,7 @@ export const WEEK_7_DAY_2: DuolingoLessonNode = {
     {
       id: 'w7d2-s5',
       sectionLabel: 'SECTION 05: SPEAKING & WRITING (10 câu)',
+      writingPrompt: 'Write a short paragraph (80–100 words) about your travel plans for next year. Use at least 3 to-infinitive verbs (decide/plan/hope/afford/manage + to V) and words: accommodation, affordable, destination, itinerary.',
       skill: 'Speaking',
       logicTips: ['Sử dụng decide/plan/hope/manage + to V để nói về kế hoạch du lịch.'],
       exercises: [

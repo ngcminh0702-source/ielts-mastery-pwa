@@ -133,6 +133,7 @@ export const WEEK_7_DAY_5: DuolingoLessonNode = {
     {
       id: 'w7d5-s5',
       sectionLabel: 'SECTION 05: SPEAKING & WRITING (10 câu)',
+      writingPrompt: 'Write one PEEL body paragraph (100–130 words) answering: What are the benefits of ecotourism for both nature and local communities? (Inspired by Costa Rica model).',
       skill: 'Speaking',
       logicTips: ['Viết câu hoàn chỉnh cho chủ đề Ecotourism.'],
       exercises: [

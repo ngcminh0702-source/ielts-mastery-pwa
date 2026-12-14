@@ -133,6 +133,7 @@ export const WEEK_7_DAY_6: DuolingoLessonNode = {
     {
       id: 'w7d6-s5',
       sectionLabel: 'SECTION 05: SPEAKING & WRITING (10 câu)',
+      writingPrompt: 'Speaking Part 2 Cue Card + Writing Draft (100–120 words): Describe a memorable place you visited. Include where it is, what you did there, the atmosphere (breathtaking, picturesque, peaceful), and why you recommend it.',
       skill: 'Speaking',
       logicTips: ['Xây dựng dàn ý hoàn chỉnh cho bài nói "A Place You Visited".'],
       exercises: [

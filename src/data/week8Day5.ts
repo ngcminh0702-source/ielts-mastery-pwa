@@ -136,6 +136,7 @@ export const WEEK_8_DAY_5: DuolingoLessonNode = {
     {
       id: 'w8-d5-sw',
       sectionLabel: 'SECTION 05: SPEAKING & WRITING (10 câu)',
+      writingPrompt: 'Mini Writing Task 2 (130–160 words): Vertical farming is an innovative solution to feeding urban populations, although it requires high energy. Do its advantages outweigh its disadvantages?',
       skill: 'Speaking',
       logicTips: ['Luyện Paraphrase đề bài IELTS Writing Task 2.'],
       exercises: [

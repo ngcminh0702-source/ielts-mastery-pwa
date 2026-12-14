@@ -133,6 +133,7 @@ export const WEEK_7_DAY_3: DuolingoLessonNode = {
     {
       id: 'w7d3-s5',
       sectionLabel: 'SECTION 05: SPEAKING & WRITING (10 câu)',
+      writingPrompt: 'Write a paragraph (80–100 words) giving cultural tips to foreign tourists visiting Vietnam. Use remember/forget/stop/try + V-ing or to V accurately, plus etiquette, custom, respect.',
       skill: 'Speaking',
       logicTips: ['Áp dụng remember/forget/stop/try + V-ing/to V vào Speaking & Writing.'],
       exercises: [

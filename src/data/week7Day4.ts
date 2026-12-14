@@ -133,6 +133,7 @@ export const WEEK_7_DAY_4: DuolingoLessonNode = {
     {
       id: 'w7d4-s5',
       sectionLabel: 'SECTION 05: SPEAKING & WRITING (10 câu)',
+      writingPrompt: 'Write a paragraph (90–120 words) comparing how your hometown used to be in the past and what people are used to today. Use used to + V and be/get used to + V-ing, plus transform, infrastructure, urbanization.',
       skill: 'Speaking',
       logicTips: ['Sử dụng used to và be used to để miêu tả sự thay đổi trong IELTS.'],
       exercises: [

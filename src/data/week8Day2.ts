@@ -137,6 +137,7 @@ export const WEEK_8_DAY_2: DuolingoLessonNode = {
     {
       id: 'w8-d2-sw',
       sectionLabel: 'SECTION 05: SPEAKING & WRITING (10 câu)',
+      writingPrompt: 'Write one PEEL body paragraph (100–130 words): How can governments and parents protect teenagers from smartphone addiction and online privacy risks? Use Type 1/2 Conditionals and Relative Clauses.',
       skill: 'Speaking',
       logicTips: ['Dùng câu điều kiện và mệnh đề quan hệ để tăng điểm Grammatical Range.'],
       exercises: [
