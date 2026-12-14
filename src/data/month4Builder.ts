@@ -3,6 +3,7 @@ import { fill, mcq, order, listenMcq, listenFill } from './week1Helpers';
 
 export interface RichDaySpec {
   lessonNumber: number;
+  stage?: 1 | 2 | 3 | 4;
   unitTitle: string;
   subtitle: string;
   sourceBook: string;
@@ -33,7 +34,7 @@ export interface RichDaySpec {
 export function buildRichLesson(spec: RichDaySpec): DuolingoLessonNode {
   return {
     lessonNumber: spec.lessonNumber,
-    stage: 2,
+    stage: spec.stage ?? 2,
     unitTitle: spec.unitTitle,
     title: `LESSON ${spec.lessonNumber}: ${spec.subtitle} (~100 câu)`,
     sourceBook: spec.sourceBook,
