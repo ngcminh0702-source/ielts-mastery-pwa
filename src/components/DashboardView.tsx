@@ -5,6 +5,7 @@ import {
   CheckSquare,
   ChevronDown,
   ChevronRight,
+  ClipboardCheck,
   Clock,
   Compass,
   Flame,
@@ -15,6 +16,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { ROADMAP_STAGES } from '../data/roadmapData';
 import { DUOLINGO_LESSONS, DuolingoLessonNode, getDuolingoLesson } from '../data/duolingoPath';
+import { getLessonRoleBadge, getWeeklyFormulaForWeek } from '../data/weeklyFormula';
 import { downloadIcsFile, generateStudyIcs } from '../services/icsExport';
 import { isDueToday } from '../services/srs';
 import { DuolingoLessonRunner } from './DuolingoLessonRunner';
@@ -25,10 +27,18 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
     progress,
     setStage,
     srsItems,
+    examHistory,
     settings,
     todayActiveSeconds,
     isStudyingActive,
   } = useApp();
+
+  const examsLast7Days = useMemo(() => {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - 7);
+    const iso = cutoff.toISOString().slice(0, 10);
+    return examHistory.filter((e) => e.date >= iso).length;
+  }, [examHistory]);
 
   const [activeRunner, setActiveRunner] = useState<{
     lesson: DuolingoLessonNode;
@@ -234,6 +244,13 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
               .ics
             </button>
             <button
+              onClick={() => onNavigate('exam')}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-600 hover:text-white transition"
+            >
+              <ClipboardCheck className="w-3.5 h-3.5" />
+              Phòng Thi ({examsLast7Days} tuần này)
+            </button>
+            <button
               onClick={() =>
                 setActiveRunner({
                   lesson: currentLesson,
@@ -338,6 +355,9 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
         <div className="space-y-2.5">
           {groupedUnits.map((unit) => {
             const isOpen = !!openUnits[unit.unitTitle];
+            const firstLessonNum = unit.lessons[0]?.lessonNumber || 1;
+            const weekNumber = Math.ceil(firstLessonNum / 7);
+            const weekFormula = getWeeklyFormulaForWeek(weekNumber);
             const completedInUnit = unit.lessons.filter(
               (l) => l.lessonNumber < currentDay
             ).length;
@@ -369,9 +389,15 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
                       <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                     )}
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="text-[10px] font-bold uppercase text-indigo-400">
                           GĐ {unit.stage}
+                        </span>
+                        <span
+                          title={weekFormula.label}
+                          className={`px-1.5 py-0.2 rounded-full border text-[9.5px] font-bold ${weekFormula.badgeClass}`}
+                        >
+                          {weekFormula.formula} • Tầng {weekFormula.tier} ({weekFormula.bandRange})
                         </span>
                         {hasCurrent && (
                           <span className="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">
@@ -450,9 +476,18 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
 
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-1">
-                              <span className="text-[10px] font-bold uppercase text-indigo-400">
-                                Lesson {String(node.lessonNumber).padStart(2, '0')}
-                              </span>
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="text-[10px] font-bold uppercase text-indigo-400 shrink-0">
+                                  Lesson {String(node.lessonNumber).padStart(2, '0')}
+                                </span>
+                                <span
+                                  className={`px-1.5 py-0.2 rounded text-[9px] font-bold shrink-0 ${
+                                    getLessonRoleBadge(node.lessonNumber, Math.ceil(node.lessonNumber / 7)).className
+                                  }`}
+                                >
+                                  {getLessonRoleBadge(node.lessonNumber, Math.ceil(node.lessonNumber / 7)).label}
+                                </span>
+                              </div>
                               <span
                                 className={`text-[10px] font-semibold ${
                                   isCompleted

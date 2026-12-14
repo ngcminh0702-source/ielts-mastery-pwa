@@ -1249,7 +1249,7 @@ const QuestionCard: React.FC<QuestionCardProps> = ({ q, value, onChange, submitt
           </button>
         )}
       </div>
-      <div className="text-xs sm:text-sm font-medium">{q.prompt}</div>
+      <div className="text-xs sm:text-sm font-medium whitespace-pre-line">{q.prompt}</div>
       {q.options ? (
         <div className="grid gap-1.5">
           {q.options.map((opt) => (

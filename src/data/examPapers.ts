@@ -1,4 +1,7 @@
 import { ExamPaper, ExamTier } from '../types';
+import { CAM20_TEST1_READING } from './cam20Test1';
+import { CAM20_TEST2_PASSAGE1 } from './cam20Test2';
+import { SIMON_TIER2_WS_EXAM, SIMON_TIER3_WS_EXAM } from './simonExamPapers';
 
 export const EXAM_TIER_META: Record<
   ExamTier,
@@ -40,7 +43,12 @@ export const EXAM_TIER_META: Record<
  * - Bước 8: Nạp Skill Exam Tầng 2 (từ Collins & Complete IELTS 5.0–6.5)
  * - Bước 9: Nạp Full Test Tầng 3–4 (từ Official Guide & Cambridge IELTS 20)
  */
-export const EXAM_PAPERS: ExamPaper[] = [];
+export const EXAM_PAPERS: ExamPaper[] = [
+  SIMON_TIER2_WS_EXAM,
+  SIMON_TIER3_WS_EXAM,
+  CAM20_TEST1_READING,
+  CAM20_TEST2_PASSAGE1,
+];
 
 /**
  * Quy đổi số câu đúng sang Band IELTS (Academic) xấp xỉ cho Reading/Listening.
