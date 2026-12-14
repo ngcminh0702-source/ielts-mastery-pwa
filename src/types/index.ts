@@ -112,3 +112,83 @@ export interface SimonIdea {
   solutions: string[];
   keyVocab: string[];
 }
+
+export type ExamTier = 1 | 2 | 3 | 4;
+export type ExamSkill = 'Listening' | 'Reading' | 'Writing' | 'Speaking';
+
+export interface ExamAttempt {
+  id: string;
+  date: string; // YYYY-MM-DD
+  examId?: string;
+  examTitle: string;
+  tier: ExamTier;
+  skill: ExamSkill;
+  correctCount?: number;
+  totalCount?: number;
+  estimatedBand: number; // 0..9.0 (step 0.5)
+  durationMinutes: number;
+  note?: string;
+  createdAt: string;
+}
+
+export interface ExamQuestion {
+  id: string;
+  number: number;
+  questionType: string; // e.g., 'Form Completion', 'T/F/NG', 'Y/N/NG', 'Matching Headings', 'Multiple Choice', 'Map'
+  prompt: string;
+  options?: string[];
+  correctAnswer: string | string[]; // accept multiple normalized variants
+  evidenceQuote?: string; // sentence in transcript/passage justifying the answer
+  explanation: string;
+}
+
+export interface ExamListeningLine {
+  speaker: string;
+  voice: 'male' | 'female';
+  text: string;
+}
+
+export interface ExamListeningPart {
+  partNumber: number; // 1..4
+  title: string;
+  instruction: string;
+  lines: ExamListeningLine[];
+  questions: ExamQuestion[];
+}
+
+export interface ExamReadingPassage {
+  passageNumber: number; // 1..3
+  title: string;
+  subtitle?: string;
+  paragraphs: string[];
+  recommendedMinutes: number;
+  questions: ExamQuestion[];
+}
+
+export interface ExamWritingTask {
+  taskNumber: 1 | 2;
+  title: string;
+  prompt: string;
+  minWords: number;
+  recommendedMinutes: number;
+  chartSummary?: string; // structured data summary for Task 1 if no image
+}
+
+export interface ExamSpeakingSection {
+  part1: { topic: string; questions: string[] };
+  part2: { cueCard: string; bullets: string[]; prepSeconds: number; speakSeconds: number };
+  part3: { topic: string; questions: string[] };
+}
+
+export interface ExamPaper {
+  id: string;
+  title: string;
+  tier: ExamTier;
+  bandRange: string; // e.g. 'B1 → 5.0'
+  sourceBook: string; // real book name from tai-lieu-drive.csv
+  description: string;
+  listening?: ExamListeningPart[];
+  reading?: ExamReadingPassage[];
+  writing?: ExamWritingTask[];
+  speaking?: ExamSpeakingSection;
+}

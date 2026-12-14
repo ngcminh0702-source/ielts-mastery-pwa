@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   BookOpen,
+  ClipboardCheck,
   Cloud,
   Columns,
   LayoutDashboard,
@@ -10,6 +11,7 @@ import {
 } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
 import { DashboardView } from './components/DashboardView';
+import { ExamRoomView } from './components/ExamRoomView';
 import { SrsView } from './components/SrsView';
 import { GrammarVocabView } from './components/GrammarVocabView';
 import { IdeaErrorView } from './components/IdeaErrorView';
@@ -18,7 +20,7 @@ import { SettingsView } from './components/SettingsView';
 import { SelectionTranslator } from './components/SelectionTranslator';
 import { isDueToday } from './services/srs';
 
-type NavTab = 'dashboard' | 'srs' | 'labs' | 'ideas' | 'workspace' | 'settings';
+type NavTab = 'dashboard' | 'exam' | 'srs' | 'labs' | 'ideas' | 'workspace' | 'settings';
 
 const MainShell: React.FC = () => {
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
@@ -27,6 +29,7 @@ const MainShell: React.FC = () => {
 
   const navItems: { id: NavTab; label: string; shortLabel: string; icon: React.ReactNode; badge?: number }[] = [
     { id: 'dashboard', label: 'Lộ trình & Pomodoro', shortLabel: 'Lộ trình', icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: 'exam', label: 'Phòng Thi', shortLabel: 'Phòng thi', icon: <ClipboardCheck className="w-4 h-4" /> },
     { id: 'srs', label: 'Ôn tập SRS', shortLabel: 'Ôn SRS', icon: <Repeat className="w-4 h-4" />, badge: dueCount },
     { id: 'labs', label: 'Grammar & Vocab', shortLabel: 'Ngữ pháp', icon: <BookOpen className="w-4 h-4" /> },
     { id: 'ideas', label: 'Idea & Error Log', shortLabel: 'Ý tưởng', icon: <Lightbulb className="w-4 h-4" /> },
@@ -91,6 +94,7 @@ const MainShell: React.FC = () => {
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-8">
         {activeTab === 'dashboard' && <DashboardView onNavigate={(t) => setActiveTab(t as NavTab)} />}
+        {activeTab === 'exam' && <ExamRoomView />}
         {activeTab === 'srs' && <SrsView />}
         {activeTab === 'labs' && <GrammarVocabView />}
         {activeTab === 'ideas' && <IdeaErrorView />}
@@ -99,12 +103,12 @@ const MainShell: React.FC = () => {
       </main>
 
       {/* Mobile Bottom Tab Bar (iPhone / iPad PWA) */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md flex justify-around pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-1">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md flex justify-between overflow-x-auto pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-1">
         {navItems.map((item) => (
           <button
             key={item.id}
             onClick={() => setActiveTab(item.id)}
-            className={`relative flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] font-semibold min-w-[52px] ${
+            className={`relative flex flex-col items-center gap-0.5 px-1 py-1 rounded-xl text-[9.5px] font-semibold min-w-[48px] flex-1 ${
               activeTab === item.id ? 'text-indigo-500 dark:text-indigo-400' : 'text-slate-500'
             }`}
           >

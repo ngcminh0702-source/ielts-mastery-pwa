@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import {
   ErrorLogItem,
+  ExamAttempt,
   PomodoroMode,
   SrsItem,
   StudyProgress,
@@ -31,6 +32,7 @@ const STORAGE_KEYS = {
   srs: 'ielts_mastery_srs_v1',
   translationCache: 'ielts_mastery_translation_cache_v1',
   errorLogs: 'ielts_mastery_error_logs_v1',
+  examHistory: 'ielts_mastery_exam_history_v1',
 };
 
 const DEFAULT_SETTINGS: UserSettings = {
@@ -83,6 +85,9 @@ interface AppContextValue {
   errorLogs: ErrorLogItem[];
   addErrorLog: (log: Omit<ErrorLogItem, 'id' | 'createdAt'>) => void;
   deleteErrorLog: (id: string) => void;
+  examHistory: ExamAttempt[];
+  recordExamAttempt: (attempt: Omit<ExamAttempt, 'id' | 'date' | 'createdAt'> & { date?: string }) => void;
+  deleteExamAttempt: (id: string) => void;
   syncStatus: SyncStatus;
   lastSyncMessage: string;
   todayActiveSeconds: number;
@@ -115,6 +120,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
   const [errorLogs, setErrorLogs] = useState<ErrorLogItem[]>(() =>
     loadJson(STORAGE_KEYS.errorLogs, [])
+  );
+  const [examHistory, setExamHistory] = useState<ExamAttempt[]>(() =>
+    loadJson(STORAGE_KEYS.examHistory, [])
   );
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
   const [lastSyncMessage, setLastSyncMessage] = useState<string>('');
@@ -191,6 +199,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.errorLogs, JSON.stringify(errorLogs));
   }, [errorLogs]);
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.examHistory, JSON.stringify(examHistory));
+  }, [examHistory]);
 
   const getClient = useCallback(() => {
     return getSupabaseClient(settings.supabaseUrl, settings.supabaseAnonKey);
@@ -445,14 +456,53 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const recordExamAttempt: AppContextValue['recordExamAttempt'] = (attempt) => {
+    const today = getTodayISO();
+    const minutes = Math.max(0, Math.round(attempt.durationMinutes || 0));
+    const item: ExamAttempt = {
+      ...attempt,
+      date: attempt.date || today,
+      durationMinutes: minutes,
+      id: `exam-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      createdAt: new Date().toISOString(),
+    };
+    setExamHistory((prev) => [item, ...prev]);
+
+    if (minutes > 0 && item.date === today) {
+      setTodayActiveSeconds((prev) => {
+        const next = prev + minutes * 60;
+        localStorage.setItem(`ielts_active_sec_${today}`, String(next));
+        return next;
+      });
+    }
+
+    setProgress((prev) => {
+      const qualifiesStreak = minutes >= 15 && !prev.completedDays.includes(item.date);
+      const completedDays = qualifiesStreak ? [...prev.completedDays, item.date] : prev.completedDays;
+      const next: StudyProgress = {
+        ...prev,
+        completedDays,
+        totalMinutes: prev.totalMinutes + minutes,
+        updatedAt: new Date().toISOString(),
+      };
+      syncProgress(next);
+      return next;
+    });
+  };
+
+  const deleteExamAttempt = (id: string) => {
+    setExamHistory((prev) => prev.filter((e) => e.id !== id));
+  };
+
   const exportBackupJson = () => {
     const payload = {
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       progress,
       srsItems,
       translationCache,
       errorLogs,
+      examHistory,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -469,6 +519,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (Array.isArray(data.srsItems)) setSrsItems(data.srsItems);
     if (data.translationCache) setTranslationCache(data.translationCache);
     if (Array.isArray(data.errorLogs)) setErrorLogs(data.errorLogs);
+    if (Array.isArray(data.examHistory)) setExamHistory(data.examHistory);
   };
 
   return (
@@ -491,6 +542,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         errorLogs,
         addErrorLog,
         deleteErrorLog,
+        examHistory,
+        recordExamAttempt,
+        deleteExamAttempt,
         syncStatus,
         lastSyncMessage,
         todayActiveSeconds,
