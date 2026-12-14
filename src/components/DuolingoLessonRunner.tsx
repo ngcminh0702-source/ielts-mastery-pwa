@@ -3,8 +3,11 @@ import {
   Award,
   CheckCircle2,
   Clock,
+  LayoutGrid,
   Loader2,
   Mic,
+  RotateCcw,
+  SkipForward,
   Sparkles,
   Square,
   Turtle,
@@ -50,6 +53,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
   const { settings, todayActiveSeconds, isStudyingActive, completeCurrentLessonDay } = useApp();
 
   const resumeKey = `ielts_lesson_resume_v1_${lesson.lessonNumber}`;
+  const completedKey = `ielts_lesson_completed_v1_${lesson.lessonNumber}`;
   const loadSavedProgress = () => {
     try {
       const raw = localStorage.getItem(resumeKey);
@@ -59,6 +63,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
         exIdx: number;
         correctCount: number;
         answeredTotal: number;
+        answeredMap?: Record<string, boolean>;
       };
       if (
         typeof parsed.secIdx === 'number' &&
@@ -77,9 +82,18 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
   const [secIdx, setSecIdx] = useState(initialSaved?.secIdx ?? 0);
   const [exIdx, setExIdx] = useState(initialSaved?.exIdx ?? 0);
   const [checked, setChecked] = useState<null | boolean>(null);
-  const [correctCount, setCorrectCount] = useState(initialSaved?.correctCount ?? 0);
-  const [answeredTotal, setAnsweredTotal] = useState(initialSaved?.answeredTotal ?? 0);
+  const [answeredMap, setAnsweredMap] = useState<Record<string, boolean>>(
+    initialSaved?.answeredMap ?? {}
+  );
+  const [showMap, setShowMap] = useState(false);
   const [finished, setFinished] = useState(false);
+
+  const answeredKeys = useMemo(() => Object.keys(answeredMap), [answeredMap]);
+  const answeredTotal = answeredKeys.length;
+  const correctCount = useMemo(
+    () => answeredKeys.filter((k) => answeredMap[k] === true).length,
+    [answeredKeys, answeredMap]
+  );
 
   // Per-exercise input
   const [selectedMcq, setSelectedMcq] = useState<number | null>(null);
@@ -116,13 +130,27 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
   );
 
   const completedBeforeThisSec = useMemo(() => {
-    let count = 0;
-    for (let i = 0; i < secIdx; i++) {
-      const s = lesson.sections[i];
-      count += s.exercises.length + (extraExercises[s.id]?.length || 0);
+    return answeredTotal;
+  }, [answeredTotal]);
+
+  const unansweredCount = Math.max(0, totalExercisesInLesson - answeredTotal);
+
+  const jumpToFirstUnanswered = () => {
+    for (let si = 0; si < lesson.sections.length; si++) {
+      const s = lesson.sections[si];
+      const len = s.exercises.length + (extraExercises[s.id]?.length || 0);
+      for (let ei = 0; ei < len; ei++) {
+        if (answeredMap[`${si}-${ei}`] === undefined) {
+          setFinished(false);
+          setSecIdx(si);
+          setExIdx(ei);
+          setShowMap(false);
+          return true;
+        }
+      }
     }
-    return count + exIdx + (checked !== null ? 1 : 0);
-  }, [secIdx, exIdx, checked, lesson.sections, extraExercises]);
+    return false;
+  };
 
   const shuffledPool = useMemo(() => {
     if (ex?.kind === 'order' && ex.targetSentence) {
@@ -138,19 +166,20 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
     setChecked(null);
   }, [secIdx, exIdx]);
 
-  // Auto-save mid-lesson progress after every move/answer
+  // Auto-save mid-lesson progress IMMEDIATELY after every answer or move
   useEffect(() => {
-    if (finished) {
-      localStorage.removeItem(resumeKey);
-      return;
+    if (finished && unansweredCount === 0) {
+      localStorage.setItem(completedKey, 'true');
     }
-    if (answeredTotal > 0 || secIdx > 0 || exIdx > 0) {
+    try {
       localStorage.setItem(
         resumeKey,
-        JSON.stringify({ secIdx, exIdx, correctCount, answeredTotal })
+        JSON.stringify({ secIdx, exIdx, correctCount, answeredTotal, answeredMap })
       );
+    } catch {
+      // ignore quota errors
     }
-  }, [resumeKey, secIdx, exIdx, correctCount, answeredTotal, finished]);
+  }, [resumeKey, completedKey, secIdx, exIdx, correctCount, answeredTotal, answeredMap, finished, unansweredCount]);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
@@ -188,8 +217,20 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
       ok = built.toLowerCase() === ex.targetSentence.trim().toLowerCase();
     }
     setChecked(ok);
-    setAnsweredTotal((t) => t + 1);
-    if (ok) setCorrectCount((c) => c + 1);
+    const key = `${secIdx}-${exIdx}`;
+    setAnsweredMap((prev) => {
+      const next = { ...prev, [key]: ok };
+      // Synchronously persist so closing immediately never loses this answer
+      try {
+        localStorage.setItem(
+          resumeKey,
+          JSON.stringify({ secIdx, exIdx, answeredMap: next, answeredTotal: Object.keys(next).length })
+        );
+      } catch {
+        // ignore
+      }
+      return next;
+    });
   };
 
   const handleNext = () => {
@@ -222,8 +263,10 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
         }
       } else if (finished) {
         e.preventDefault();
-        localStorage.removeItem(resumeKey);
-        if (isCurrentActiveDay) completeCurrentLessonDay(0);
+        if (unansweredCount === 0) {
+          localStorage.setItem(completedKey, 'true');
+        }
+        if (isCurrentActiveDay && unansweredCount === 0) completeCurrentLessonDay(0);
         onClose();
       }
     };
@@ -332,15 +375,28 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
             />
           </div>
 
+          <button
+            onClick={() => setShowMap(true)}
+            title="Xem tất cả các câu trong bài"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 shrink-0"
+          >
+            <LayoutGrid className="w-3.5 h-3.5 text-indigo-400" />
+            <span>
+              {answeredTotal}/{totalExercisesInLesson}
+            </span>
+          </button>
+
           <div
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold shrink-0 ${
               isStudyingActive
                 ? 'bg-emerald-500/15 text-emerald-400'
                 : 'bg-amber-500/15 text-amber-400'
             }`}
           >
             <Clock className="w-3.5 h-3.5" />
-            {String(activeMin).padStart(2, '0')}:{String(activeSec).padStart(2, '0')}
+            <span className="hidden sm:inline">
+              {String(activeMin).padStart(2, '0')}:{String(activeSec).padStart(2, '0')}
+            </span>
           </div>
         </div>
 
@@ -595,26 +651,57 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
           </>
         ) : (
           <div className="text-center space-y-5 py-10">
-            <div className="w-20 h-20 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
+            <div
+              className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto ${
+                unansweredCount === 0
+                  ? 'bg-emerald-500/20 text-emerald-400'
+                  : 'bg-amber-500/20 text-amber-400'
+              }`}
+            >
               <Award className="w-10 h-10" />
             </div>
-            <h2 className="text-2xl font-extrabold text-emerald-400">
-              Hoàn thành trọn vẹn 5 Section — {lesson.title}!
+            <h2
+              className={`text-2xl font-extrabold ${
+                unansweredCount === 0 ? 'text-emerald-400' : 'text-amber-400'
+              }`}
+            >
+              {unansweredCount === 0
+                ? `Hoàn thành 100% — ${lesson.title}!`
+                : `Bạn còn ${unansweredCount} câu chưa làm`}
             </h2>
             <p className="text-sm text-slate-300">
-              Độ chính xác: <strong>{answeredTotal ? Math.round((correctCount / answeredTotal) * 100) : 100}%</strong> ({correctCount}/{answeredTotal} câu đúng)
+              Đã làm: <strong>{answeredTotal}/{totalExercisesInLesson}</strong> câu • Độ chính xác:{' '}
+              <strong>
+                {answeredTotal ? Math.round((correctCount / answeredTotal) * 100) : 0}%
+              </strong>{' '}
+              ({correctCount}/{answeredTotal} câu đúng)
             </p>
-            <button
-              onClick={() => {
-                if (isCurrentActiveDay) completeCurrentLessonDay(0);
-                onClose();
-              }}
-              className="px-8 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-base shadow-lg"
-            >
-              {isCurrentActiveDay
-                ? `Mở khóa LESSON ${String(dayNumber + 1).padStart(2, '0')}`
-                : 'Quay lại Bản đồ học tập'}
-            </button>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+              {unansweredCount > 0 && (
+                <button
+                  onClick={jumpToFirstUnanswered}
+                  className="px-6 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow-lg"
+                >
+                  Quay lại {unansweredCount} câu chưa làm
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  if (unansweredCount === 0) {
+                    localStorage.setItem(completedKey, 'true');
+                    if (isCurrentActiveDay) completeCurrentLessonDay(0);
+                  }
+                  onClose();
+                }}
+                className="px-8 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg"
+              >
+                {unansweredCount === 0
+                  ? isCurrentActiveDay
+                    ? `Hoàn tất & Sang LESSON ${String(dayNumber + 1).padStart(2, '0')}`
+                    : 'Quay lại Bản đồ học tập'
+                  : 'Lưu & Quay lại sau'}
+              </button>
+            </div>
           </div>
         )}
       </div>
@@ -667,13 +754,22 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
             )}
 
             {checked === null ? (
-              <button
-                onClick={handleCheck}
-                disabled={!canCheck}
-                className="px-6 sm:px-7 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold text-sm ml-auto"
-              >
-                KIỂM TRA <span className="hidden md:inline text-[10px] opacity-75 ml-1">(Enter)</span>
-              </button>
+              <div className="flex items-center gap-2 ml-auto">
+                <button
+                  onClick={handleNext}
+                  className="inline-flex items-center gap-1 px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm"
+                >
+                  <SkipForward className="w-4 h-4" />
+                  Bỏ qua
+                </button>
+                <button
+                  onClick={handleCheck}
+                  disabled={!canCheck}
+                  className="px-6 sm:px-7 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold text-sm"
+                >
+                  KIỂM TRA <span className="hidden md:inline text-[10px] opacity-75 ml-1">(Enter)</span>
+                </button>
+              </div>
             ) : (
               <button
                 onClick={handleNext}
@@ -689,6 +785,100 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                 <span className="hidden md:inline text-[10px] opacity-75 ml-1">(Enter)</span>
               </button>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Question Overview Map Modal */}
+      {showMap && (
+        <div
+          className="fixed inset-0 z-60 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setShowMap(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl max-h-[82vh] bg-slate-900 border border-slate-700 rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden"
+          >
+            <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-2">
+              <div>
+                <h3 className="font-bold text-sm">Danh sách câu hỏi — Lesson {String(lesson.lessonNumber).padStart(2, '0')}</h3>
+                <p className="text-[11px] text-slate-400">
+                  Đã làm {answeredTotal}/{totalExercisesInLesson} • Đúng {correctCount} • Còn {unansweredCount} chưa làm
+                </p>
+              </div>
+              <button
+                onClick={() => setShowMap(false)}
+                className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              {lesson.sections.map((s, si) => {
+                const len = s.exercises.length + (extraExercises[s.id]?.length || 0);
+                return (
+                  <div key={s.id} className="space-y-2">
+                    <div className="text-xs font-bold text-indigo-400 uppercase">
+                      {s.sectionLabel}
+                    </div>
+                    <div className="grid grid-cols-6 sm:grid-cols-10 gap-1.5">
+                      {Array.from({ length: len }).map((_, ei) => {
+                        const status = answeredMap[`${si}-${ei}`];
+                        const isCurr = si === secIdx && ei === exIdx && !finished;
+                        let cls = 'bg-slate-800 text-slate-300 border-slate-700';
+                        if (status === true) cls = 'bg-emerald-600/30 text-emerald-300 border-emerald-500/60';
+                        else if (status === false) cls = 'bg-rose-600/30 text-rose-300 border-rose-500/60';
+                        if (isCurr) cls += ' ring-2 ring-indigo-400';
+                        return (
+                          <button
+                            key={ei}
+                            onClick={() => {
+                              setFinished(false);
+                              setSecIdx(si);
+                              setExIdx(ei);
+                              setShowMap(false);
+                            }}
+                            className={`h-9 rounded-lg border text-xs font-bold transition hover:scale-105 ${cls}`}
+                          >
+                            {ei + 1}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+              <button
+                onClick={() => {
+                  if (confirm('Làm lại bài này từ câu 1? Toàn bộ đáp án đã lưu của bài này sẽ bị xóa.')) {
+                    setAnsweredMap({});
+                    setSecIdx(0);
+                    setExIdx(0);
+                    setFinished(false);
+                    localStorage.removeItem(resumeKey);
+                    localStorage.removeItem(completedKey);
+                    setShowMap(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-rose-400 hover:text-rose-300 px-3 py-1.5 rounded-xl bg-rose-500/10"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Làm lại từ đầu
+              </button>
+
+              {unansweredCount > 0 && (
+                <button
+                  onClick={jumpToFirstUnanswered}
+                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold"
+                >
+                  Về câu chưa làm ({unansweredCount})
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}

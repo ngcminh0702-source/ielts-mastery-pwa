@@ -2,12 +2,12 @@ import React, { useMemo, useState } from 'react';
 import {
   Calendar,
   Check,
+  CheckSquare,
   ChevronDown,
   ChevronRight,
   Clock,
   Compass,
   Flame,
-  Lock,
   Play,
   Sparkles,
   Target,
@@ -38,6 +38,39 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
   const [showGuide, setShowGuide] = useState(false);
   const [stageFilter, setStageFilter] = useState<0 | 1 | 2 | 3 | 4>(0);
   const [showRoadmapOverview, setShowRoadmapOverview] = useState(false);
+  const [showChecklist, setShowChecklist] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  const getLessonStats = (lessonNumber: number, totalEx: number) => {
+    void refreshTick;
+    let answered = 0;
+    let done100 = localStorage.getItem(`ielts_lesson_completed_v1_${lessonNumber}`) === 'true';
+    try {
+      const raw = localStorage.getItem(`ielts_lesson_resume_v1_${lessonNumber}`);
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          answeredTotal?: number;
+          answeredMap?: Record<string, boolean>;
+        };
+        if (parsed.answeredMap) answered = Object.keys(parsed.answeredMap).length;
+        else if (typeof parsed.answeredTotal === 'number') answered = parsed.answeredTotal;
+      }
+    } catch {
+      // ignore
+    }
+    if (totalEx > 0 && answered >= totalEx) done100 = true;
+    const pct = totalEx > 0 ? Math.min(100, Math.round((answered / totalEx) * 100)) : done100 ? 100 : 0;
+    return { answered, pct, done100 };
+  };
+
+  const totalCompleted100 = useMemo(() => {
+    void refreshTick;
+    return DUOLINGO_LESSONS.filter((l) => {
+      const totalEx = l.sections.reduce((acc, s) => acc + s.exercises.length, 0);
+      return getLessonStats(l.lessonNumber, totalEx).done100 || l.lessonNumber < (progress.currentLessonDay || 1);
+    }).length;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshTick, progress.currentLessonDay]);
 
   const currentDay = progress.currentLessonDay || 1;
   const currentLesson = getDuolingoLesson(currentDay);
@@ -217,27 +250,89 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
         </div>
 
         {/* Stage Filter Pills */}
-        <div className="flex gap-1.5 flex-wrap">
-          {([
-            { id: 0, label: `Tất cả (${DUOLINGO_LESSONS.length})` },
-            { id: 1, label: 'GĐ 1: Nền tảng' },
-            { id: 2, label: 'GĐ 2: Tăng tốc' },
-            { id: 3, label: 'GĐ 3: Chuyên sâu' },
-            { id: 4, label: 'GĐ 4: Về đích' },
-          ] as const).map((s) => (
-            <button
-              key={s.id}
-              onClick={() => setStageFilter(s.id)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
-                stageFilter === s.id
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300'
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex gap-1.5 flex-wrap">
+            {([
+              { id: 0, label: `Tất cả (${DUOLINGO_LESSONS.length})` },
+              { id: 1, label: 'GĐ 1: Nền tảng' },
+              { id: 2, label: 'GĐ 2: Tăng tốc' },
+              { id: 3, label: 'GĐ 3: Chuyên sâu' },
+              { id: 4, label: 'GĐ 4: Về đích' },
+            ] as const).map((s) => (
+              <button
+                key={s.id}
+                onClick={() => setStageFilter(s.id)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
+                  stageFilter === s.id
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300'
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            onClick={() => setShowChecklist((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25 transition"
+          >
+            <CheckSquare className="w-3.5 h-3.5" />
+            Bảng hoàn thành ({totalCompleted100}/{DUOLINGO_LESSONS.length})
+          </button>
         </div>
+
+        {/* Collapsible 100% Completion Checklist Board */}
+        {showChecklist && (
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-3 space-y-2.5">
+            <div className="flex items-center justify-between flex-wrap gap-2 text-[11px]">
+              <span className="font-bold text-slate-500 dark:text-slate-300">
+                Bảng đánh dấu tất cả bài học (bấm để mở bài bất kỳ)
+              </span>
+              <div className="flex items-center gap-3 text-[10px]">
+                <span className="inline-flex items-center gap-1 text-emerald-500 font-semibold">
+                  <span className="w-2.5 h-2.5 rounded bg-emerald-500" /> 100%
+                </span>
+                <span className="inline-flex items-center gap-1 text-amber-500 font-semibold">
+                  <span className="w-2.5 h-2.5 rounded bg-amber-500" /> Đang làm
+                </span>
+                <span className="inline-flex items-center gap-1 text-slate-400">
+                  <span className="w-2.5 h-2.5 rounded bg-slate-300 dark:bg-slate-700" /> Chưa làm
+                </span>
+              </div>
+            </div>
+            <div className="grid grid-cols-7 sm:grid-cols-10 md:grid-cols-14 gap-1.5">
+              {DUOLINGO_LESSONS.map((l) => {
+                const totalEx = l.sections.reduce((acc, s) => acc + s.exercises.length, 0);
+                const stats = getLessonStats(l.lessonNumber, totalEx);
+                const done = stats.done100 || l.lessonNumber < currentDay;
+                const inProgress = !done && stats.answered > 0;
+                return (
+                  <button
+                    key={l.lessonNumber}
+                    title={`Lesson ${l.lessonNumber}: ${l.title} (${done ? '100%' : `${stats.answered}/${totalEx}`})`}
+                    onClick={() =>
+                      setActiveRunner({
+                        lesson: l,
+                        dayNumber: l.lessonNumber,
+                        isCurrent: l.lessonNumber === currentDay,
+                      })
+                    }
+                    className={`h-8 rounded-lg text-[11px] font-bold flex items-center justify-center transition hover:scale-105 ${
+                      done
+                        ? 'bg-emerald-600 text-white'
+                        : inProgress
+                        ? 'bg-amber-500/25 border border-amber-500/60 text-amber-600 dark:text-amber-300'
+                        : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    {done ? '✓' : String(l.lessonNumber).padStart(2, '0')}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Accordion Units */}
         <div className="space-y-2.5">
@@ -304,13 +399,14 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
                 {isOpen && (
                   <div className="px-3.5 pb-3.5 pt-1 grid grid-cols-1 sm:grid-cols-2 gap-2 border-t border-slate-200/70 dark:border-slate-800/70">
                     {unit.lessons.map((node) => {
-                      const isCompleted = node.lessonNumber < currentDay;
-                      const isCurrent = node.lessonNumber === currentDay;
-                      const isLocked = node.lessonNumber > currentDay;
                       const totalEx = node.sections.reduce(
                         (acc, s) => acc + s.exercises.length,
                         0
                       );
+                      const stats = getLessonStats(node.lessonNumber, totalEx);
+                      const isCompleted = stats.done100 || node.lessonNumber < currentDay;
+                      const isCurrent = node.lessonNumber === currentDay;
+                      const isInProgress = !isCompleted && stats.answered > 0;
 
                       return (
                         <button
@@ -324,27 +420,31 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
                           }
                           className={`p-2.5 rounded-xl border text-left flex items-center gap-3 transition hover:scale-[1.01] ${
                             isCompleted
-                              ? 'border-emerald-500/30 bg-emerald-500/10'
+                              ? 'border-emerald-500/40 bg-emerald-500/10'
+                              : isInProgress
+                              ? 'border-amber-500/40 bg-amber-500/10'
                               : isCurrent
                               ? 'border-emerald-400 bg-indigo-600/15 ring-1 ring-emerald-400/50'
-                              : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 opacity-75 hover:opacity-100'
+                              : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-indigo-400/60'
                           }`}
                         >
                           <div
-                            className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
+                            className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-[11px] font-extrabold ${
                               isCompleted
                                 ? 'bg-emerald-600 text-white'
+                                : isInProgress
+                                ? 'bg-amber-500 text-slate-950'
                                 : isCurrent
                                 ? 'bg-indigo-600 text-white'
-                                : 'bg-slate-200 dark:bg-slate-800 text-slate-400'
+                                : 'bg-indigo-500/15 text-indigo-500 dark:text-indigo-300'
                             }`}
                           >
                             {isCompleted ? (
                               <Check className="w-5 h-5 stroke-[3]" />
-                            ) : isCurrent ? (
-                              <Play className="w-4 h-4 fill-current ml-0.5" />
+                            ) : isInProgress ? (
+                              `${stats.pct}%`
                             ) : (
-                              <Lock className="w-4 h-4" />
+                              <Play className="w-4 h-4 fill-current ml-0.5" />
                             )}
                           </div>
 
@@ -353,15 +453,23 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
                               <span className="text-[10px] font-bold uppercase text-indigo-400">
                                 Lesson {String(node.lessonNumber).padStart(2, '0')}
                               </span>
-                              <span className="text-[10px] text-slate-400">
-                                {totalEx} câu
+                              <span
+                                className={`text-[10px] font-semibold ${
+                                  isCompleted
+                                    ? 'text-emerald-500'
+                                    : isInProgress
+                                    ? 'text-amber-500'
+                                    : 'text-slate-400'
+                                }`}
+                              >
+                                {isCompleted
+                                  ? '100% ✓'
+                                  : isInProgress
+                                  ? `${stats.answered}/${totalEx} câu`
+                                  : `${totalEx} câu`}
                               </span>
                             </div>
-                            <div
-                              className={`text-xs font-bold truncate ${
-                                isLocked ? 'text-slate-400' : ''
-                              }`}
-                            >
+                            <div className="text-xs font-bold truncate">
                               {node.title.replace(/^LESSON \d+:\s*/i, '')}
                             </div>
                           </div>
@@ -431,7 +539,10 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
           lesson={activeRunner.lesson}
           dayNumber={activeRunner.dayNumber}
           isCurrentActiveDay={activeRunner.isCurrent}
-          onClose={() => setActiveRunner(null)}
+          onClose={() => {
+            setActiveRunner(null);
+            setRefreshTick((t) => t + 1);
+          }}
         />
       )}
 
