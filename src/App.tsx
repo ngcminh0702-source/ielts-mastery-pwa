@@ -19,11 +19,19 @@ import { WorkspaceView } from './components/WorkspaceView';
 import { SettingsView } from './components/SettingsView';
 import { SelectionTranslator } from './components/SelectionTranslator';
 import { isDueToday } from './services/srs';
+import { ExamSkill, ExamTier } from './types';
 
 type NavTab = 'dashboard' | 'exam' | 'srs' | 'labs' | 'ideas' | 'workspace' | 'settings';
 
+export interface ExamLaunchTarget {
+  tier?: ExamTier;
+  skill?: ExamSkill;
+  lessonTitle?: string;
+}
+
 const MainShell: React.FC = () => {
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
+  const [examLaunch, setExamLaunch] = useState<ExamLaunchTarget | null>(null);
   const { srsItems, syncStatus } = useApp();
   const dueCount = srsItems.filter(isDueToday).length;
 
@@ -93,8 +101,21 @@ const MainShell: React.FC = () => {
 
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-8">
-        {activeTab === 'dashboard' && <DashboardView onNavigate={(t) => setActiveTab(t as NavTab)} />}
-        {activeTab === 'exam' && <ExamRoomView />}
+        {activeTab === 'dashboard' && (
+          <DashboardView
+            onNavigate={(t) => setActiveTab(t as NavTab)}
+            onOpenExam={(target) => {
+              setExamLaunch(target);
+              setActiveTab('exam');
+            }}
+          />
+        )}
+        {activeTab === 'exam' && (
+          <ExamRoomView
+            launchTarget={examLaunch}
+            onClearLaunch={() => setExamLaunch(null)}
+          />
+        )}
         {activeTab === 'srs' && <SrsView />}
         {activeTab === 'labs' && <GrammarVocabView />}
         {activeTab === 'ideas' && <IdeaErrorView />}

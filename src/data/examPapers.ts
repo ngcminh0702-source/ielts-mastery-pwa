@@ -1,7 +1,12 @@
 import { ExamPaper, ExamTier } from '../types';
-import { CAM20_TEST1_READING } from './cam20Test1';
-import { CAM20_TEST2_PASSAGE1 } from './cam20Test2';
+import { TIER1_MINI_EXAM_1, TIER1_MINI_EXAM_2 } from './tier1Exams';
+import { TIER2_SKILL_EXAM_1, TIER2_SKILL_EXAM_2 } from './tier2Exams';
 import { SIMON_TIER2_WS_EXAM, SIMON_TIER3_WS_EXAM } from './simonExamPapers';
+import { FULL_LISTENING_TEST_1, FULL_LISTENING_TEST_2 } from './fullListeningTests';
+import { CAM20_TEST1_READING } from './cam20Test1';
+import { CAM20_TEST2_READING } from './cam20Test2';
+import { CAM20_TEST3_READING } from './cam20Test3';
+import { CAM20_TEST4_READING } from './cam20Test4';
 
 export const EXAM_TIER_META: Record<
   ExamTier,
@@ -44,10 +49,18 @@ export const EXAM_TIER_META: Record<
  * - Bước 9: Nạp Full Test Tầng 3–4 (từ Official Guide & Cambridge IELTS 20)
  */
 export const EXAM_PAPERS: ExamPaper[] = [
+  TIER1_MINI_EXAM_1,
+  TIER1_MINI_EXAM_2,
+  TIER2_SKILL_EXAM_1,
+  TIER2_SKILL_EXAM_2,
   SIMON_TIER2_WS_EXAM,
+  FULL_LISTENING_TEST_1,
   SIMON_TIER3_WS_EXAM,
   CAM20_TEST1_READING,
-  CAM20_TEST2_PASSAGE1,
+  CAM20_TEST2_READING,
+  CAM20_TEST3_READING,
+  CAM20_TEST4_READING,
+  FULL_LISTENING_TEST_2,
 ];
 
 /**

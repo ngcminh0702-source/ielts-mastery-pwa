@@ -52,13 +52,27 @@ const SKILL_ICON: Record<ExamSkill, React.ReactNode> = {
   Speaking: <Mic className="w-4 h-4" />,
 };
 
-export const ExamRoomView: React.FC = () => {
+export interface ExamRoomViewProps {
+  launchTarget?: { tier?: ExamTier; skill?: ExamSkill; lessonTitle?: string } | null;
+  onClearLaunch?: () => void;
+}
+
+export const ExamRoomView: React.FC<ExamRoomViewProps> = ({ launchTarget, onClearLaunch }) => {
   const { settings, examHistory, recordExamAttempt, deleteExamAttempt, addErrorLog } = useApp();
 
-  const [tierFilter, setTierFilter] = useState<'all' | ExamTier>('all');
+  const [tierFilter, setTierFilter] = useState<'all' | ExamTier>(launchTarget?.tier ?? 'all');
   const [activePaper, setActivePaper] = useState<ExamPaper | null>(null);
-  const [activeSkill, setActiveSkill] = useState<ExamSkill>('Listening');
+  const [activeSkill, setActiveSkill] = useState<ExamSkill>(launchTarget?.skill ?? 'Listening');
   const [showLogModal, setShowLogModal] = useState(false);
+
+  useEffect(() => {
+    if (launchTarget?.tier) {
+      setTierFilter(launchTarget.tier);
+    }
+    if (launchTarget?.skill) {
+      setActiveSkill(launchTarget.skill);
+    }
+  }, [launchTarget]);
 
   // External exam manual log form
   const [logTitle, setLogTitle] = useState('');
@@ -140,6 +154,29 @@ export const ExamRoomView: React.FC = () => {
 
   return (
     <div className="space-y-5">
+      {launchTarget?.lessonTitle && (
+        <div className="rounded-2xl border border-indigo-500/40 bg-indigo-500/10 px-4 py-3 flex items-center justify-between gap-3">
+          <div className="text-xs sm:text-sm">
+            <span className="font-bold text-indigo-600 dark:text-indigo-300">Đang mở từ Lộ trình:</span>{' '}
+            <span className="font-semibold">{launchTarget.lessonTitle}</span>
+            {launchTarget.tier && (
+              <span className="ml-2 text-[11px] text-slate-500 dark:text-slate-400">
+                (Đã lọc sẵn Tầng {launchTarget.tier} — chọn đề bên dưới để bắt đầu làm bài thật)
+              </span>
+            )}
+          </div>
+          {onClearLaunch && (
+            <button
+              onClick={onClearLaunch}
+              className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              title="Đóng thông báo"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Header */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

@@ -22,7 +22,12 @@ import { isDueToday } from '../services/srs';
 import { DuolingoLessonRunner } from './DuolingoLessonRunner';
 import { GuideModal } from './GuideModal';
 
-export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({ onNavigate }) => {
+import { ExamSkill, ExamTier } from '../types';
+
+export const DashboardView: React.FC<{
+  onNavigate: (tab: string) => void;
+  onOpenExam?: (target: { tier?: ExamTier; skill?: ExamSkill; lessonTitle?: string }) => void;
+}> = ({ onNavigate, onOpenExam }) => {
   const {
     progress,
     setStage,
@@ -434,16 +439,43 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
                       const isCurrent = node.lessonNumber === currentDay;
                       const isInProgress = !isCompleted && stats.answered > 0;
 
+                      const weekNum = Math.ceil(node.lessonNumber / 7);
+                      const roleBadge = getLessonRoleBadge(node.lessonNumber, weekNum);
+                      const weekMeta = getWeeklyFormulaForWeek(weekNum);
+                      const isExamLesson =
+                        roleBadge.label !== 'Drill' && roleBadge.label !== 'Error Log';
+                      const isErrorLogLesson = roleBadge.label === 'Error Log';
+
+                      const handleLessonClick = () => {
+                        if (isErrorLogLesson) {
+                          onNavigate('ideas');
+                          return;
+                        }
+                        if (isExamLesson && onOpenExam) {
+                          const preferredSkill: ExamSkill =
+                            roleBadge.label === 'Đề W+S'
+                              ? 'Writing'
+                              : roleBadge.label === 'Đề L+R'
+                              ? 'Reading'
+                              : 'Listening';
+                          onOpenExam({
+                            tier: weekMeta.tier,
+                            skill: preferredSkill,
+                            lessonTitle: `Lesson ${String(node.lessonNumber).padStart(2, '0')} (${roleBadge.label}) — ${node.title.replace(/^LESSON \d+:\s*/i, '')}`,
+                          });
+                          return;
+                        }
+                        setActiveRunner({
+                          lesson: node,
+                          dayNumber: node.lessonNumber,
+                          isCurrent,
+                        });
+                      };
+
                       return (
                         <button
                           key={node.lessonNumber}
-                          onClick={() =>
-                            setActiveRunner({
-                              lesson: node,
-                              dayNumber: node.lessonNumber,
-                              isCurrent,
-                            })
-                          }
+                          onClick={handleLessonClick}
                           className={`p-2.5 rounded-xl border text-left flex items-center gap-3 transition hover:scale-[1.01] ${
                             isCompleted
                               ? 'border-emerald-500/40 bg-emerald-500/10'
@@ -499,6 +531,10 @@ export const DashboardView: React.FC<{ onNavigate: (tab: string) => void }> = ({
                               >
                                 {isCompleted
                                   ? '100% ✓'
+                                  : isExamLesson
+                                  ? 'Vào Phòng Thi →'
+                                  : isErrorLogLesson
+                                  ? 'Mở Error Log →'
                                   : isInProgress
                                   ? `${stats.answered}/${totalEx} câu`
                                   : `${totalEx} câu`}
