@@ -41,7 +41,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   supabaseUrl: '',
   supabaseAnonKey: '',
   syncCode: 'default-learner',
-  darkMode: true,
+  darkMode: false,
   studyReminderTime: '20:00',
 };
 
@@ -336,7 +336,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const completedDays = prev.completedDays.includes(today)
         ? prev.completedDays
         : [...prev.completedDays, today];
-      const nextDay = Math.min(280, (prev.currentLessonDay || 1) + 1);
+      const nextDay = Math.min(252, (prev.currentLessonDay || 1) + 1);
       const nextStage = nextDay <= 56 ? 1 : nextDay <= 140 ? 2 : nextDay <= 224 ? 3 : 4;
       const next: StudyProgress = {
         ...prev,

@@ -1,23 +1,27 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
+  ArrowRight,
   Award,
+  BookOpen,
   CheckCircle2,
   Clock,
   LayoutGrid,
+  Lightbulb,
   Loader2,
   Mic,
   RotateCcw,
   SkipForward,
   Sparkles,
   Square,
-  Turtle,
   Volume2,
   X,
   XCircle,
 } from 'lucide-react';
-import { DuolingoExercise, DuolingoLessonNode } from '../data/duolingoPath';
+import { DuolingoExercise, DuolingoLessonNode, getResolvedTheoryCard } from '../data/duolingoPath';
+import { SmartAudioPlayer } from './SmartAudioPlayer';
 import { useApp } from '../context/AppContext';
-import { generateInteractiveQuiz, gradeIeltsWriting } from '../services/gemini';
+import { generateInteractiveQuiz, gradeIeltsWriting, reviewWritingOutline } from '../services/gemini';
 
 interface Props {
   lesson: DuolingoLessonNode;
@@ -50,7 +54,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
   isCurrentActiveDay,
   onClose,
 }) => {
-  const { settings, todayActiveSeconds, isStudyingActive, completeCurrentLessonDay } = useApp();
+  const { settings, todayActiveSeconds, isStudyingActive, completeCurrentLessonDay, addSrsItem } = useApp();
 
   const resumeKey = `ielts_lesson_resume_v1_${lesson.lessonNumber}`;
   const completedKey = `ielts_lesson_completed_v1_${lesson.lessonNumber}`;
@@ -87,6 +91,15 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
   );
   const [showMap, setShowMap] = useState(false);
   const [finished, setFinished] = useState(false);
+  const [theoryReadySections, setTheoryReadySections] = useState<Record<string, boolean>>(() => {
+    // If resuming mid-section (exIdx > 0), mark that initial section as already read
+    if (initialSaved && initialSaved.exIdx > 0) {
+      const s = lesson.sections[initialSaved.secIdx];
+      return s ? { [s.id]: true } : {};
+    }
+    return {};
+  });
+  const [forceShowTheory, setForceShowTheory] = useState(false);
 
   const answeredKeys = useMemo(() => Object.keys(answeredMap), [answeredMap]);
   const answeredTotal = answeredKeys.length;
@@ -108,6 +121,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
   const [writingText, setWritingText] = useState('');
   const [aiFeedback, setAiFeedback] = useState('');
   const [grading, setGrading] = useState(false);
+  const [checkingOutline, setCheckingOutline] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recordedUrl, setRecordedUrl] = useState('');
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -166,6 +180,8 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
   );
 
   const section = lesson.sections[secIdx];
+  const resolvedTheory = useMemo(() => getResolvedTheoryCard(section, lesson), [section, lesson]);
+  const showingTheory = !finished && (forceShowTheory || !theoryReadySections[section.id]);
   const exercises = useMemo(
     () => [...section.exercises, ...(extraExercises[section.id] || [])],
     [section, extraExercises]
@@ -377,6 +393,24 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
     }
   };
 
+  const handleReviewOutline = async () => {
+    setCheckingOutline(true);
+    setAiFeedback('');
+    try {
+      const fb = await reviewWritingOutline(
+        settings.geminiApiKey,
+        settings.geminiModel,
+        section.writingPrompt || lesson.title,
+        writingText
+      );
+      setAiFeedback(fb);
+    } catch (err) {
+      setAiFeedback(err instanceof Error ? err.message : 'Lỗi gợi ý dàn ý AI');
+    } finally {
+      setCheckingOutline(false);
+    }
+  };
+
   const toggleRecording = async () => {
     if (recording) {
       mediaRecorderRef.current?.stop();
@@ -478,7 +512,198 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
 
       {/* Main Content */}
       <div className="flex-1 overflow-y-auto max-w-3xl w-full mx-auto px-4 py-5 space-y-5">
-        {!finished && ex ? (
+        {showingTheory ? (
+          <div className="space-y-4">
+            {/* Theory-First Bilingual Card */}
+            <div className="rounded-2xl border border-indigo-500/40 bg-gradient-to-br from-indigo-950/70 via-slate-900 to-slate-900 p-5 space-y-4 shadow-xl">
+              <div className="flex items-start justify-between gap-3 flex-wrap">
+                <div className="space-y-1">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                    <BookOpen className="w-3.5 h-3.5" />
+                    Bước 1: Học Lý Thuyết Song Ngữ trước khi làm bài
+                  </span>
+                  <h2 className="text-lg sm:text-xl font-extrabold text-white">
+                    {resolvedTheory.title}
+                  </h2>
+                  <p className="text-xs text-slate-400">
+                    {lesson.title} • Nguồn: {lesson.sourceBook}
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    setTheoryReadySections((prev) => ({ ...prev, [section.id]: true }));
+                    setForceShowTheory(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow"
+                >
+                  Vào làm bài ngay <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* Bilingual Summary */}
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div className="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5 space-y-1">
+                  <div className="text-[10px] font-bold uppercase text-sky-400">English Overview</div>
+                  <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                    {resolvedTheory.bilingualSummary.en}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5 space-y-1">
+                  <div className="text-[10px] font-bold uppercase text-emerald-400">Tóm tắt tư duy khối A (Tiếng Việt)</div>
+                  <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                    {resolvedTheory.bilingualSummary.vi}
+                  </p>
+                </div>
+              </div>
+
+              {/* Formulas / Core Rules */}
+              {resolvedTheory.formulas && resolvedTheory.formulas.length > 0 && (
+                <div className="space-y-2.5">
+                  <div className="text-xs font-bold uppercase text-indigo-300">
+                    📐 Công thức &amp; Quy tắc cốt lõi
+                  </div>
+                  <div className="space-y-2">
+                    {resolvedTheory.formulas.map((f, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span className="text-[11px] font-bold text-indigo-400">{f.label}</span>
+                          {f.exampleEn && (
+                            <button
+                              onClick={() => speakText(f.exampleEn, 0.95)}
+                              className="inline-flex items-center gap-1 text-[11px] text-sky-400 hover:text-sky-300"
+                            >
+                              <Volume2 className="w-3.5 h-3.5" /> Nghe ví dụ
+                            </button>
+                          )}
+                        </div>
+                        <div className="text-xs sm:text-sm font-semibold text-white bg-indigo-500/10 border border-indigo-500/20 rounded-lg px-3 py-2">
+                          {f.pattern}
+                        </div>
+                        {f.exampleEn && (
+                          <div className="text-xs text-slate-200">
+                            <span className="text-sky-400 font-semibold">EN:</span> {f.exampleEn}
+                          </div>
+                        )}
+                        {f.exampleVi && (
+                          <div className="text-xs text-slate-400">
+                            <span className="text-emerald-400 font-semibold">VI:</span> {f.exampleVi}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Key Vocab & Paraphrase */}
+              {resolvedTheory.keyVocab && resolvedTheory.keyVocab.length > 0 && (
+                <div className="space-y-2">
+                  <div className="text-xs font-bold uppercase text-emerald-300">
+                    📚 Từ vựng &amp; Paraphrase trọng tâm (bấm loa để nghe / lưu SRS)
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-2.5">
+                    {resolvedTheory.keyVocab.map((v, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-xl border border-slate-800 bg-slate-950/70 p-3 space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <span className="font-bold text-sm text-white">{v.term}</span>
+                            {v.ipa && <span className="ml-1.5 text-[11px] text-slate-400">{v.ipa}</span>}
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              onClick={() => speakText(v.term, 0.92)}
+                              className="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400"
+                              title="Nghe phát âm"
+                            >
+                              <Volume2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() =>
+                                addSrsItem({
+                                  type: 'vocab',
+                                  front: v.term,
+                                  back: v.meaningVi,
+                                  example: v.exampleEn,
+                                  structureNote: v.paraphrase ? `Paraphrase: ${v.paraphrase}` : undefined,
+                                })
+                              }
+                              className="px-2 py-0.5 rounded-lg bg-indigo-600/30 hover:bg-indigo-600 text-indigo-200 text-[10px] font-bold"
+                            >
+                              + SRS
+                            </button>
+                          </div>
+                        </div>
+                        <div className="text-xs text-emerald-300">{v.meaningVi}</div>
+                        {v.paraphrase && (
+                          <div className="text-[11px] text-amber-300">
+                            ≈ Paraphrase: {v.paraphrase}
+                          </div>
+                        )}
+                        {v.exampleEn && (
+                          <div className="text-[11px] text-slate-400 italic">{v.exampleEn}</div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Idea Framework (for Writing / Speaking) */}
+              {resolvedTheory.ideaFramework && resolvedTheory.ideaFramework.length > 0 && (
+                <div className="space-y-2">
+                  <div className="text-xs font-bold uppercase text-amber-300 flex items-center gap-1.5">
+                    <Lightbulb className="w-4 h-4" /> Khung tư duy ý tưởng khối A (Chống bí ý)
+                  </div>
+                  <div className="space-y-2">
+                    {resolvedTheory.ideaFramework.map((idea, idx) => (
+                      <div key={idx} className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 space-y-1">
+                        <div className="text-xs font-bold text-amber-300">{idea.angle}</div>
+                        <div className="text-xs text-slate-300">{idea.hintVi}</div>
+                        <div className="text-xs text-sky-300 italic">→ {idea.sampleEn}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* IELTS Exam Traps */}
+              {resolvedTheory.examTraps && resolvedTheory.examTraps.length > 0 && (
+                <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 space-y-1.5">
+                  <div className="text-xs font-bold uppercase text-rose-300 flex items-center gap-1.5">
+                    <AlertTriangle className="w-3.5 h-3.5" /> Bẫy hay gặp trong đề IELTS thật
+                  </div>
+                  {resolvedTheory.examTraps.map((trap, idx) => (
+                    <div key={idx} className="text-xs text-rose-100/90">
+                      • {trap}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="pt-2 flex items-center justify-between gap-3 flex-wrap">
+                <span className="text-xs text-slate-400">
+                  Phần thực hành gồm <strong>{exercises.length}</strong> câu hỏi. Bạn có thể bấm "Xem lại Lý thuyết" bất cứ lúc nào.
+                </span>
+                <button
+                  onClick={() => {
+                    setTheoryReadySections((prev) => ({ ...prev, [section.id]: true }));
+                    setForceShowTheory(false);
+                  }}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg"
+                >
+                  Đã nắm lý thuyết → Bắt đầu làm bài ({exercises.length} câu)
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : !finished && ex ? (
           <>
             {/* Section Logic Notes */}
             <div className="rounded-2xl border border-indigo-500/30 bg-indigo-500/10 p-4 space-y-1.5">
@@ -486,14 +711,22 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                 <span className="text-xs font-bold uppercase text-indigo-400">
                   {section.sectionLabel} • {lesson.title}
                 </span>
-                <button
-                  onClick={handleGenerateAiSection}
-                  disabled={generatingAi}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-50"
-                >
-                  {generatingAi ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
-                  {isOutputSkill ? 'AI thêm 1 câu cho phần này' : 'AI thêm 5 câu cho phần này'}
-                </button>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    onClick={() => setForceShowTheory(true)}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-indigo-500/30"
+                  >
+                    <BookOpen className="w-3 h-3" /> Xem lại Lý thuyết
+                  </button>
+                  <button
+                    onClick={handleGenerateAiSection}
+                    disabled={generatingAi}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-50"
+                  >
+                    {generatingAi ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+                    {isOutputSkill ? 'AI thêm 1 câu cho phần này' : 'AI thêm 5 câu cho phần này'}
+                  </button>
+                </div>
               </div>
               {section.logicTips.map((tip, i) => (
                 <div key={i} className="text-xs text-slate-200">
@@ -676,16 +909,27 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                   placeholder="Viết đoạn văn của bạn tại đây để Gemini chấm..."
                   className="w-full rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs outline-none"
                 />
-                <button
-                  onClick={handleGradeWriting}
-                  disabled={grading || !writingText.trim()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold disabled:opacity-50"
-                >
-                  {grading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                  Chấm bài bằng Gemini AI
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    onClick={handleReviewOutline}
+                    disabled={checkingOutline}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold disabled:opacity-50"
+                    title="Chấm dàn ý hoặc để trống để AI gợi ý khung lập luận khối A"
+                  >
+                    {checkingOutline ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Lightbulb className="w-3.5 h-3.5" />}
+                    AI Gợi ý / Chấm Dàn Ý
+                  </button>
+                  <button
+                    onClick={handleGradeWriting}
+                    disabled={grading || !writingText.trim()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold disabled:opacity-50"
+                  >
+                    {grading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                    Chấm bài AI (Từng câu + Band)
+                  </button>
+                </div>
                 {aiFeedback && (
-                  <div className="p-3 rounded-xl bg-slate-950 text-xs whitespace-pre-wrap text-slate-200 max-h-48 overflow-y-auto">
+                  <div className="p-3 rounded-xl bg-slate-950 text-xs whitespace-pre-wrap text-slate-200 max-h-72 overflow-y-auto leading-relaxed">
                     {aiFeedback}
                   </div>
                 )}
@@ -700,20 +944,13 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
               <h2 className="text-lg font-bold leading-snug">{ex.prompt}</h2>
 
               {ex.kind === 'listen' && ex.audioText && (
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={() => speakText(ex.audioText!, 1)}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm"
-                  >
-                    <Volume2 className="w-5 h-5" /> Nghe (1.0x)
-                  </button>
-                  <button
-                    onClick={() => speakText(ex.audioText!, 0.72)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs"
-                  >
-                    <Turtle className="w-4 h-4 text-emerald-400" /> Nghe chậm
-                  </button>
-                </div>
+                <SmartAudioPlayer
+                  audioId={`lesson_${lesson.lessonNumber}_${section.id}_ex_${exIdx}`}
+                  label={`Audio câu ${exIdx + 1}`}
+                  defaultAudioUrl={section.audioUrl}
+                  fallbackTtsText={ex.audioText}
+                  compact
+                />
               )}
 
               {(ex.kind === 'mcq' || (ex.kind === 'listen' && ex.options)) && ex.options && (
@@ -866,7 +1103,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
       </div>
 
       {/* Bottom Bar */}
-      {!finished && ex && (
+      {!finished && !showingTheory && ex && (
         <div
           className={`border-t px-3 sm:px-4 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] ${
             checked === true

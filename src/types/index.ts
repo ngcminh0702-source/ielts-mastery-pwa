@@ -46,7 +46,7 @@ export interface PomodoroSessionLog {
 
 export interface StudyProgress {
   currentStage: number; // 1 | 2 | 3 | 4
-  currentLessonDay: number; // 1..280 (tự động giữ nguyên nếu chưa học xong)
+  currentLessonDay: number; // 1..252 (36 tuần / 9 tháng, tự động giữ nguyên nếu chưa học xong)
   startDate: string; // YYYY-MM-DD
   completedDays: string[]; // YYYY-MM-DD[]
   completedDocs: string[]; // DriveResource.id[]
@@ -152,6 +152,7 @@ export interface ExamListeningPart {
   partNumber: number; // 1..4
   title: string;
   instruction: string;
+  audioUrl?: string; // optional real MP3/WAV URL
   lines: ExamListeningLine[];
   questions: ExamQuestion[];
 }

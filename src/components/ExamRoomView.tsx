@@ -6,21 +6,31 @@ import {
   ClipboardList,
   Clock,
   Headphones,
+  Loader2,
   Mic,
   Pause,
   PenTool,
   Play,
   Plus,
   RotateCcw,
+  Search,
   Square,
   Trash2,
-  Volume2,
+  Upload,
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { EXAM_PAPERS, EXAM_TIER_META, estimateIeltsBand } from '../data/examPapers';
-import { gradeIeltsWriting } from '../services/gemini';
+import { EXAM_TIER_META, estimateIeltsBand } from '../data/examPapers';
+import { ExamCatalogEntry, getAllExamCatalog, loadExamPaperById } from '../data/examBank';
+import {
+  bulkMapLocalAudioFiles,
+  getAudioBaseUrl,
+  getMappedSessionCount,
+  setAudioBaseUrl,
+} from '../services/audioRegistry';
+import { gradeIeltsWriting, reviewWritingOutline } from '../services/gemini';
 import { ExamPaper, ExamQuestion, ExamSkill, ExamTier } from '../types';
+import { SmartAudioPlayer } from './SmartAudioPlayer';
 
 function formatClock(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
@@ -61,15 +71,39 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({ launchTarget, onClea
   const { settings, examHistory, recordExamAttempt, deleteExamAttempt, addErrorLog } = useApp();
 
   const [tierFilter, setTierFilter] = useState<'all' | ExamTier>(launchTarget?.tier ?? 'all');
+  const [skillFilter, setSkillFilter] = useState<'all' | ExamSkill>(launchTarget?.skill ?? 'all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'todo' | 'done'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [visibleCount, setVisibleCount] = useState(20);
+  const [loadingPaperId, setLoadingPaperId] = useState<string | null>(null);
   const [activePaper, setActivePaper] = useState<ExamPaper | null>(null);
   const [activeSkill, setActiveSkill] = useState<ExamSkill>(launchTarget?.skill ?? 'Listening');
   const [showLogModal, setShowLogModal] = useState(false);
+  const [showAudioMapper, setShowAudioMapper] = useState(false);
+  const [audioBaseDraft, setAudioBaseDraft] = useState(() => getAudioBaseUrl());
+  const [mappedAudioCount, setMappedAudioCount] = useState(() => getMappedSessionCount());
+  const [mappedSummary, setMappedSummary] = useState<string>('');
+  const bulkAudioInputRef = useRef<HTMLInputElement | null>(null);
+
+  const allCatalog = useMemo(() => getAllExamCatalog(), []);
+
+  const bestBandByExamId = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const h of examHistory) {
+      if (!h.examId) continue;
+      if (map[h.examId] === undefined || h.estimatedBand > map[h.examId]) {
+        map[h.examId] = h.estimatedBand;
+      }
+    }
+    return map;
+  }, [examHistory]);
 
   useEffect(() => {
     if (launchTarget?.tier) {
       setTierFilter(launchTarget.tier);
     }
     if (launchTarget?.skill) {
+      setSkillFilter(launchTarget.skill);
       setActiveSkill(launchTarget.skill);
     }
   }, [launchTarget]);
@@ -85,9 +119,38 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({ launchTarget, onClea
   const [logNote, setLogNote] = useState('');
 
   const filteredPapers = useMemo(() => {
-    if (tierFilter === 'all') return EXAM_PAPERS;
-    return EXAM_PAPERS.filter((p) => p.tier === tierFilter);
-  }, [tierFilter]);
+    const q = searchQuery.trim().toLowerCase();
+    return allCatalog.filter((entry) => {
+      if (tierFilter !== 'all' && entry.tier !== tierFilter) return false;
+      if (skillFilter !== 'all' && !entry.skills.includes(skillFilter)) return false;
+      const isDone = bestBandByExamId[entry.id] !== undefined;
+      if (statusFilter === 'done' && !isDone) return false;
+      if (statusFilter === 'todo' && isDone) return false;
+      if (q) {
+        const hay = `${entry.code} ${entry.title} ${entry.topic} ${entry.sourceBook} ${entry.description}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [allCatalog, tierFilter, skillFilter, statusFilter, searchQuery, bestBandByExamId]);
+
+  const completedUniqueCount = useMemo(
+    () => allCatalog.filter((e) => bestBandByExamId[e.id] !== undefined).length,
+    [allCatalog, bestBandByExamId]
+  );
+
+  const handleOpenExam = async (entry: ExamCatalogEntry, skill: ExamSkill) => {
+    setLoadingPaperId(entry.id);
+    try {
+      const loaded = await loadExamPaperById(entry.id, entry.packKey);
+      if (loaded) {
+        setActiveSkill(skill);
+        setActivePaper(loaded);
+      }
+    } finally {
+      setLoadingPaperId(null);
+    }
+  };
 
   const stats = useMemo(() => {
     const total = examHistory.length;
@@ -184,19 +247,110 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({ launchTarget, onClea
             <ClipboardList className="w-3.5 h-3.5" />
             Phòng Thi 4 Kỹ Năng
           </div>
-          <h1 className="text-lg sm:text-xl font-bold">Luyện đề theo đúng Tầng Band (Không làm đề vượt sức)</h1>
+          <h1 className="text-lg sm:text-xl font-bold">
+            Ngân Hàng Đề Thi IELTS Độc Lập ({allCatalog.length} Đề • Luyện tự do mọi lúc)
+          </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Mỗi bài thi làm xong tự cộng phút vào <span className="font-semibold text-slate-700 dark:text-slate-200">Giờ học hôm nay</span>, tự giữ <span className="font-semibold text-slate-700 dark:text-slate-200">Streak</span> (≥15p) và lưu lịch sử Band.
+            Đã chinh phục <span className="font-bold text-emerald-500">{completedUniqueCount}/{allCatalog.length}</span> đề. Lọc theo Kỹ năng, Tầng Band hoặc tìm kiếm để luyện ngay không phụ thuộc bài ngày.
           </p>
         </div>
-        <button
-          onClick={() => setShowLogModal(true)}
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shrink-0 transition"
-        >
-          <Plus className="w-4 h-4" />
-          Ghi nhận đề giấy / đề ngoài
-        </button>
+        <div className="flex flex-wrap gap-2 shrink-0">
+          <button
+            onClick={() => setShowAudioMapper((s) => !s)}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-600 hover:text-white text-xs font-semibold transition"
+          >
+            <Upload className="w-4 h-4" />
+            Gắn MP3 hàng loạt {mappedAudioCount > 0 ? `(${mappedAudioCount})` : ''}
+          </button>
+          <button
+            onClick={() => setShowLogModal(true)}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition"
+          >
+            <Plus className="w-4 h-4" />
+            Ghi nhận đề giấy / đề ngoài
+          </button>
+        </div>
       </div>
+
+      {/* Batch MP3 Audio Mapper Panel */}
+      {showAudioMapper && (
+        <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/5 p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h2 className="font-bold text-sm text-emerald-700 dark:text-emerald-300">
+                🎧 Công cụ Gắn Audio MP3 hàng loạt cho Ngân hàng Listening (Đề 36–55)
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                Chọn nhiều file `.mp3` từ thư mục sách Drive đã giải nén trên máy (đặt tên chứa số `36..55` hoặc tự ghép tuần tự), hoặc cấu hình thư mục gốc `/audio`.
+              </p>
+            </div>
+            <button
+              onClick={() => setShowAudioMapper(false)}
+              className="p-1 text-slate-400 hover:text-slate-200"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <input
+              ref={bulkAudioInputRef}
+              type="file"
+              multiple
+              accept="audio/*,.mp3,.wav,.m4a,.ogg"
+              className="hidden"
+              onChange={(e) => {
+                if (!e.target.files?.length) return;
+                const res = bulkMapLocalAudioFiles(e.target.files);
+                setMappedAudioCount(getMappedSessionCount());
+                setMappedSummary(
+                  res.mappedCount > 0
+                    ? `Đã ghép tự động ${res.mappedCount} file MP3: ${res.details
+                        .slice(0, 5)
+                        .map((d) => `${d.examCode} ← ${d.fileName}`)
+                        .join(', ')}${res.mappedCount > 5 ? '...' : ''}`
+                    : 'Không tìm thấy file audio (.mp3/.wav/.m4a) hợp lệ.'
+                );
+              }}
+            />
+            <button
+              onClick={() => bulkAudioInputRef.current?.click()}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0"
+            >
+              <Upload className="w-3.5 h-3.5" /> Chọn nhiều file MP3 từ máy
+            </button>
+
+            <div className="flex flex-1 gap-2">
+              <input
+                type="text"
+                value={audioBaseDraft}
+                onChange={(e) => setAudioBaseDraft(e.target.value)}
+                placeholder="Hoặc dán Base URL (vd: /audio hoặc https://cdn.example.com/ielts)"
+                className="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs outline-none focus:border-emerald-500"
+              />
+              <button
+                onClick={() => {
+                  setAudioBaseUrl(audioBaseDraft);
+                  setMappedSummary(
+                    audioBaseDraft.trim()
+                      ? `Đã lưu Base URL: ${audioBaseDraft.trim()} (tự tìm de-36.mp3 → de-55.mp3).`
+                      : 'Đã xóa Base URL.'
+                  );
+                }}
+                className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"
+              >
+                Lưu Base URL
+              </button>
+            </div>
+          </div>
+
+          {mappedSummary && (
+            <div className="text-xs text-emerald-700 dark:text-emerald-300 font-medium bg-emerald-500/10 rounded-xl px-3 py-2">
+              {mappedSummary}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-3">
@@ -218,35 +372,109 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({ launchTarget, onClea
         </div>
       </div>
 
-      {/* Tier Filter */}
-      <div className="flex flex-wrap gap-2">
-        <button
-          onClick={() => setTierFilter('all')}
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
-            tierFilter === 'all'
-              ? 'bg-indigo-600 text-white border-indigo-600'
-              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
-          }`}
-        >
-          Tất cả ({EXAM_PAPERS.length})
-        </button>
-        {([1, 2, 3, 4] as ExamTier[]).map((t) => {
-          const meta = EXAM_TIER_META[t];
-          const count = EXAM_PAPERS.filter((p) => p.tier === t).length;
-          return (
-            <button
-              key={t}
-              onClick={() => setTierFilter(t)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
-                tierFilter === t
-                  ? 'bg-indigo-600 text-white border-indigo-600'
-                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              {meta.label}: {meta.bandRange} ({count})
-            </button>
-          );
-        })}
+      {/* Filter Toolbar: Search + Skill + Status + Tier */}
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+        <div className="flex flex-col sm:flex-row gap-2.5">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setVisibleCount(20);
+              }}
+              placeholder="Tìm theo mã đề (Đề 01), chủ đề (Food, Work, Study Abroad), nguồn sách..."
+              className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs sm:text-sm outline-none focus:border-indigo-500"
+            />
+          </div>
+          <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl shrink-0">
+            {[
+              { id: 'all' as const, label: 'Tất cả' },
+              { id: 'todo' as const, label: 'Chưa làm' },
+              { id: 'done' as const, label: 'Đã làm' },
+            ].map((st) => (
+              <button
+                key={st.id}
+                onClick={() => {
+                  setStatusFilter(st.id);
+                  setVisibleCount(20);
+                }}
+                className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
+                  statusFilter === st.id
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {st.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Skill Filter */}
+        <div className="flex flex-wrap gap-1.5">
+          {(['all', 'Reading', 'Listening', 'Writing', 'Speaking'] as const).map((sk) => {
+            const cnt =
+              sk === 'all'
+                ? allCatalog.length
+                : allCatalog.filter((e) => e.skills.includes(sk)).length;
+            return (
+              <button
+                key={sk}
+                onClick={() => {
+                  setSkillFilter(sk);
+                  setVisibleCount(20);
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                  skillFilter === sk
+                    ? 'bg-emerald-600 text-white border-emerald-600'
+                    : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {sk !== 'all' && SKILL_ICON[sk]}
+                {sk === 'all' ? '4 Kỹ năng' : sk} ({cnt})
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Tier Filter */}
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            onClick={() => {
+              setTierFilter('all');
+              setVisibleCount(20);
+            }}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+              tierFilter === 'all'
+                ? 'bg-indigo-600 text-white border-indigo-600'
+                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+            }`}
+          >
+            Mọi Tầng ({allCatalog.length})
+          </button>
+          {([1, 2, 3, 4] as ExamTier[]).map((t) => {
+            const meta = EXAM_TIER_META[t];
+            const count = allCatalog.filter((p) => p.tier === t).length;
+            return (
+              <button
+                key={t}
+                onClick={() => {
+                  setTierFilter(t);
+                  setVisibleCount(20);
+                }}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                  tierFilter === t
+                    ? 'bg-indigo-600 text-white border-indigo-600'
+                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {meta.label}: {meta.bandRange} ({count})
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Exam Papers List */}
@@ -256,61 +484,83 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({ launchTarget, onClea
             <AlertTriangle className="w-5 h-5" />
           </div>
           <h2 className="font-bold text-sm sm:text-base">
-            Chưa nạp đề thi thật cho tầng này (Không dùng đề bịa sơ sài)
+            Không tìm thấy đề phù hợp với bộ lọc hiện tại
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-xl mx-auto mt-1.5">
-            Theo lộ trình 10 bước đã duyệt, đề thi thật từ <span className="font-semibold">Google Drive</span> sẽ được nạp lần lượt:
-            <br />• <span className="font-semibold">Bước 6:</span> Mini-Exam Tầng 1 (Basic IELTS Listening)
-            <br />• <span className="font-semibold">Bước 8:</span> Skill Exam Tầng 2 (Collins & Complete IELTS 5.0–6.5)
-            <br />• <span className="font-semibold">Bước 9:</span> Full Test Tầng 3–4 (Official Guide & Cambridge IELTS 20)
-          </p>
-          <p className="text-[11px] text-slate-400 mt-3">
-            Trong lúc chờ nạp, bạn vẫn có thể bấm <b>“Ghi nhận đề giấy / đề ngoài”</b> để lưu Band, cộng giờ học và giữ Streak tự động.
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            Thử bỏ bớt bộ lọc kỹ năng / tầng / từ khóa tìm kiếm để xem toàn bộ ngân hàng đề.
           </p>
         </div>
       ) : (
-        <div className="grid sm:grid-cols-2 gap-4">
-          {filteredPapers.map((paper) => {
-            const meta = EXAM_TIER_META[paper.tier];
-            const availableSkills: ExamSkill[] = [];
-            if (paper.listening?.length) availableSkills.push('Listening');
-            if (paper.reading?.length) availableSkills.push('Reading');
-            if (paper.writing?.length) availableSkills.push('Writing');
-            if (paper.speaking) availableSkills.push('Speaking');
+        <div className="space-y-4">
+          <div className="text-xs text-slate-500 dark:text-slate-400">
+            Hiển thị <strong>{Math.min(visibleCount, filteredPapers.length)}</strong> /{' '}
+            <strong>{filteredPapers.length}</strong> đề phù hợp
+          </div>
+          <div className="grid sm:grid-cols-2 gap-4">
+            {filteredPapers.slice(0, visibleCount).map((entry) => {
+              const meta = EXAM_TIER_META[entry.tier];
+              const bestBand = bestBandByExamId[entry.id];
+              const isLoadingThis = loadingPaperId === entry.id;
 
-            return (
-              <div
-                key={paper.id}
-                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col gap-3"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold border ${meta.badgeClass}`}>
-                      {meta.label} • {paper.bandRange}
-                    </span>
-                    <h3 className="font-bold text-sm mt-1.5">{paper.title}</h3>
-                    <div className="text-[11px] text-slate-400 mt-0.5">Nguồn: {paper.sourceBook}</div>
+              return (
+                <div
+                  key={entry.id}
+                  className={`rounded-2xl border p-4 flex flex-col gap-3 transition ${
+                    bestBand !== undefined
+                      ? 'border-emerald-400 bg-emerald-50/80 dark:bg-emerald-950/35 dark:border-emerald-500/60 shadow-sm'
+                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                          {entry.code}
+                        </span>
+                        <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold border ${meta.badgeClass}`}>
+                          {meta.label} • {entry.bandRange}
+                        </span>
+                        {bestBand !== undefined && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
+                            <CheckCircle2 className="w-3 h-3" /> Band {bestBand.toFixed(1)}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="font-bold text-sm mt-1.5">{entry.title}</h3>
+                      <div className="text-[11px] text-slate-400 mt-0.5">
+                        Chủ đề: {entry.topic} • Nguồn: {entry.sourceBook}
+                      </div>
+                    </div>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{entry.description}</p>
+                  <div className="flex flex-wrap gap-2 mt-auto pt-1">
+                    {entry.skills.map((skill) => (
+                      <button
+                        key={skill}
+                        disabled={isLoadingThis}
+                        onClick={() => handleOpenExam(entry, skill)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white disabled:opacity-50 text-xs font-semibold transition"
+                      >
+                        {isLoadingThis ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : SKILL_ICON[skill]}
+                        {skill}
+                      </button>
+                    ))}
                   </div>
                 </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400">{paper.description}</p>
-                <div className="flex flex-wrap gap-2 mt-auto pt-1">
-                  {availableSkills.map((skill) => (
-                    <button
-                      key={skill}
-                      onClick={() => {
-                        setActiveSkill(skill);
-                        setActivePaper(paper);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-xs font-semibold transition"
-                    >
-                      {SKILL_ICON[skill]}
-                      {skill}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+
+          {visibleCount < filteredPapers.length && (
+            <div className="text-center pt-2">
+              <button
+                onClick={() => setVisibleCount((c) => c + 20)}
+                className="px-6 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-xs font-bold transition"
+              >
+                Xem thêm đề ({filteredPapers.length - visibleCount} đề còn lại)
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -556,9 +806,7 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
   const [partIdx, setPartIdx] = useState(0);
   const [examMode, setExamMode] = useState(false); // true = play once, hide transcript
   const [playedOnce, setPlayedOnce] = useState<Record<number, boolean>>({});
-  const [isSpeaking, setIsSpeaking] = useState(false);
   const [activeLineIdx, setActiveLineIdx] = useState<number | null>(null);
-  const stopFlagRef = useRef(false);
 
   // Reading state
   const [passageIdx, setPassageIdx] = useState(0);
@@ -567,6 +815,9 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
   // Writing state
   const [writingTaskIdx, setWritingTaskIdx] = useState(0);
   const [essay, setEssay] = useState('');
+  const [outlineDraft, setOutlineDraft] = useState('');
+  const [outlineFeedback, setOutlineFeedback] = useState('');
+  const [checkingOutline, setCheckingOutline] = useState(false);
   const [aiFeedback, setAiFeedback] = useState('');
   const [grading, setGrading] = useState(false);
 
@@ -607,55 +858,13 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
 
   useEffect(() => {
     return () => {
-      stopFlagRef.current = true;
       window.speechSynthesis?.cancel();
     };
   }, []);
 
   const stopAudio = () => {
-    stopFlagRef.current = true;
     window.speechSynthesis?.cancel();
-    setIsSpeaking(false);
     setActiveLineIdx(null);
-  };
-
-  const playListeningPart = (lines: { speaker: string; voice: 'male' | 'female'; text: string }[]) => {
-    if (!('speechSynthesis' in window)) return;
-    stopAudio();
-    if (examMode && playedOnce[partIdx]) return;
-    stopFlagRef.current = false;
-    setIsSpeaking(true);
-    if (examMode) setPlayedOnce((p) => ({ ...p, [partIdx]: true }));
-
-    const voices = window.speechSynthesis.getVoices();
-    const maleVoice = voices.find((v) => /en/i.test(v.lang) && /daniel|david|mark|alex|male/i.test(v.name));
-    const femaleVoice = voices.find((v) => /en/i.test(v.lang) && /samantha|zira|karen|victoria|female/i.test(v.name));
-
-    let i = 0;
-    const speakNext = () => {
-      if (stopFlagRef.current || i >= lines.length) {
-        setIsSpeaking(false);
-        setActiveLineIdx(null);
-        return;
-      }
-      const line = lines[i];
-      setActiveLineIdx(i);
-      const u = new SpeechSynthesisUtterance(line.text);
-      u.lang = 'en-GB';
-      u.rate = paper.tier === 1 ? 0.92 : 1.0;
-      const chosen = line.voice === 'male' ? maleVoice : femaleVoice;
-      if (chosen) u.voice = chosen;
-      u.onend = () => {
-        i += 1;
-        speakNext();
-      };
-      u.onerror = () => {
-        setIsSpeaking(false);
-        setActiveLineIdx(null);
-      };
-      window.speechSynthesis.speak(u);
-    };
-    speakNext();
   };
 
   const startRecording = async () => {
@@ -719,7 +928,13 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
     if (!task || !essay.trim()) return;
     setGrading(true);
     try {
-      const fb = await gradeIeltsWriting(geminiApiKey, geminiModel, task.prompt, essay);
+      const fb = await gradeIeltsWriting(
+        geminiApiKey,
+        geminiModel,
+        task.prompt,
+        essay,
+        task.taskNumber === 1 ? 'task1' : 'task2'
+      );
       setAiFeedback(fb);
     } catch (err) {
       setAiFeedback(err instanceof Error ? err.message : 'Lỗi chấm bài AI.');
@@ -728,8 +943,30 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
     }
   };
 
+  const handleCheckOutline = async () => {
+    const task = paper.writing?.[writingTaskIdx];
+    if (!task) return;
+    setCheckingOutline(true);
+    try {
+      const fb = await reviewWritingOutline(
+        geminiApiKey,
+        geminiModel,
+        task.prompt,
+        outlineDraft,
+        task.taskNumber === 1 ? 'task1' : 'task2'
+      );
+      setOutlineFeedback(fb);
+    } catch (err) {
+      setOutlineFeedback(err instanceof Error ? err.message : 'Lỗi chấm dàn ý AI.');
+    } finally {
+      setCheckingOutline(false);
+    }
+  };
+
   const handleFinishWriting = () => {
     const task = paper.writing?.[writingTaskIdx];
+    const bandMatch = aiFeedback.match(/OVERALL\s*BAND[:\s*]*([0-9](?:\.[05])?)/i);
+    const parsedBand = bandMatch ? Math.min(9.0, Math.max(0, parseFloat(bandMatch[1]))) : 6.0;
     setSubmitted(true);
     setTimerRunning(false);
     onComplete({
@@ -737,7 +974,7 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
       examTitle: `${paper.title} — Writing Task ${task?.taskNumber || 1}`,
       tier: paper.tier,
       skill: 'Writing',
-      estimatedBand: 6.0,
+      estimatedBand: parsedBand,
       durationMinutes: Math.max(1, Math.round(elapsedSec / 60)),
       note: `${countWords(essay)} từ`,
     });
@@ -891,32 +1128,22 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
             return (
               <div className="grid lg:grid-cols-2 gap-4">
                 <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="font-bold text-sm">{part.title}</h3>
-                      <p className="text-[11px] text-slate-400">{part.instruction}</p>
-                    </div>
-                    <div className="flex gap-2">
-                      {!isSpeaking ? (
-                        <button
-                          disabled={examMode && !!playedOnce[partIdx]}
-                          onClick={() => playListeningPart(part.lines)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 disabled:opacity-40 text-white text-xs font-semibold"
-                        >
-                          <Volume2 className="w-3.5 h-3.5" />
-                          {examMode && playedOnce[partIdx] ? 'Đã phát 1 lần' : 'Phát Audio'}
-                        </button>
-                      ) : (
-                        <button
-                          onClick={stopAudio}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-semibold"
-                        >
-                          <Square className="w-3 h-3" />
-                          Dừng
-                        </button>
-                      )}
-                    </div>
+                  <div>
+                    <h3 className="font-bold text-sm">{part.title}</h3>
+                    <p className="text-[11px] text-slate-400">{part.instruction}</p>
                   </div>
+                  <SmartAudioPlayer
+                    audioId={`exam_${paper.id}_part_${part.partNumber}`}
+                    defaultAudioUrl={part.audioUrl}
+                    fallbackLines={part.lines}
+                    examMode={examMode}
+                    playedOnce={!!playedOnce[partIdx]}
+                    onPlayedOnce={() => {
+                      if (examMode) setPlayedOnce((p) => ({ ...p, [partIdx]: true }));
+                    }}
+                    onActiveLineChange={(idx) => setActiveLineIdx(idx >= 0 ? idx : null)}
+                    compact
+                  />
                   {(!examMode || submitted) ? (
                     <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1 text-xs leading-relaxed">
                       {part.lines.map((line, i) => (
@@ -1105,13 +1332,21 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
                   >
                     Số từ: {wc} / {task.minWords}
                   </span>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={handleCheckOutline}
+                      disabled={checkingOutline}
+                      className="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white text-xs font-semibold"
+                      title="Gõ dàn ý nháp hoặc để trống để AI gợi ý dàn ý khối A"
+                    >
+                      {checkingOutline ? 'Đang lập/chấm dàn ý...' : '💡 AI Gợi ý / Chấm Dàn Ý'}
+                    </button>
                     <button
                       onClick={handleGradeWriting}
                       disabled={grading || !essay.trim()}
                       className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-semibold"
                     >
-                      {grading ? 'Đang chấm AI...' : 'Chấm AI (TR / CC / LR / GRA)'}
+                      {grading ? 'Đang chấm AI...' : `Chấm AI Task ${task.taskNumber} (Từng câu)`}
                     </button>
                     <button
                       onClick={handleFinishWriting}
@@ -1120,6 +1355,20 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
                       Lưu buổi thi Writing
                     </button>
                   </div>
+                </div>
+                <div className="space-y-2">
+                  <input
+                    type="text"
+                    value={outlineDraft}
+                    onChange={(e) => setOutlineDraft(e.target.value)}
+                    placeholder="Gõ nhanh dàn ý nháp (hoặc để trống rồi bấm 'AI Gợi ý / Chấm Dàn Ý' nếu đang bí ý)..."
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-xs outline-none focus:border-amber-500"
+                  />
+                  {outlineFeedback && (
+                    <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs whitespace-pre-wrap leading-relaxed">
+                      {outlineFeedback}
+                    </div>
+                  )}
                 </div>
                 {aiFeedback && (
                   <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/5 p-3 text-xs whitespace-pre-wrap leading-relaxed">

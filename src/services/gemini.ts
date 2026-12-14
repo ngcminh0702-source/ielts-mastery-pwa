@@ -90,26 +90,96 @@ Trả về JSON thuần (không markdown) với đúng 3 khóa:
   }
 }
 
+export type WritingTaskType = 'task1' | 'task2';
+
+function detectWritingTaskType(taskPrompt: string, explicit?: WritingTaskType): WritingTaskType {
+  if (explicit) return explicit;
+  if (/task\s*1|chart|graph|table|diagram|process|map|150\s*words/i.test(taskPrompt)) {
+    return 'task1';
+  }
+  return 'task2';
+}
+
 export async function gradeIeltsWriting(
   apiKey: string,
   model: string,
   taskPrompt: string,
-  essay: string
+  essay: string,
+  taskType?: WritingTaskType
 ): Promise<string> {
-  const prompt = `Bạn là giám khảo IELTS chấm bài cho học viên mục tiêu 6.5+ (tư duy logic, rõ ràng).
-Đề bài: ${taskPrompt || '(Không cung cấp đề bài, hãy đánh giá dựa trên nội dung bài viết)'}
+  const resolvedType = detectWritingTaskType(taskPrompt, taskType);
+  const wordCount = essay.trim() ? essay.trim().split(/\s+/).length : 0;
+  const minWords = resolvedType === 'task1' ? 150 : 250;
 
-Bài viết của học viên:
+  const rubricGuide =
+    resolvedType === 'task1'
+      ? `ĐÂY LÀ IELTS ACADEMIC WRITING TASK 1 (tối thiểu 150 từ, hiện tại: ${wordCount} từ).
+Chấm chặt theo tiêu chí Task 1:
+- **Task Achievement (TA)**: Có viết đoạn Overview tổng quan xu hướng chính không? (Thiếu Overview → TA tối đa 5.0). Có chọn đúng số liệu/đặc điểm nổi bật và so sánh logic không? Có lỡ đưa ý kiến cá nhân không?
+- **Coherence & Cohesion (CC)**: Chia đoạn hợp lý (Intro → Overview → Body 1 → Body 2), nhóm dữ liệu thông minh.
+- **Lexical Resource (LR)**: Từ vựng miêu tả xu hướng, tỷ lệ, so sánh (soar, plateau, account for, whereas...).
+- **Grammatical Range & Accuracy (GRA)**: Chia đúng thì theo mốc thời gian, câu ghép/câu phức so sánh.`
+      : `ĐÂY LÀ IELTS ACADEMIC WRITING TASK 2 (tối thiểu 250 từ, hiện tại: ${wordCount} từ).
+Chấm chặt theo tiêu chí Task 2:
+- **Task Response (TR)**: Có trả lời ĐỦ mọi vế câu hỏi không? Lập trường (Position) có rõ ràng xuyên suốt bài không? Mỗi đoạn thân bài có đủ chuỗi logic PEEL (Point → Explain → Example) không?
+- **Coherence & Cohesion (CC)**: Mạch lập luận rõ ràng kiểu khối A, không lạm dụng từ nối máy móc (Firstly, Secondly...).
+- **Lexical Resource (LR)**: Collocations tự nhiên theo chủ đề, tránh lặp từ và tránh dịch word-by-word từ tiếng Việt.
+- **Grammatical Range & Accuracy (GRA)**: Đa dạng câu phức (Although, Whereas, Relative Clauses, Conditionals), kiểm soát lỗi mạo từ/chia động từ.`;
+
+  const prompt = `Bạn là giám khảo IELTS chính thức chấm bài cho học viên khối A (mục tiêu 6.5+, không kỹ năng nào dưới 6.0).
+${rubricGuide}
+
+Đề bài:
+${taskPrompt || '(Không cung cấp đề bài, hãy đánh giá dựa trên nội dung bài viết)'}
+
+Bài viết của học viên (${wordCount}/${minWords} từ):
 """
 ${essay}
 """
 
-Hãy nhận xét ngắn gọn, đi thẳng vào vấn đề bằng tiếng Việt theo 4 tiêu chí:
-1. **Task Response / Achievement** (ước lượng band)
-2. **Coherence & Cohesion** (ước lượng band)
-3. **Lexical Resource** (ước lượng band)
-4. **Grammatical Range & Accuracy** (ước lượng band)
-5. **Band tổng ước lượng** & **3 lỗi cần sửa ngay kèm câu viết lại nâng band 7.0+**.`;
+Hãy trình bày kết quả chấm bài RÕ RÀNG, SONG NGỮ (giải thích tiếng Việt, câu sửa tiếng Anh) theo đúng 5 mục sau:
+1. **BẢNG ĐIỂM ƯỚC LƯỢNG**:
+   - ${resolvedType === 'task1' ? 'Task Achievement (TA)' : 'Task Response (TR)'}: X.X
+   - Coherence & Cohesion (CC): X.X
+   - Lexical Resource (LR): X.X
+   - Grammatical Range & Accuracy (GRA): X.X
+   - **OVERALL BAND: X.X** (ghi rõ 1 dòng nhận xét xem đã qua ngưỡng an toàn 6.0 chưa)
+2. **PHÂN TÍCH NGẮN 4 TIÊU CHÍ** (mỗi tiêu chí 1–2 câu đi thẳng vào điểm cộng và điểm trừ).
+3. **SỬA LỖI TỪNG CÂU (3–5 câu yếu nhất trong bài)**:
+   Với mỗi câu, viết đúng định dạng:
+   - ❌ Gốc: "..."
+   - ✅ Nâng Band 6.5–7.0: "..."
+   - 💡 Lý do: (ngắn gọn bằng tiếng Việt)
+4. **5 COLLOCATION / PARAPHRASE NÊN LƯU VÀO SRS** (từ gốc trong bài → cụm ăn điểm IELTS + nghĩa Việt).
+5. **ĐOẠN MẪU NÂNG CẤP (BAND 7.0+)**: Viết lại 1 đoạn ngắn (3–4 câu) cho phần yếu nhất trong bài để học viên học cách hành văn tự nhiên.`;
+
+  return callGemini(apiKey, model, prompt, false);
+}
+
+export async function reviewWritingOutline(
+  apiKey: string,
+  model: string,
+  taskPrompt: string,
+  outline: string,
+  taskType?: WritingTaskType
+): Promise<string> {
+  const resolvedType = detectWritingTaskType(taskPrompt, taskType);
+  const prompt = `Bạn là huấn luyện viên IELTS Writing cho người khối A (hay bị bí ý tưởng hoặc lo lạc đề).
+Loại bài: IELTS Academic Writing ${resolvedType === 'task1' ? 'Task 1' : 'Task 2'}.
+
+Đề bài:
+${taskPrompt}
+
+Dàn ý nháp của học viên:
+"""
+${outline || '(Học viên đang bí ý, chưa có dàn ý — hãy gợi ý dàn ý hoàn chỉnh kiểu khối A!)'}
+"""
+
+Hãy phản hồi ngắn gọn, thực chiến bằng tiếng Việt + từ khóa tiếng Anh theo 4 mục:
+1. **Kiểm tra hướng đi (Đúng đề hay có nguy cơ lạc đề?)**
+2. **Dàn ý chuẩn hóa 4 đoạn (Intro / ${resolvedType === 'task1' ? 'Overview / Body 1 / Body 2' : 'Thesis / Body 1 (PEEL) / Body 2 (PEEL) / Conclusion'})** — ngắn gọn bằng gạch đầu dòng.
+3. **2 Ví dụ thực tế dễ viết** (nếu phù hợp có thể liên hệ sức khỏe, ngành thực phẩm, công việc, giáo dục/du học).
+4. **6 Collocations tiếng Anh (kèm nghĩa Việt)** dùng thẳng vào bài này để kéo Lexical Resource lên 6.5+.`;
 
   return callGemini(apiKey, model, prompt, false);
 }

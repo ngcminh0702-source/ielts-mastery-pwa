@@ -99,6 +99,22 @@ import { WEEK_26_LESSONS } from './week26';
 import { WEEK_27_LESSONS } from './week27';
 import { WEEK_28_LESSONS } from './week28';
 import { WEEK_29_LESSONS, WEEK_30_LESSONS, WEEK_31_LESSONS, WEEK_32_LESSONS } from './week29to32';
+import { WEEK_33_LESSONS, WEEK_34_LESSONS, WEEK_35_LESSONS, WEEK_36_LESSONS } from './week33to36';
+import { MONTH_1_THEORY, WeekSkillTheoryMap } from './theoryPacks/month1Theory';
+import { MONTH_2_THEORY } from './theoryPacks/month2Theory';
+import { MONTH_3_TO_4_THEORY } from './theoryPacks/month3to4Theory';
+import { MONTH_5_THEORY } from './theoryPacks/month5Theory';
+import { MONTH_6_TO_7_THEORY } from './theoryPacks/month6to7Theory';
+import { MONTH_8_TO_9_THEORY } from './theoryPacks/month8to9Theory';
+
+const ALL_WEEK_THEORY: WeekSkillTheoryMap = {
+  ...MONTH_1_THEORY,
+  ...MONTH_2_THEORY,
+  ...MONTH_3_TO_4_THEORY,
+  ...MONTH_5_THEORY,
+  ...MONTH_6_TO_7_THEORY,
+  ...MONTH_8_TO_9_THEORY,
+};
 
 export type ExerciseKind = 'mcq' | 'order' | 'fill' | 'listen';
 
@@ -115,11 +131,40 @@ export interface DuolingoExercise {
   explanation: string;
 }
 
+export interface SectionTheoryCard {
+  title: string;
+  bilingualSummary: {
+    en: string;
+    vi: string;
+  };
+  formulas?: {
+    label: string;
+    pattern: string;
+    exampleEn: string;
+    exampleVi: string;
+  }[];
+  keyVocab?: {
+    term: string;
+    ipa?: string;
+    meaningVi: string;
+    paraphrase?: string;
+    exampleEn: string;
+  }[];
+  examTraps?: string[];
+  ideaFramework?: {
+    angle: string;
+    hintVi: string;
+    sampleEn: string;
+  }[];
+}
+
 export interface LessonSection {
   id: string;
   sectionLabel: string; // e.g. 'SECTION 01: GRAMMAR'
   skill: IeltsSkill;
   logicTips: string[];
+  theoryCard?: SectionTheoryCard;
+  audioUrl?: string; // optional real MP3/WAV URL for Listening/Speaking section
   readingPassage?: {
     title: string;
     paragraphs: string[];
@@ -131,6 +176,106 @@ export interface LessonSection {
   }[];
   writingPrompt?: string;
   exercises: DuolingoExercise[];
+}
+
+export function getResolvedTheoryCard(
+  section: LessonSection,
+  lesson: DuolingoLessonNode
+): SectionTheoryCard {
+  if (section.theoryCard) return section.theoryCard;
+
+  const weekNum = Math.floor(Math.max(0, lesson.lessonNumber - 1) / 7) + 1;
+  const packCard = ALL_WEEK_THEORY[weekNum]?.[section.skill];
+  if (packCard) {
+    const extraTipFormulas =
+      section.logicTips.length > 0
+        ? section.logicTips.map((tip, i) => ({
+            label: `Ghi chú riêng bài ${lesson.lessonNumber} (#${i + 1})`,
+            pattern: tip,
+            exampleEn: section.exercises[i]?.targetSentence || '',
+            exampleVi: section.exercises[i]?.explanation || '',
+          }))
+        : [];
+    return {
+      ...packCard,
+      formulas: [...(packCard.formulas || []), ...extraTipFormulas],
+    };
+  }
+
+  const skillMeta: Record<IeltsSkill, { en: string; vi: string; traps: string[] }> = {
+    Grammar: {
+      en: 'Master the core sentence pattern first, then apply it accurately under time pressure without translating word-by-word.',
+      vi: 'Nắm chắc công thức câu kiểu logic (S + V + O / thì / liên từ) trước khi làm bài để tránh dịch từng chữ từ tiếng Việt sang tiếng Anh.',
+      traps: [
+        'Bẫy hòa hợp Chủ ngữ – Động từ (Subject–Verb Agreement) khi chủ ngữ là cụm danh từ dài.',
+        'Nhầm thì hiện tại đơn (sự thật/thói quen) với hiện tại tiếp diễn hoặc quá khứ đơn.',
+      ],
+    },
+    Vocab: {
+      en: 'Learn collocations and IELTS paraphrases in context rather than isolated single words.',
+      vi: 'Học theo cụm từ đi kèm (Collocation) và từ đồng nghĩa (Paraphrase) xuất hiện trong đề IELTS thật thay vì học thuộc từng từ rời rạc.',
+      traps: [
+        'Biết nghĩa tiếng Việt nhưng dùng sai từ loại (Danh từ / Động từ / Tính từ / Trạng từ).',
+        'Trong đề Reading/Listening IELTS, đáp án gần như luôn được paraphrase chứ không lặp nguyên từ gốc.',
+      ],
+    },
+    Listening: {
+      en: 'Predict the part of speech before listening, catch distractors (self-corrections), and practice shadowing at 0.85x → 1.0x.',
+      vi: 'Dự đoán loại từ cần điền trước khi nghe, cảnh giác bẫy tự sửa ý ("actually", "oh sorry", "instead") và tập nói nhại (Shadowing) để mở tai.',
+      traps: [
+        'Bẫy Distractor: người nói đưa ra thông tin đầu tiên rồi ngay sau đó đổi ý ("Wait, actually...").',
+        'Mất điểm oan vì thiếu "-s/-es" số nhiều, nhầm số "-teen" (15) với "-ty" (50), hoặc sai chính tả.',
+      ],
+    },
+    Reading: {
+      en: 'Skim for main structure, scan for keywords, and verify exact meaning via paraphrases rather than word-matching.',
+      vi: 'Đọc lướt lấy cấu trúc đoạn văn, định vị từ khóa rồi đối chiếu nghĩa bằng Paraphrase thay vì tìm từ giống hệt.',
+      traps: [
+        'Nhầm FALSE (trái ngược thông tin trong bài) với NOT GIVEN (bài không hề nhắc đến).',
+        'Bẫy từ tuyệt đối (all, never, only, always) làm câu phát biểu bị sai lệch so với đoạn gốc.',
+      ],
+    },
+    Writing: {
+      en: 'Follow a logical structure (Point → Explanation → Example) and keep sentences clear and accurate to secure Band 6.5+.',
+      vi: 'Viết theo khung logic khối A (Luận điểm → Giải thích nguyên nhân/hệ quả → Ví dụ thực tế), ưu tiên câu rõ ràng, đúng ngữ pháp thay vì nhồi từ phức tạp sai ngữ cảnh.',
+      traps: [
+        'Lạc đề hoặc trả lời thiếu 1 vế của câu hỏi (ví dụ đề hỏi cả Advantages & Disadvantages nhưng chỉ viết 1 vế).',
+        'Task 1 quên viết đoạn Overview tổng quan xu hướng chính → bị giới hạn điểm Task Achievement dưới 6.0.',
+      ],
+    },
+    Speaking: {
+      en: 'Answer directly in 1 sentence, then expand using Reason + Concrete Example (work, food industry, daily life, or study plans).',
+      vi: 'Trả lời thẳng vào câu hỏi ngay câu đầu, sau đó mở rộng bằng Lý do + Ví dụ thực tế (công việc ngành thực phẩm, đời sống, kế hoạch du học) để không bao giờ bị bí ý.',
+      traps: [
+        'Trả lời quá ngắn ("Yes, I do.") khiến giám khảo không có đủ dữ liệu để chấm Fluency & Lexical Resource ≥ 6.0.',
+        'Im lặng quá lâu khi suy nghĩ — hãy dùng câu đệm tự nhiên ("That’s an interesting question, actually...").',
+      ],
+    },
+  };
+
+  const meta = skillMeta[section.skill];
+  const vocabFromGlossary =
+    section.readingPassage?.glossary?.map((g) => ({
+      term: g.term,
+      meaningVi: g.meaning,
+      exampleEn: `Appears in "${section.readingPassage?.title}".`,
+    })) ?? [];
+
+  return {
+    title: `${section.sectionLabel} — Lý thuyết cốt lõi`,
+    bilingualSummary: {
+      en: `${meta.en} (Source: ${lesson.sourceBook})`,
+      vi: meta.vi,
+    },
+    formulas: section.logicTips.map((tip, idx) => ({
+      label: `Quy tắc #${idx + 1}`,
+      pattern: tip,
+      exampleEn: section.exercises[idx]?.targetSentence || section.exercises[idx]?.prompt || '',
+      exampleVi: section.exercises[idx]?.explanation || '',
+    })),
+    keyVocab: vocabFromGlossary.length > 0 ? vocabFromGlossary : undefined,
+    examTraps: meta.traps,
+  };
 }
 
 export interface DuolingoLessonNode {
@@ -591,7 +736,10 @@ export const DUOLINGO_LESSONS: DuolingoLessonNode[] = [
   ...WEEK_30_LESSONS,
   ...WEEK_31_LESSONS,
   ...WEEK_32_LESSONS,
-  ...STAGE_2_TO_4_PREVIEW,
+  ...WEEK_33_LESSONS,
+  ...WEEK_34_LESSONS,
+  ...WEEK_35_LESSONS,
+  ...WEEK_36_LESSONS,
 ].map((item, idx) => ({
   ...item,
   lessonNumber: idx + 1,

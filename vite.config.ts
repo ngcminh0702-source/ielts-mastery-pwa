@@ -17,9 +17,9 @@ export default defineConfig({
       manifest: {
         name: 'IELTS Mastery 6.5 — Logic Lab',
         short_name: 'IELTS 6.5',
-        description: 'Ứng dụng học tiếng Anh cá nhân từ Aptis B1 lên IELTS 6.5 trong 10 tháng cho người tư duy logic.',
-        theme_color: '#0f172a',
-        background_color: '#0f172a',
+        description: 'Ứng dụng học tiếng Anh cá nhân từ Aptis B1 lên IELTS 6.5 (không kỹ năng < 6.0) trong 9 tháng cho người tư duy logic khối A.',
+        theme_color: '#f8fafc',
+        background_color: '#f8fafc',
         display: 'standalone',
         orientation: 'any',
         start_url: '.',
@@ -34,8 +34,17 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,csv}'],
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ['react', 'react-dom', 'lucide-react', '@supabase/supabase-js', 'papaparse'],
+        },
+      },
+    },
+  },
 });

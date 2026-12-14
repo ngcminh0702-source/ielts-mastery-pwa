@@ -56,7 +56,7 @@ const MainShell: React.FC = () => {
             </div>
             <div>
               <div className="font-bold text-sm leading-tight">IELTS Mastery</div>
-              <div className="text-[10px] text-slate-400">Logic Lab • 10 Months</div>
+              <div className="text-[10px] text-slate-400">Logic Lab • 9 Months (36 Weeks)</div>
             </div>
           </div>
 
