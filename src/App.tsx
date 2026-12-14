@@ -3,9 +3,7 @@ import {
   BookOpen,
   ClipboardCheck,
   Cloud,
-  Columns,
   LayoutDashboard,
-  Lightbulb,
   Repeat,
   Settings,
 } from 'lucide-react';
@@ -13,15 +11,13 @@ import { AppProvider, useApp } from './context/AppContext';
 import { DashboardView } from './components/DashboardView';
 import { ExamRoomView } from './components/ExamRoomView';
 import { SrsView } from './components/SrsView';
-import { GrammarVocabView } from './components/GrammarVocabView';
-import { IdeaErrorView } from './components/IdeaErrorView';
-import { WorkspaceView } from './components/WorkspaceView';
+import { LibraryView } from './components/LibraryView';
 import { SettingsView } from './components/SettingsView';
 import { SelectionTranslator } from './components/SelectionTranslator';
 import { isDueToday } from './services/srs';
 import { ExamSkill, ExamTier } from './types';
 
-type NavTab = 'dashboard' | 'exam' | 'srs' | 'labs' | 'ideas' | 'workspace' | 'settings';
+type NavTab = 'dashboard' | 'exam' | 'srs' | 'library' | 'settings';
 
 export interface ExamLaunchTarget {
   tier?: ExamTier;
@@ -36,12 +32,10 @@ const MainShell: React.FC = () => {
   const dueCount = srsItems.filter(isDueToday).length;
 
   const navItems: { id: NavTab; label: string; shortLabel: string; icon: React.ReactNode; badge?: number }[] = [
-    { id: 'dashboard', label: 'Lộ trình & Pomodoro', shortLabel: 'Lộ trình', icon: <LayoutDashboard className="w-4 h-4" /> },
-    { id: 'exam', label: 'Phòng Thi', shortLabel: 'Phòng thi', icon: <ClipboardCheck className="w-4 h-4" /> },
+    { id: 'dashboard', label: 'Lộ trình 9 Tháng', shortLabel: 'Lộ trình', icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: 'exam', label: 'Phòng Thi (112 Đề)', shortLabel: 'Phòng thi', icon: <ClipboardCheck className="w-4 h-4" /> },
     { id: 'srs', label: 'Ôn tập SRS', shortLabel: 'Ôn SRS', icon: <Repeat className="w-4 h-4" />, badge: dueCount },
-    { id: 'labs', label: 'Grammar & Vocab', shortLabel: 'Ngữ pháp', icon: <BookOpen className="w-4 h-4" /> },
-    { id: 'ideas', label: 'Idea & Error Log', shortLabel: 'Ý tưởng', icon: <Lightbulb className="w-4 h-4" /> },
-    { id: 'workspace', label: '4-Skills & Drive', shortLabel: '4 Kỹ năng', icon: <Columns className="w-4 h-4" /> },
+    { id: 'library', label: 'Thư viện & Sổ lỗi', shortLabel: 'Thư viện', icon: <BookOpen className="w-4 h-4" /> },
     { id: 'settings', label: 'Cài đặt', shortLabel: 'Cài đặt', icon: <Settings className="w-4 h-4" /> },
   ];
 
@@ -117,9 +111,7 @@ const MainShell: React.FC = () => {
           />
         )}
         {activeTab === 'srs' && <SrsView />}
-        {activeTab === 'labs' && <GrammarVocabView />}
-        {activeTab === 'ideas' && <IdeaErrorView />}
-        {activeTab === 'workspace' && <WorkspaceView />}
+        {activeTab === 'library' && <LibraryView />}
         {activeTab === 'settings' && <SettingsView />}
       </main>
 
