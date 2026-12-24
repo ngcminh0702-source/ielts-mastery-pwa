@@ -1,11 +1,22 @@
 import { inflateSync } from 'fflate';
 
-export interface ZipEntry { name: string; method: number; compressedSize: number; headerOffset: number }
+export interface ZipEntry { name: string; method: number; crc: number; compressedSize: number; headerOffset: number }
 
 const EOCD = 0x06054b50;
 const CENTRAL = 0x02014b50;
 const LOCAL = 0x04034b50;
 const broken = () => new Error('File gói bị hỏng hoặc chưa tải xong. Hãy tải lại file rồi thử lại.');
+
+const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c;
+});
+function crc32(bytes: Uint8Array): number {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
 
 async function view(blob: Blob, start: number, end: number): Promise<DataView> {
   return new DataView(await blob.slice(Math.max(0, start), end).arrayBuffer());
@@ -31,6 +42,7 @@ export async function readZipEntries(file: Blob): Promise<ZipEntry[]> {
     const nameLen = dir.getUint16(p + 28, true);
     out.push({
       method: dir.getUint16(p + 10, true),
+      crc: dir.getUint32(p + 16, true),
       compressedSize: dir.getUint32(p + 20, true),
       headerOffset: dir.getUint32(p + 42, true),
       name: decoder.decode(new Uint8Array(dir.buffer, p + 46, nameLen)),
@@ -46,8 +58,11 @@ export async function readZipBlob(file: Blob, entry: ZipEntry, type: string): Pr
   const start = entry.headerOffset + 30 + head.getUint16(26, true) + head.getUint16(28, true);
   const end = start + entry.compressedSize;
   if (end > file.size) throw broken();
-  const data = file.slice(start, end, type);
-  if (entry.method === 0) return data;
-  if (entry.method !== 8) throw broken();
-  return new Blob([inflateSync(new Uint8Array(await data.arrayBuffer())) as Uint8Array<ArrayBuffer>], { type });
+  if (entry.method !== 0 && entry.method !== 8) throw broken();
+  const raw = new Uint8Array(await file.slice(start, end).arrayBuffer());
+  let bytes: Uint8Array;
+  try { bytes = entry.method === 8 ? inflateSync(raw) : raw; } catch { throw broken(); }
+  // Tải đứt hoặc chép lỗi giữa file thì mã kiểm tra không khớp.
+  if (crc32(bytes) !== entry.crc) throw broken();
+  return new Blob([bytes as Uint8Array<ArrayBuffer>], { type });
 }

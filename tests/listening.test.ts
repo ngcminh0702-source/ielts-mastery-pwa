@@ -74,6 +74,10 @@ describe('đọc gói', () => {
   });
   it('báo lỗi rõ khi file hỏng hoặc sai loại', async () => {
     await expect(readZipEntries(new Blob(['không phải zip']))).rejects.toThrow('hỏng');
+    const bytes = zipSync({ 'a.m4a': [new Uint8Array(500).fill(7), { level: 0 }] });
+    bytes[200] = 9;
+    const bad = new Blob([bytes as Uint8Array<ArrayBuffer>]);
+    await expect(readZipBlob(bad, (await readZipEntries(bad))[0], '')).rejects.toThrow('hỏng');
     expect(() => parsePackManifest({ format: 'khác' })).toThrow('không phải gói');
   });
 });
