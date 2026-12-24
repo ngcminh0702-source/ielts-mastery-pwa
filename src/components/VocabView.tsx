@@ -78,6 +78,8 @@ const VocabSession: React.FC<{ initial: QueueItem[]; newLimit: number; onExit: (
   const [index, setIndex] = useState(0);
   const [stats, setStats] = useState({ fast: 0, slow: 0, wrong: 0, learned: 0, knew: 0 });
   const [shown, setShown] = useState(false);
+  // Số từ mới còn lại giảm dần theo nhật ký ngay khi đang học, nên phải giữ con số lúc bắt đầu.
+  const [limit] = useState(newLimit);
   const learned = useRef(0);
   const item = queue[index];
   const over = !item;
@@ -87,7 +89,7 @@ const VocabSession: React.FC<{ initial: QueueItem[]; newLimit: number; onExit: (
   const next = () => {
     setShown(false);
     // Học đủ từ mới rồi thì bỏ những từ mới chưa hỏi tới.
-    if (learned.current >= newLimit) setQueue((q) => q.filter((x, i) => i <= index || !x.deck || x.again));
+    if (learned.current >= limit) setQueue((q) => q.filter((x, i) => i <= index || !x.deck || x.again));
     setIndex((i) => i + 1);
   };
   const grade = (g: SrsGrade, ms: number) => {

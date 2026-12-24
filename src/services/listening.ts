@@ -65,9 +65,9 @@ export const isContentWord = (w: string): boolean => w.length >= 4 && !COMMON.ha
 function contentWords(sentences: PackSentence[]): string[] {
   const seen = new Set<string>();
   for (const s of sentences) {
-    s.words.forEach((x, i) => {
-      // Bỏ tên riêng: viết hoa mà không đứng đầu câu.
-      if (i > 0 && /^[A-Z]/.test(x.w)) return;
+    s.words.forEach((x) => {
+      // Bỏ mọi từ viết hoa: đầu câu cũng hay là tên riêng (Belfast, Bradford), mất vài từ thường không sao.
+      if (/^[A-Z]/.test(x.w)) return;
       for (const part of splitWords(x.w)) { const n = normalizeWord(part); if (isContentWord(n) && x.p >= 0.6) seen.add(n); }
     });
   }

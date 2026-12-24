@@ -61,7 +61,7 @@ export const SettingsView: React.FC = () => {
         <Row label="Hiện sẵn nghĩa tiếng Việt" hint="Nên tắt: phải bấm mới thấy nghĩa thì đỡ quen dịch trong đầu"><Switch label="Hiện sẵn nghĩa tiếng Việt" on={settings.showVietnamese} onChange={(v) => updateSettings({ showVietnamese: v })} /></Row>
         <Row label="Nền tối"><Switch label="Nền tối" on={settings.darkMode} onChange={(v) => updateSettings({ darkMode: v })} /></Row>
         <Row label="Giờ học" hint="Tải file lịch rồi mở bằng Google Calendar hoặc lịch iPhone để được nhắc">
-          <div className="flex items-center gap-2"><input type="time" aria-label="Giờ học" value={settings.studyReminderTime} onChange={(e) => updateSettings({ studyReminderTime: e.target.value })} className={`${field} !mt-0 !w-32`} /><Button variant="secondary" onClick={() => downloadIcsFile(generateStudyIcs(settings.studyReminderTime, progress.startDate))}><CalendarPlus className="size-4" /> Tải lịch</Button></div>
+          <div className="flex items-center gap-2"><input type="time" aria-label="Giờ học" value={settings.studyReminderTime} onChange={(e) => updateSettings({ studyReminderTime: e.target.value })} className={`${field} !mt-0 !w-36`} /><Button variant="secondary" onClick={() => downloadIcsFile(generateStudyIcs(settings.studyReminderTime, progress.startDate))}><CalendarPlus className="size-4" /> Tải lịch</Button></div>
         </Row>
       </Group>
 

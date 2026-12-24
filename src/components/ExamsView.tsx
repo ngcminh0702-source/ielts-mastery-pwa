@@ -14,6 +14,8 @@ import { Button, Card, Dialog } from './ui';
 
 const SKILLS: ExamSkill[] = ['Listening', 'Reading', 'Writing', 'Speaking'];
 const LEVELS: Record<ExamTier, string> = { 1: 'Dưới 5.0', 2: '5.0 đến 6.0', 3: '6.0 đến 6.5', 4: '6.5 trở lên' };
+/** Bỏ phần đầu kiểu "Tầng 1 Mini-Exam #1 —" và phần band ở cuối, vì đã có ô chọn trình độ. */
+const examTitle = (t: string) => t.replace(/^(Reading|Listening|Writing|Speaking):\s*/, '').replace(/^Tầng \d[^—]*—\s*/, '').replace(/\s*\([^()]*(→|Band)[^()]*\)\s*$/, '');
 const shortDate = (iso: string) => `${Number(iso.slice(8))}/${Number(iso.slice(5, 7))}`;
 type Active = { kind: 'pack'; pack: ExamPack; test: ExamPackTest; skill: 'Listening' | 'Reading' } | { kind: 'paper'; paper: ExamPaper; skill: ExamSkill } | null;
 
@@ -131,7 +133,7 @@ const PracticeBank: React.FC<{ best: Map<string, ExamAttempt>; onOpen: (p: ExamP
       {list.length === 0 ? <p className="mt-4 text-muted">Không có đề {skillLabel(skill).toLowerCase()} nào khớp. Thử trình độ khác.</p> : (
         <ul className="mt-3 divide-y divide-line rounded-xl border border-line bg-surface">
           {list.slice(0, count).map((e) => { const b = best.get(e.id); return (
-            <li key={e.id}><button type="button" onClick={() => void open(e)} className="flex min-h-15 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-brand-soft sm:px-5"><span className="min-w-0 flex-1"><span className="block font-medium">{e.title.replace(/^(Reading|Listening|Writing|Speaking):\s*/, '')}</span><span className="block text-sm text-muted">{e.topic}</span></span>{b && <span className="rounded bg-ok-soft px-2 py-0.5 font-semibold text-ok tabular-nums">{b.estimatedBand.toFixed(1)}</span>}</button></li>
+            <li key={e.id}><button type="button" onClick={() => void open(e)} className="flex min-h-15 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-brand-soft sm:px-5"><span className="min-w-0 flex-1"><span className="block font-medium">{examTitle(e.title)}</span><span className="block text-sm text-muted">{e.topic}</span></span>{b && <span className="rounded bg-ok-soft px-2 py-0.5 font-semibold text-ok tabular-nums">{b.estimatedBand.toFixed(1)}</span>}</button></li>
           ); })}
         </ul>
       )}
