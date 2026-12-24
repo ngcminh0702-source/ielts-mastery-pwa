@@ -64,7 +64,10 @@ export const ExercisePanel: React.FC<Props> = ({ exercise: ex, salt, onAnswer, o
     const onKey = (e: KeyboardEvent) => {
       if (e.isComposing || (e.target as HTMLElement)?.tagName === 'TEXTAREA' || document.querySelector('dialog[open]')) return;
       if (e.key === 'Enter' && !locked) {
-        if ((e.target as HTMLElement)?.tagName === 'BUTTON' && !ready) return;
+        const el = e.target as HTMLElement;
+        // Đang đứng ở nút thì để Enter bấm nút đó, trừ khi là lựa chọn đã chọn rồi.
+        if (el?.tagName === 'BUTTON' && el.getAttribute('aria-checked') !== 'true') return;
+        if (ex.kind === 'order' && tiles.length < pool.length) return;
         e.preventDefault();
         check();
       } else if (!locked && isChoice(ex) && /^[1-6]$/.test(e.key) && order[+e.key - 1] !== undefined) {

@@ -1,10 +1,11 @@
-﻿import argparse
+import argparse
 import re
 import sys
 import zipfile
 from pathlib import Path
 
 from .extract import extract
+from .gaps import repair
 from .pack import TRACK_ID, build, inspect
 from .transcribe import transcribe, transcript_words
 from .wer import clean_reference, normalize, word_errors
@@ -33,6 +34,12 @@ def parser():
     asr.add_argument("--only", type=track_range)
     asr.add_argument("--force", action="store_true")
 
+    fix = commands.add_parser("repair", help="transcribe speech that the first pass skipped")
+    fix.add_argument("--model", default="small.en")
+    fix.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
+    fix.add_argument("--compute-type", default="default")
+    fix.add_argument("--check", action="store_true", help="only list the skipped regions")
+
     build_cmd = commands.add_parser("build", help="encode audio and write a listening pack")
     for field in ("id", "title", "level"):
         build_cmd.add_argument(f"--{field}", required=True)
@@ -43,7 +50,7 @@ def parser():
     verify.add_argument("--reference", type=Path, required=True)
     verify.add_argument("--best-region", action="store_true")
 
-    for command in (extract_cmd, asr, build_cmd, verify):
+    for command in (extract_cmd, asr, fix, build_cmd, verify):
         command.add_argument("--work", type=Path, required=True)
     commands.add_parser("inspect", help="validate and summarize a listening pack").add_argument("pack", type=Path)
     return root
@@ -59,6 +66,8 @@ def main(argv=None):
             print(f"Collected {len(paths)} audio files.")
         elif args.command == "transcribe":
             return transcribe(args.work, args.model, args.device, args.compute_type, args.only, args.force)
+        elif args.command == "repair":
+            return repair(args.work, args.model, args.device, args.compute_type, args.check)
         elif args.command == "build":
             manifest = build(args.work, args.id, args.title, args.level, args.out)
             print(f"Wrote {args.out} with {len(manifest['tracks'])} tracks.")

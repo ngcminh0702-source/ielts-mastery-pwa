@@ -10,10 +10,12 @@ import { ExamShell, formatClock, useSeconds } from './ExamShell';
 
 type Skill = 'Listening' | 'Reading';
 interface Draft { scope: number; answers: Record<number, string>; sec: number }
-export const draftKey = (testId: string, skill: Skill) => `ielts_v2_exam_${testId}_${skill}`;
-export function readDraft(testId: string, skill: Skill): Draft | null {
+/** Mỗi phần một bản nháp riêng, để làm thử phần 2 không xóa mất cả đề đang làm dở. */
+const draftKey = (testId: string, skill: Skill, scope: number) => `ielts_v2_exam_${testId}_${skill}${scope ? `_p${scope}` : ''}`;
+const countFilled = (d: Draft | null) => Object.values(d?.answers ?? {}).filter((a) => a.trim()).length;
+function readDraft(testId: string, skill: Skill, scope: number): Draft | null {
   try {
-    const d = JSON.parse(localStorage.getItem(draftKey(testId, skill)) || 'null');
+    const d = JSON.parse(localStorage.getItem(draftKey(testId, skill, scope)) || 'null');
     return d && typeof d === 'object' && d.answers && typeof d.scope === 'number' ? d : null;
   } catch {
     return null;
@@ -25,14 +27,18 @@ interface Props { pack: ExamPack; test: ExamPackTest; skill: Skill; onClose: () 
 
 export const PackExam: React.FC<Props> = (props) => {
   const { pack, test, skill, onClose } = props;
-  const draft = useMemo(() => readDraft(test.id, skill), [test.id, skill]);
+  const drafts = useMemo(() => [0, ...test.parts.filter((p) => p.skill === skill).map((p) => p.part)].map((s) => readDraft(test.id, skill, s)).filter((d): d is Draft => countFilled(d) > 0), [test, skill]);
   const [start, setStart] = useState<{ scope: number; real: boolean; draft: Draft | null } | null>(null);
   const [scope, setScope] = useState(0);
   const [real, setReal] = useState(true);
   if (start) return <Running {...props} scope={start.scope} real={start.real} draft={start.draft} />;
 
   const parts = test.parts.filter((p) => p.skill === skill);
-  const answered = Object.values(draft?.answers ?? {}).filter((a) => a.trim()).length;
+  const begin = () => {
+    const old = countFilled(drafts.find((d) => d.scope === scope) ?? null);
+    if (old && !window.confirm(`Phần này đang làm dở ${old} câu. Làm lại từ đầu thì các câu đó sẽ mất.`)) return;
+    setStart({ scope, real: skill === 'Listening' && real, draft: null });
+  };
   const option = (value: number, label: string, detail: string) => (
     <label key={value} className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border-2 px-4 py-2 ${scope === value ? 'border-brand bg-brand-soft' : 'border-line hover:border-brand'}`}>
       <input type="radio" name="scope" checked={scope === value} onChange={() => setScope(value)} className="size-4 accent-[var(--brand)]" />
@@ -44,12 +50,12 @@ export const PackExam: React.FC<Props> = (props) => {
       <main className="flex-1 overflow-y-auto px-3 py-6 sm:py-10">
         <div className="mx-auto max-w-xl rounded-xl border border-line bg-surface p-5 sm:p-8">
           <h2 className="text-2xl font-bold">{skill === 'Listening' ? 'Bài nghe' : 'Bài đọc'}</h2>
-          {draft && answered > 0 && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-marker p-4 text-marker-ink">
-              <p>Đang làm dở {draft.scope ? `${PART_NAME[skill].toLowerCase()} ${draft.scope}` : 'cả đề'}, đã điền {answered} câu.</p>
+          {drafts.map((draft) => (
+            <div key={draft.scope} className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-marker p-4 text-marker-ink">
+              <p>Đang làm dở {draft.scope ? `${PART_NAME[skill].toLowerCase()} ${draft.scope}` : 'cả đề'}, đã điền {countFilled(draft)} câu.</p>
               <Button size="sm" onClick={() => setStart({ scope: draft.scope, real: false, draft })}>Làm tiếp</Button>
             </div>
-          )}
+          ))}
           <fieldset className="mt-5 space-y-2">
             <legend className="mb-2 font-medium">Làm bao nhiêu?</legend>
             {option(0, 'Cả đề, 40 câu', skill === 'Listening' ? 'Khoảng 32 phút' : '60 phút, tính band chuẩn nhất')}
@@ -61,7 +67,7 @@ export const PackExam: React.FC<Props> = (props) => {
               <span>Nghe một lần như thi thật, không tua lại</span>
             </label>
           )}
-          <Button size="lg" className="mt-6 w-full" onClick={() => setStart({ scope, real: skill === 'Listening' && real, draft: null })}>Bắt đầu làm</Button>
+          <Button size="lg" className="mt-6 w-full" onClick={begin}>Bắt đầu làm</Button>
         </div>
       </main>
     </ExamShell>
@@ -86,7 +92,7 @@ const Running: React.FC<Props & { scope: number; real: boolean; draft: Draft | n
 
   // Lưu nháp sau mỗi câu và mỗi 10 giây, lỡ tải lại trang thì không mất bài.
   useEffect(() => {
-    if (!result && Object.keys(answers).length) localStorage.setItem(draftKey(test.id, skill), JSON.stringify({ scope, answers, sec } satisfies Draft));
+    if (!result && Object.keys(answers).length) localStorage.setItem(draftKey(test.id, skill, scope), JSON.stringify({ scope, answers, sec } satisfies Draft));
   }, [answers, Math.floor(sec / 10), result]);
 
   const submit = () => {
@@ -95,7 +101,7 @@ const Running: React.FC<Props & { scope: number; real: boolean; draft: Draft | n
     for (const p of parts) Object.assign(right, gradePart(test, skill, p.from, p.to, answers).right);
     const correct = Object.values(right).filter(Boolean).length;
     setResult({ right, correct, total });
-    localStorage.removeItem(draftKey(test.id, skill));
+    localStorage.removeItem(draftKey(test.id, skill, scope));
     const name = `${pack.title} ${test.title}${scope ? `, ${PART_NAME[skill].toLowerCase()} ${scope}` : ''}`;
     recordExamAttempt({
       examId: `${test.id}-${skill}${scope ? `-p${scope}` : ''}`, examTitle: name, tier: 4, skill,

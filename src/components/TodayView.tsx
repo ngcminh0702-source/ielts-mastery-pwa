@@ -1,12 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getDuolingoLesson } from '../data/duolingoPath';
 import { cleanTitle, getSession, getStatus, getWrongItems, setCompleted } from '../services/lessonStore';
 import { addDaysISO, getTodayISO } from '../services/srs';
 import { isStudied, markTask, useStudyLog, type TaskId } from '../services/studyLog';
-import { buildToday, examDoneToday, lessonForToday } from '../services/today';
-import { dayInWeek, getDayKind, weekOf } from '../services/weekPlan';
+import { buildToday, lessonForToday } from '../services/today';
+import { dayInWeek, weekOf } from '../services/weekPlan';
 import { useListeningPacks } from '../services/packStore';
 import { Button } from './ui';
 import { SessionPlayer, type SessionMode } from './lesson/SessionPlayer';
@@ -15,7 +15,7 @@ import type { NavTab } from '../App';
 const DAY_NAMES = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
 export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onNavigate }) => {
-  const { progress, settings, srsItems, examHistory, todayActiveSeconds, completeCurrentLessonDay } = useApp();
+  const { progress, settings, srsItems, todayActiveSeconds, completeCurrentLessonDay } = useApp();
   const log = useStudyLog();
   const { packs } = useListeningPacks();
   const [running, setRunning] = useState<{ mode: SessionMode; lesson: number } | null>(null);
@@ -39,15 +39,6 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
       day,
     });
   }, [lessonNumber, lesson, settings.dailyMinutes, progress.currentLessonDay, srsItems, packs.length, day, running]);
-
-  // Ngày làm đề: nộp một đề trong hôm nay là xong phần này.
-  useEffect(() => {
-    const current = progress.currentLessonDay || 1;
-    if (getDayKind(current) !== 'exam' || day?.tasks.lesson || !examDoneToday(examHistory, today)) return;
-    setCompleted(current);
-    markTask('lesson', current);
-    completeCurrentLessonDay(0);
-  }, [examHistory, day, today, progress.currentLessonDay, completeCurrentLessonDay]);
 
   const start = (id: TaskId) => {
     if (id === 'vocab') onNavigate('vocab');

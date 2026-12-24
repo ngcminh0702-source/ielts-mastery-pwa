@@ -14,7 +14,7 @@ export const ExamShell: React.FC<{ title: string; clock?: string; clockAlert?: b
     return () => { document.body.style.overflow = prev; };
   }, []);
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 flex flex-col bg-paper text-ink">
+    <div role="dialog" data-studying aria-modal="true" aria-label={title} className="fixed inset-0 z-50 flex flex-col bg-paper text-ink">
       <header className="shrink-0 border-b border-line bg-surface pt-[env(safe-area-inset-top)]">
         <div className="flex h-14 items-center gap-2 px-2 sm:px-4">
           <button type="button" onClick={onClose} aria-label="Đóng đề" className="grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-brand-soft"><X className="size-5" /></button>

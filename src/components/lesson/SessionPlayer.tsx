@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, X } from 'lucide-react';
 import { getResolvedTheoryCard, type DuolingoExercise, type DuolingoLessonNode } from '../../data/duolingoPath';
 import { exerciseSignature } from '../../services/exercise';
-import { cleanTitle, getSession, getWrongItems, markFixed, readSaved, saveAnswer, setCompleted, skillLabel } from '../../services/lessonStore';
+import { cleanTitle, getSession, getWrongItems, isCompleted, markFixed, readSaved, saveAnswer, setCompleted, skillLabel } from '../../services/lessonStore';
 import { getDayKind } from '../../services/weekPlan';
 import { addToLog, markTask } from '../../services/studyLog';
 import { useApp } from '../../context/AppContext';
@@ -22,7 +22,7 @@ const WARMUP_COUNT = 4;
 const FIX_COUNT = 20;
 const EXTRA_COUNT = 20;
 
-function buildSteps(lesson: DuolingoLessonNode, mode: SessionMode, minutes: 30 | 60 | 90): Step[] {
+function buildSteps(lesson: DuolingoLessonNode, mode: SessionMode, minutes: 30 | 60 | 90, currentDay: number): Step[] {
   const wrong = (n: number): Step[] =>
     getWrongItems()
       .filter((w) => mode === 'fix' || w.lessonNumber !== lesson.lessonNumber)
@@ -35,7 +35,9 @@ function buildSteps(lesson: DuolingoLessonNode, mode: SessionMode, minutes: 30 |
   const list = mode === 'core' ? session.core : session.extra;
   const todo = list.filter((i) => answered[i.key] === undefined);
   // Học lại bài đã xong: làm lại đúng phần chính, không ghi đè kết quả lần đầu.
-  const items = todo.length ? todo : list;
+  // Trả lời hết rồi mà thoát trước khi xong hẳn thì chỉ còn phần viết và nói, không bắt làm lại.
+  const finishedBefore = isCompleted(lesson.lessonNumber) || lesson.lessonNumber < currentDay;
+  const items = todo.length || (mode === 'core' && !finishedBefore) ? todo : list;
   const picked = mode === 'extra' ? items.slice(0, EXTRA_COUNT) : items;
 
   const steps: Step[] = mode === 'core' && todo.length === list.length ? wrong(WARMUP_COUNT) : [];
@@ -58,7 +60,7 @@ function buildSteps(lesson: DuolingoLessonNode, mode: SessionMode, minutes: 30 |
 
 export const SessionPlayer: React.FC<{ lesson: DuolingoLessonNode; mode: SessionMode; onClose: () => void; onDone?: () => void }> = ({ lesson, mode, onClose, onDone }) => {
   const { settings, progress, completeCurrentLessonDay } = useApp();
-  const [steps, setSteps] = useState<Step[]>(() => buildSteps(lesson, mode, settings.dailyMinutes));
+  const [steps, setSteps] = useState<Step[]>(() => buildSteps(lesson, mode, settings.dailyMinutes, progress.currentLessonDay || 1));
   const [index, setIndex] = useState(0);
   const [score, setScore] = useState({ first: 0, firstOk: 0, fixed: 0 });
   const [theoryOpen, setTheoryOpen] = useState(false);
@@ -135,7 +137,7 @@ export const SessionPlayer: React.FC<{ lesson: DuolingoLessonNode; mode: Session
 
       <main className="mx-auto max-w-3xl px-3 py-5 sm:px-4 sm:py-8">
         {finished ? (
-          <Done score={score} mode={mode} lesson={lesson} empty={steps.length === 0} onClose={onClose} />
+          <Done score={score} mode={mode} lesson={lesson} empty={steps.length === 0 && mode !== 'core'} onClose={onClose} />
         ) : (
           <div className="rounded-xl border border-line bg-surface px-4 pt-5 sm:px-8 sm:pt-7">
             <div className="mb-5 flex min-h-9 items-center justify-between gap-3">

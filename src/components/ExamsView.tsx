@@ -153,7 +153,7 @@ const PaperLog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     if (!valid) return;
-    recordExamAttempt({ examTitle: f.title.trim(), tier: 4, skill: f.skill, ...(counted ? { correctCount: correct, totalCount: total } : {}), estimatedBand: counted ? estimateIeltsBand(correct, total, f.skill as 'Listening' | 'Reading') : Number(f.band), durationMinutes: Number(f.minutes) });
+    recordExamAttempt({ examTitle: f.title.trim(), tier: 4, skill: f.skill, ...(counted ? { correctCount: correct, totalCount: total } : {}), estimatedBand: counted ? estimateIeltsBand(correct, total, f.skill as 'Listening' | 'Reading') : Number(f.band), durationMinutes: Number(f.minutes) }, true);
     onClose();
   };
   const field = 'mt-1 h-11 w-full rounded-lg border-2 border-line bg-surface px-3 text-base focus:border-brand focus:outline-none';

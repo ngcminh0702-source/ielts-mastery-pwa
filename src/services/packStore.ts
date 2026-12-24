@@ -64,7 +64,10 @@ export function useListeningPacks(): State {
 }
 
 const mimeOf = (name: string) => (name.endsWith('.webp') ? 'image/webp' : name.endsWith('.json') ? 'application/json' : 'audio/mp4');
-const fileKeys = (packId: string) => IDBKeyRange.bound(`${packId}/`, `${packId}/\uffff`);
+type Stored = AnyPack & { gen?: string };
+/** Mỗi lần nhập là một thư mục riêng, để nhập lỗi giữa chừng không hỏng bản đang dùng. */
+const folder = (packId: string, gen?: string) => (gen ? `${packId}@${gen}/` : `${packId}/`);
+const range = (prefix: string) => IDBKeyRange.bound(prefix, `${prefix}\uffff`);
 
 export async function importPack(file: Blob, onProgress?: (done: number, total: number) => void): Promise<AnyPack> {
   const entries = await readZipEntries(file);
@@ -74,24 +77,31 @@ export async function importPack(file: Blob, onProgress?: (done: number, total: 
   await navigator.storage?.persist?.().catch(() => false);
   const db = await openDb();
   const wanted = entries.filter((e) => e !== manifestEntry);
+  const old = await result<Stored | undefined>(db.transaction('packs').objectStore('packs').get(manifest.id));
+  const gen = Date.now().toString(36);
+  const target = folder(manifest.id, gen);
   try {
-    // Ghi từng file rồi mới ghi mục lục: đứt giữa chừng thì gói chưa hiện ra, nhập lại là được.
-    const clear = db.transaction(['packs', 'files'], 'readwrite');
-    clear.objectStore('packs').delete(manifest.id);
-    clear.objectStore('files').delete(fileKeys(manifest.id));
-    await done(clear);
+    // Dọn phần dở của những lần nhập đứt giữa chừng, giữ nguyên bản đang dùng.
+    const sweep = db.transaction('files', 'readwrite');
+    const store = sweep.objectStore('files');
+    for (const key of await result(store.getAllKeys(range(`${manifest.id}@`)))) if (!old?.gen || !String(key).startsWith(folder(manifest.id, old.gen))) store.delete(key);
+    await done(sweep);
     for (const [i, entry] of wanted.entries()) {
       const blob = await readZipBlob(file, entry, mimeOf(entry.name));
       const bytes = await blob.arrayBuffer();
       const tx = db.transaction('files', 'readwrite');
-      tx.objectStore('files').put(new Blob([bytes], { type: blob.type }), `${manifest.id}/${entry.name}`);
+      tx.objectStore('files').put(new Blob([bytes], { type: blob.type }), target + entry.name);
       await done(tx);
       onProgress?.(i + 1, wanted.length);
     }
-    const tx = db.transaction('packs', 'readwrite');
-    tx.objectStore('packs').put(manifest);
+    const tx = db.transaction(['packs', 'files'], 'readwrite');
+    tx.objectStore('packs').put({ ...manifest, gen });
+    if (old) tx.objectStore('files').delete(range(folder(manifest.id, old.gen)));
     await done(tx);
   } catch (err) {
+    const undo = db.transaction('files', 'readwrite');
+    undo.objectStore('files').delete(range(target));
+    await done(undo).catch(() => undefined);
     if (err instanceof DOMException && err.name === 'QuotaExceededError') throw new Error('Máy không đủ chỗ trống cho gói này. Xóa bớt gói cũ hoặc dọn bộ nhớ rồi nhập lại.');
     throw err;
   } finally {
@@ -103,7 +113,9 @@ export async function importPack(file: Blob, onProgress?: (done: number, total: 
 export async function getPackFile(packId: string, name: string): Promise<Blob | null> {
   try {
     const db = await openDb();
-    return (await result(db.transaction('files').objectStore('files').get(`${packId}/${name}`))) ?? null;
+    const tx = db.transaction(['packs', 'files']);
+    const pack = await result<Stored | undefined>(tx.objectStore('packs').get(packId));
+    return (await result(tx.objectStore('files').get(folder(packId, pack?.gen) + name))) ?? null;
   } catch {
     return null;
   }
@@ -113,7 +125,8 @@ export async function deletePack(packId: string): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(['packs', 'files'], 'readwrite');
   tx.objectStore('packs').delete(packId);
-  tx.objectStore('files').delete(fileKeys(packId));
+  tx.objectStore('files').delete(range(folder(packId)));
+  tx.objectStore('files').delete(range(`${packId}@`));
   await done(tx);
   await refresh();
 }

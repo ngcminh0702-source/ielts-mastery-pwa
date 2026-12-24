@@ -55,4 +55,4 @@ export function buildToday(input: {
   };
 }
 
-export const examDoneToday = (history: ExamAttempt[], today: string): boolean => history.some((a) => a.date === today);
+export const examDoneToday = (history: ExamAttempt[], today: string): boolean => history.some((a) => a.date === today && (a.skill === 'Listening' || a.skill === 'Reading'));

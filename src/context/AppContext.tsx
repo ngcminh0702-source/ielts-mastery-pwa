@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import {
   ErrorLogItem,
   ExamAttempt,
@@ -31,6 +31,7 @@ import {
   upsertTranslationCacheToSupabase,
   validateSupabaseConfig,
 } from '../services/supabaseSync';
+import { mergeErrorLogs, mergeProgress, mergeSrs, NEVER } from '../services/syncMerge';
 
 const STORAGE_KEYS = {
   settings: 'ielts_mastery_settings_v1',
@@ -61,8 +62,14 @@ const DEFAULT_PROGRESS: StudyProgress = {
   completedDocs: [],
   pomodoroSessions: [],
   totalMinutes: 0,
-  updatedAt: new Date().toISOString(),
+  // Chưa học gì thì không được tính là bản mới hơn khi đồng bộ.
+  updatedAt: NEVER,
 };
+
+/** Mã các mục đã xóa trên máy này, để đồng bộ không mang chúng về lại. */
+const DELETED_KEY = 'ielts_mastery_deleted_v1';
+const readDeleted = (): Set<string> => { const v = loadJson<unknown>(DELETED_KEY, []); return new Set(Array.isArray(v) ? v : []); };
+const rememberDeleted = (id: string) => localStorage.setItem(DELETED_KEY, JSON.stringify([...readDeleted(), id].slice(-1000)));
 
 function loadJson<T>(key: string, fallback: T): T {
   try {
@@ -95,7 +102,8 @@ interface AppContextValue {
   addErrorLog: (log: Omit<ErrorLogItem, 'id' | 'createdAt'>) => void;
   deleteErrorLog: (id: string) => void;
   examHistory: ExamAttempt[];
-  recordExamAttempt: (attempt: Omit<ExamAttempt, 'id' | 'date' | 'createdAt'> & { date?: string }) => void;
+  /** external: đề làm ngoài web, đồng hồ của web chưa đếm nên phải cộng số phút. */
+  recordExamAttempt: (attempt: Omit<ExamAttempt, 'id' | 'date' | 'createdAt'> & { date?: string }, external?: boolean) => void;
   deleteExamAttempt: (id: string) => void;
   syncStatus: SyncStatus;
   lastSyncMessage: string;
@@ -136,6 +144,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
   const [lastSyncMessage, setLastSyncMessage] = useState<string>('');
+  const latest = useRef({ progress, srsItems, translationCache, errorLogs });
+  latest.current = { progress, srsItems, translationCache, errorLogs };
+  const syncRun = useRef(0);
 
   // Automatic Activity-Aware Study Timer (tự động tính giờ khi đang học, tự tạm dừng khi rời màn hình/idle 90s)
   const [todayActiveSeconds, setTodayActiveSeconds] = useState<number>(() => {
@@ -159,21 +170,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const ticker = window.setInterval(() => {
       const idleMs = Date.now() - lastActivity;
       const visible = document.visibilityState === 'visible';
-      if (visible && idleMs < 90_000) {
+      // Đang làm đề thì ngồi đọc hoặc nghe lâu không chạm máy vẫn là đang học.
+      const idleLimit = document.querySelector('[data-studying]') ? 600_000 : 90_000;
+      if (visible && idleMs < idleLimit) {
         setIsStudyingActive(true);
-        setTodayActiveSeconds((prev) => {
-          const next = prev + 1;
-          const key = `ielts_active_sec_${getTodayISO()}`;
-          localStorage.setItem(key, String(next));
-          if (next % 60 === 0) {
-            setProgress((p) => ({
-              ...p,
-              totalMinutes: p.totalMinutes + 1,
-              updatedAt: new Date().toISOString(),
-            }));
-          }
-          return next;
-        });
+        // Đọc lại theo ngày hiện tại mỗi giây: qua nửa đêm thì tự về 0.
+        const key = `ielts_active_sec_${getTodayISO()}`;
+        const next = (Number(localStorage.getItem(key)) || 0) + 1;
+        localStorage.setItem(key, String(next));
+        setTodayActiveSeconds(next);
+        if (next % 60 === 0) {
+          setProgress((p) => ({ ...p, totalMinutes: p.totalMinutes + 1, updatedAt: new Date().toISOString() }));
+        }
       } else {
         setIsStudyingActive(false);
       }
@@ -213,6 +221,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem(STORAGE_KEYS.examHistory, JSON.stringify(examHistory));
   }, [examHistory]);
 
+  // Mở web ở hai tab: tab kia vừa lưu gì thì nhận luôn, để lần lưu sau của tab này không đè mất.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (!e.newValue || e.storageArea !== localStorage) return;
+      let value: never;
+      try { value = JSON.parse(e.newValue) as never; } catch { return; }
+      if (e.key === STORAGE_KEYS.progress) setProgress(value);
+      else if (e.key === STORAGE_KEYS.srs) setSrsItems(value);
+      else if (e.key === STORAGE_KEYS.translationCache) setTranslationCache(value);
+      else if (e.key === STORAGE_KEYS.errorLogs) setErrorLogs(value);
+      else if (e.key === STORAGE_KEYS.examHistory) setExamHistory(value);
+      else if (e.key === STORAGE_KEYS.settings) setSettings(value);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   const getClient = useCallback(() => {
     return getSupabaseClient(settings.supabaseUrl, settings.supabaseAnonKey);
   }, [settings.supabaseUrl, settings.supabaseAnonKey]);
@@ -232,62 +257,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     const code = settings.syncCode || 'default-learner';
     setSyncStatus('syncing');
+    const run = ++syncRun.current;
     try {
       const remote = await pullAllFromSupabase(client, code);
+      // Đã đổi mã, khôi phục bản sao lưu hoặc bấm đồng bộ lần nữa: bỏ kết quả của lượt cũ.
+      if (run !== syncRun.current) return;
+      // Trong lúc chờ mạng có thể đã học thêm, nên gộp với dữ liệu mới nhất chứ không phải lúc bấm.
+      const now = latest.current;
+      const deleted = readDeleted();
 
-      // 1. Progress: two-way
-      if (remote.progress && remote.progress.updatedAt > progress.updatedAt) {
-        setProgress(remote.progress);
-      } else {
-        await pushProgressToSupabase(client, code, progress);
-      }
+      const remoteProgress = remote.progress;
+      if (remoteProgress) setProgress((p) => mergeProgress(p, remoteProgress));
+      setSrsItems((list) => mergeSrs(list, remote.srsItems, deleted));
+      setTranslationCache((cache) => ({ ...remote.translationCache, ...cache }));
+      setErrorLogs((list) => mergeErrorLogs(list, remote.errorLogs, deleted));
 
-      // 2. SRS Items: merge & push local-only/newer
-      const srsMap = new Map<string, SrsItem>();
-      srsItems.forEach((i) => srsMap.set(i.id, i));
-      const remoteSrsMap = new Map(remote.srsItems.map((r) => [r.id, r]));
-      remote.srsItems.forEach((r) => {
-        const existing = srsMap.get(r.id);
-        if (!existing || r.updatedAt > existing.updatedAt) {
-          // Bảng trên mạng chưa có cột audio và tốc độ, nên giữ phần đó từ bản trên máy.
-          srsMap.set(r.id, { ...r, audio: existing?.audio, pos: existing?.pos, lastMs: existing?.lastMs });
-        }
-      });
-      const mergedSrs = Array.from(srsMap.values());
-      setSrsItems(mergedSrs);
-      const toPushSrs = mergedSrs.filter((item) => {
-        const r = remoteSrsMap.get(item.id);
+      await pushProgressToSupabase(client, code, remoteProgress ? mergeProgress(now.progress, remoteProgress) : now.progress);
+      const remoteSrs = new Map(remote.srsItems.map((r) => [r.id, r]));
+      await upsertManySrsToSupabase(client, code, now.srsItems.filter((item) => {
+        const r = remoteSrs.get(item.id);
         return !r || item.updatedAt > r.updatedAt;
-      });
-      await upsertManySrsToSupabase(client, code, toPushSrs);
-
-      // 3. translationCache: merge & push local-only
-      const mergedCache = { ...remote.translationCache, ...translationCache };
-      setTranslationCache(mergedCache);
-      const toPushCache = Object.values(mergedCache).filter(
-        (c) => !remote.translationCache[c.normalizedKey]
-      );
-      await upsertManyCacheToSupabase(client, code, toPushCache);
-
-      // 4. ErrorLogs: merge & push local-only
-      const errMap = new Map<string, ErrorLogItem>();
-      errorLogs.forEach((e) => errMap.set(e.id, e));
-      const remoteErrIds = new Set(remote.errorLogs.map((r) => r.id));
-      remote.errorLogs.forEach((r) => errMap.set(r.id, r));
-      const mergedErrors = Array.from(errMap.values()).sort((a, b) =>
-        b.createdAt.localeCompare(a.createdAt)
-      );
-      setErrorLogs(mergedErrors);
-      const toPushErrors = mergedErrors.filter((e) => !remoteErrIds.has(e.id));
-      await upsertManyErrorLogsToSupabase(client, code, toPushErrors);
+      }));
+      await upsertManyCacheToSupabase(client, code, Object.values(now.translationCache).filter((c) => !remote.translationCache[c.normalizedKey]));
+      const remoteErrors = new Set(remote.errorLogs.map((r) => r.id));
+      await upsertManyErrorLogsToSupabase(client, code, now.errorLogs.filter((e) => !remoteErrors.has(e.id)));
+      // Lần xóa trước chưa tới được mạng thì xóa lại.
+      await Promise.all([
+        ...remote.srsItems.filter((r) => deleted.has(r.id)).map((r) => deleteSrsItemFromSupabase(client, code, r.id)),
+        ...remote.errorLogs.filter((r) => deleted.has(r.id)).map((r) => deleteErrorLogFromSupabase(client, code, r.id)),
+      ]);
+      if (run !== syncRun.current) return;
 
       setSyncStatus('synced');
       setLastSyncMessage(`Đã đồng bộ 2 chiều lúc ${new Date().toLocaleTimeString('vi-VN')}`);
     } catch (err) {
+      if (run !== syncRun.current) return;
       setSyncStatus('error');
       setLastSyncMessage(formatSupabaseError(err));
     }
-  }, [getClient, settings.supabaseUrl, settings.supabaseAnonKey, settings.syncCode, progress, srsItems, translationCache, errorLogs]);
+  }, [getClient, settings.supabaseUrl, settings.supabaseAnonKey, settings.syncCode]);
 
   // Initial pull if Supabase is configured
   useEffect(() => {
@@ -426,6 +434,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteSrsItem = (id: string) => {
+    rememberDeleted(id);
     setSrsItems((prev) => prev.filter((i) => i.id !== id));
     const client = getClient();
     if (client) {
@@ -461,6 +470,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteErrorLog = (id: string) => {
+    rememberDeleted(id);
     setErrorLogs((prev) => prev.filter((e) => e.id !== id));
     const client = getClient();
     if (client) {
@@ -470,7 +480,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const recordExamAttempt: AppContextValue['recordExamAttempt'] = (attempt) => {
+  const recordExamAttempt: AppContextValue['recordExamAttempt'] = (attempt, external = false) => {
     const today = getTodayISO();
     const minutes = Math.max(0, Math.round(attempt.durationMinutes || 0));
     const item: ExamAttempt = {
@@ -482,12 +492,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     setExamHistory((prev) => [item, ...prev]);
 
-    if (minutes > 0 && item.date === today) {
-      setTodayActiveSeconds((prev) => {
-        const next = prev + minutes * 60;
-        localStorage.setItem(`ielts_active_sec_${today}`, String(next));
-        return next;
-      });
+    if (external && minutes > 0 && item.date === today) {
+      const key = `ielts_active_sec_${today}`;
+      const next = (Number(localStorage.getItem(key)) || 0) + minutes * 60;
+      localStorage.setItem(key, String(next));
+      setTodayActiveSeconds(next);
     }
 
     setProgress((prev) => {
@@ -496,7 +505,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const next: StudyProgress = {
         ...prev,
         completedDays,
-        totalMinutes: prev.totalMinutes + minutes,
+        totalMinutes: prev.totalMinutes + (external ? minutes : 0),
         updatedAt: new Date().toISOString(),
       };
       syncProgress(next);
@@ -531,6 +540,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const importBackupJson = (jsonStr: string) => {
     const data = parseBackup(jsonStr);
     restoreLocalStudyData(localStorage, data.local);
+    syncRun.current++;
+    localStorage.removeItem(DELETED_KEY);
     if (data.progress) setProgress({ ...DEFAULT_PROGRESS, ...(data.progress as Partial<StudyProgress>) });
     if (Array.isArray(data.srsItems)) setSrsItems(data.srsItems as SrsItem[]);
     if (data.translationCache) {

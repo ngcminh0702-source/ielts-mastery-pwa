@@ -2,7 +2,11 @@ import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { BookOpen, ClipboardCheck, Headphones, Layers, Settings, Sun, TrendingUp } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
 import { SelectionTranslator } from './components/SelectionTranslator';
-import { isDueToday } from './services/srs';
+import { getTodayISO, isDueToday } from './services/srs';
+import { setCompleted } from './services/lessonStore';
+import { markTask, readLog } from './services/studyLog';
+import { examDoneToday } from './services/today';
+import { getDayKind } from './services/weekPlan';
 import { TodayView } from './components/TodayView';
 import { VocabView } from './components/VocabView';
 import { ListeningView } from './components/ListeningView';
@@ -29,9 +33,23 @@ const readHash = (): NavTab => {
   return (TABS as readonly string[]).includes(h) ? (h as NavTab) : 'today';
 };
 
+/** Ngày làm đề: nộp một đề Nghe hoặc Đọc là xong bài hôm đó, đang mở trang nào cũng tính. */
+function useExamDay() {
+  const { progress, examHistory, completeCurrentLessonDay } = useApp();
+  const current = progress.currentLessonDay || 1;
+  useEffect(() => {
+    const today = getTodayISO();
+    if (getDayKind(current) !== 'exam' || readLog()[today]?.tasks.lesson || !examDoneToday(examHistory, today)) return;
+    setCompleted(current);
+    markTask('lesson', current);
+    completeCurrentLessonDay(0);
+  }, [examHistory, current]);
+}
+
 const MainShell: React.FC = () => {
   const [tab, setTab] = useState<NavTab>(readHash);
   const { srsItems, syncStatus } = useApp();
+  useExamDay();
   const due = srsItems.filter(isDueToday).length;
 
   useEffect(() => {

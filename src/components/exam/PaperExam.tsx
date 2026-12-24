@@ -138,8 +138,11 @@ const WritingExam: React.FC<Props> = ({ paper, onClose }) => {
   const [essays, setEssays] = useState<Record<number, string>>({});
   const [feedback, setFeedback] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState<'' | 'outline' | 'grade'>('');
-  const [saved, setSaved] = useState(false);
-  const sec = useSeconds(!saved);
+  const [gradedText, setGradedText] = useState<Record<number, string>>({});
+  const [savedText, setSavedText] = useState<Record<number, string>>({});
+  const loggedSec = useRef(0);
+  const unsaved = tasks.some((_, i) => (essays[i] ?? '').trim() && essays[i] !== savedText[i]);
+  const sec = useSeconds(unsaved || !Object.keys(savedText).length);
   const task: ExamWritingTask = tasks[index];
   const essay = essays[index] ?? '';
   const words = essay.trim() ? essay.trim().split(/\s+/).length : 0;
@@ -157,25 +160,29 @@ const WritingExam: React.FC<Props> = ({ paper, onClose }) => {
       text = err instanceof Error ? err.message : 'Không gọi được AI. Kiểm tra mạng rồi thử lại.';
     }
     setFeedback((f) => ({ ...f, [at]: text }));
+    setGradedText((g) => ({ ...g, [at]: kind === 'grade' ? essay : '' }));
     setBusy('');
   };
-  const graded = band(feedback[index]);
+  // Sửa bài sau khi chấm thì band cũ không còn đúng với bài nữa.
+  const graded = essay && gradedText[index] === essay ? band(feedback[index]) : null;
+  const saved = !!essay && savedText[index] === essay;
   const save = () => {
     if (graded === null) return;
-    recordExamAttempt({ examId: paper.id, examTitle: `${paper.title}, Task ${task.taskNumber}`, tier: paper.tier, skill: 'Writing', estimatedBand: graded, durationMinutes: Math.max(1, Math.round(sec / 60)), note: `${words} từ` });
-    setSaved(true);
+    recordExamAttempt({ examId: paper.id, examTitle: `${paper.title}, Task ${task.taskNumber}`, tier: paper.tier, skill: 'Writing', estimatedBand: graded, durationMinutes: Math.max(1, Math.round((sec - loggedSec.current) / 60)), note: `${words} từ` });
+    loggedSec.current = sec;
+    setSavedText((s) => ({ ...s, [index]: essay }));
   };
-  const close = () => { if (!saved && Object.values(essays).some((e) => e.trim()) && !window.confirm('Thoát? Bài viết chưa lưu sẽ mất.')) return; onClose(); };
+  const close = () => { if (unsaved && !window.confirm('Thoát? Bài viết chưa lưu band sẽ mất.')) return; onClose(); };
   return (
     <ExamShell title={paper.title} onClose={close} clock={sec > limit ? `Quá ${formatClock(sec - limit)}` : formatClock(limit - sec)} clockAlert={sec > limit}>
       <main className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-4 sm:py-8">
         <div className="mx-auto max-w-3xl">
-          {tasks.length > 1 && <div className="mb-3 flex gap-1">{tasks.map((t, i) => <Button key={i} size="sm" variant={i === index ? 'primary' : 'secondary'} onClick={() => { setIndex(i); setSaved(false); }}>Task {t.taskNumber}</Button>)}</div>}
+          {tasks.length > 1 && <div className="mb-3 flex gap-1">{tasks.map((t, i) => <Button key={i} size="sm" variant={i === index ? 'primary' : 'secondary'} onClick={() => setIndex(i)}>Task {t.taskNumber}</Button>)}</div>}
           <Panel>
             <h2 className="text-xl font-bold">{task.title}</h2>
             <p className="mt-3 max-w-prose whitespace-pre-line leading-relaxed">{task.prompt}</p>
             {task.chartSummary && <pre className="mt-3 overflow-x-auto rounded-lg bg-brand-soft p-4 text-sm">{task.chartSummary}</pre>}
-            <textarea value={essay} onChange={(e) => { setEssays((s) => ({ ...s, [index]: e.target.value })); setSaved(false); }} rows={14} aria-label="Bài viết của bạn" placeholder="Viết bằng tiếng Anh ở đây" className="mt-4 w-full rounded-lg border-2 border-line bg-surface p-3 text-base leading-relaxed focus:border-brand focus:outline-none" />
+            <textarea value={essay} disabled={busy === 'grade'} onChange={(e) => setEssays((s) => ({ ...s, [index]: e.target.value }))} rows={14} aria-label="Bài viết của bạn" placeholder="Viết bằng tiếng Anh ở đây" className="mt-4 w-full rounded-lg border-2 border-line bg-surface p-3 text-base leading-relaxed focus:border-brand focus:outline-none" />
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button variant="secondary" disabled={!hasKey || !!busy} onClick={() => run('outline')}>{busy === 'outline' ? 'Đang xem…' : 'Gợi ý dàn ý'}</Button>
               <Button disabled={!hasKey || !!busy || words < 20} onClick={() => run('grade')}>{busy === 'grade' ? 'Đang chấm…' : 'Chấm bài'}</Button>

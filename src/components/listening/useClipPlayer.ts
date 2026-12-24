@@ -7,6 +7,8 @@ export function useClipPlayer(packId: string, file: string) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const range = useRef<{ start: number; end: number; onEnd?: () => void } | null>(null);
   const timer = useRef(0);
+  // Bấm hai câu liền nhau: chỉ lượt phát mới nhất được chạy tiếp.
+  const turn = useRef(0);
   const [status, setStatus] = useState<'loading' | 'ready' | 'missing'>('loading');
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
@@ -31,6 +33,7 @@ export function useClipPlayer(packId: string, file: string) {
     });
     return () => {
       alive = false;
+      turn.current++;
       window.clearInterval(timer.current);
       el.pause();
       el.removeAttribute('src');
@@ -39,6 +42,7 @@ export function useClipPlayer(packId: string, file: string) {
   }, [packId, file]);
 
   const stop = useCallback(() => {
+    turn.current++;
     window.clearInterval(timer.current);
     audio.current?.pause();
     setPlaying(false);
@@ -47,6 +51,7 @@ export function useClipPlayer(packId: string, file: string) {
   const play = useCallback(async (start: number, end: number, onEnd?: () => void) => {
     const el = audio.current;
     if (!el) return;
+    const mine = ++turn.current;
     window.clearInterval(timer.current);
     range.current = { start, end, onEnd };
     el.currentTime = start;
@@ -55,22 +60,24 @@ export function useClipPlayer(packId: string, file: string) {
     try {
       await el.play();
     } catch {
-      setPlaying(false);
+      if (mine === turn.current) setPlaying(false);
       return;
     }
+    if (mine !== turn.current) return;
     setPlaying(true);
-    timer.current = window.setInterval(() => {
+    const id = window.setInterval(() => {
       const r = range.current;
-      if (!r) return;
+      if (!r || mine !== turn.current) { window.clearInterval(id); return; }
       setPosition(Math.min(1, Math.max(0, (el.currentTime - r.start) / (r.end - r.start))));
       if (el.currentTime >= r.end || el.ended) {
-        window.clearInterval(timer.current);
+        window.clearInterval(id);
         el.pause();
         setPlaying(false);
         addToLog({ playedSec: Math.round(r.end - r.start) });
         r.onEnd?.();
       }
     }, 40);
+    timer.current = id;
   }, []);
 
   useEffect(() => { if (audio.current) audio.current.playbackRate = rate; }, [rate]);

@@ -10,20 +10,29 @@ export function useRecorder() {
   const [error, setError] = useState('');
   const recorder = useRef<MediaRecorder | null>(null);
   const urlRef = useRef('');
+  // Đổi số mỗi lần dừng hoặc rời trang: lượt xin micro nào mang số cũ thì tắt micro ngay.
+  const turn = useRef(0);
 
   const stop = () => {
+    turn.current++;
     if (recorder.current?.state === 'recording') recorder.current.stop();
     setRecording(false);
   };
   const start = async () => {
+    if (recorder.current?.state === 'recording') return;
+    const mine = ++turn.current;
     setError('');
+    let stream: MediaStream | null = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const tracks = stream.getTracks();
+      if (mine !== turn.current) { tracks.forEach((t) => t.stop()); return; }
       const chunks: Blob[] = [];
       const mr = new MediaRecorder(stream);
       mr.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data);
       mr.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
+        tracks.forEach((t) => t.stop());
+        if (alive.current === false) return;
         if (urlRef.current) URL.revokeObjectURL(urlRef.current);
         urlRef.current = URL.createObjectURL(new Blob(chunks, { type: mr.mimeType }));
         setUrl(urlRef.current);
@@ -32,13 +41,17 @@ export function useRecorder() {
       recorder.current = mr;
       setRecording(true);
     } catch {
-      setError('Chưa dùng được micro. Hãy cho phép trang này dùng micro trong trình duyệt rồi thử lại.');
+      stream?.getTracks().forEach((t) => t.stop());
+      if (mine === turn.current) setError('Chưa dùng được micro. Hãy cho phép trang này dùng micro trong trình duyệt rồi thử lại.');
     }
   };
-  useEffect(() => () => {
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => {
+    alive.current = false;
+    turn.current++;
     if (recorder.current?.state === 'recording') recorder.current.stop();
     if (urlRef.current) URL.revokeObjectURL(urlRef.current);
-  }, []);
+  }; }, []);
   return { recording, url, error, start, stop };
 }
 

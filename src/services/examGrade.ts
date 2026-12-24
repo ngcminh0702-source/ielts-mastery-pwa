@@ -11,8 +11,11 @@ export function normalizeAnswer(v: string): string {
     .replace(/[£$€]/g, '')
     .replace(/(\d),(?=\d{3}\b)/g, '$1')
     .replace(/(\d):(\d)/g, '$1.$2')
+    // Gạch nối trong từ ghép không tính, nhưng "30-40", "-10" và ".5" là số khác hẳn.
+    .replace(/(\d)\s*[-–]\s*(?=\d)/g, '$1~')
+    .replace(/^\s*[-–]\s*(?=[\d.])/, '~')
     .replace(/[-–]/g, ' ')
-    .replace(/^[\s.,;:'"()]+|[\s.,;:'"()]+$/g, '')
+    .replace(/^(?:[\s,;:'"()]|\.(?!\d))+|[\s.,;:'"()]+$/g, '')
     .replace(/\s+/g, ' ');
 }
 
@@ -23,6 +26,8 @@ export function matches(user: string, accepted: string[]): boolean {
   return accepted.some((a) => {
     const k = squash(a);
     // T/F/NG viết tắt chỉ nhận khi đáp án đúng là loại đó, để đáp án chữ cái "F" không bị hiểu nhầm.
+    // Số điện thoại, mã số dài: viết liền hay có gạch đều được.
+    if (/^\d{6,}$/.test(k.replace(/~/g, '')) && k.replace(/~/g, '') === u.replace(/~/g, '')) return true;
     return k === u || (ALIAS[u] !== undefined && squash(ALIAS[u]) === k);
   });
 }
