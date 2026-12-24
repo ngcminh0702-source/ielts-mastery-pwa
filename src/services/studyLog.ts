@@ -35,7 +35,10 @@ export function readLog(): Log {
   let log: Log = {};
   try {
     const parsed = raw ? (JSON.parse(raw) as Log) : {};
-    for (const [date, day] of Object.entries(parsed)) log[date] = { ...emptyDay(), ...day };
+    for (const [date, day] of Object.entries(parsed ?? {})) {
+      const d = { ...emptyDay(), ...day };
+      log[date] = { ...d, lessons: Array.isArray(d.lessons) ? d.lessons : [], tasks: d.tasks && typeof d.tasks === 'object' ? d.tasks : {} };
+    }
   } catch {
     log = {};
   }

@@ -25,6 +25,7 @@ describe('gộp dữ liệu hai máy', () => {
 describe('khôi phục bản sao lưu', () => {
   it('từ chối file hỏng trước khi ghi bất cứ gì', () => {
     for (const bad of ['{"progress":true,"srsItems":[]}', '{"progress":{},"srsItems":[null]}', '{"srsItems":[{"id":"a"}]}', '{"progress":{"currentLessonDay":"9"}}', '{"progress":{},"examHistory":{}}']) expect(() => parseBackup(bad), bad).toThrow(/hỏng/);
+    expect(() => parseBackup('{"progress":{},"local":{"ielts_v2_log":"{hỏng"}}')).toThrow(/hỏng/);
     expect(parseBackup(JSON.stringify({ version: 1, progress: { currentLessonDay: 5 }, srsItems: [card('a', 'x')] }))).toHaveProperty('srsItems');
   });
   it('hết chỗ giữa chừng thì trả lại như cũ', () => {
@@ -45,6 +46,10 @@ describe('chấm số', () => {
     expect(matches('.5', ['.5'])).toBe(true);
     expect(matches('5.', ['5'])).toBe(true);
     expect(matches('07700-900-123', ['07700900123'])).toBe(true);
+    expect(matches('-321000', ['321,000'])).toBe(false);
+    expect(matches('100-200', ['100200'])).toBe(false);
+    expect(matches('(-10)', ['10'])).toBe(false);
+    expect(matches('constructor', ['builder'])).toBe(false);
     expect(matches('well-known', ['well known'])).toBe(true);
   });
 });

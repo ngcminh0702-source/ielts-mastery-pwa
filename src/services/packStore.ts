@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { parsePackManifest, type AnyPack, type ExamPack, type ListeningPack } from './packTypes';
-import { readZipBlob, readZipEntries } from './zipReader';
+import { readZipBlob, readZipEntries, type ZipEntry } from './zipReader';
 
 const DB = 'ielts-packs';
 let dbPromise: Promise<IDBDatabase> | null = null;
@@ -74,9 +74,19 @@ export async function importPack(file: Blob, onProgress?: (done: number, total: 
   const manifestEntry = entries.find((e) => e.name === 'manifest.json');
   if (!manifestEntry) throw new Error('File này không phải gói học của web.');
   const manifest = parsePackManifest(JSON.parse(await (await readZipBlob(file, manifestEntry, 'application/json')).text()));
-  await navigator.storage?.persist?.().catch(() => false);
-  const db = await openDb();
   const wanted = entries.filter((e) => e !== manifestEntry);
+  const names = new Set(wanted.map((e) => e.name));
+  const needed = manifest.format === 'ielts-listening-pack' ? manifest.tracks.map((t) => t.file) : (manifest.tests ?? []).flatMap((t) => t.parts.flatMap((p) => [...p.pages, ...(p.file ? [p.file] : [])]));
+  if (needed.some((n) => !names.has(n))) throw new Error('Gói này thiếu file bên trong. Hãy tải lại rồi thử lại.');
+  await navigator.storage?.persist?.().catch(() => false);
+  const write = () => writePack(file, manifest, wanted, onProgress);
+  // Hai tab cùng nhập một gói thì tab sau đợi tab trước xong.
+  await (navigator.locks ? navigator.locks.request(`ielts-pack-${manifest.id}`, write) : write());
+  return manifest;
+}
+
+async function writePack(file: Blob, manifest: AnyPack, wanted: ZipEntry[], onProgress?: (done: number, total: number) => void): Promise<void> {
+  const db = await openDb();
   const old = await result<Stored | undefined>(db.transaction('packs').objectStore('packs').get(manifest.id));
   const gen = Date.now().toString(36);
   const target = folder(manifest.id, gen);
@@ -107,7 +117,6 @@ export async function importPack(file: Blob, onProgress?: (done: number, total: 
   } finally {
     await refresh();
   }
-  return manifest;
 }
 
 export async function getPackFile(packId: string, name: string): Promise<Blob | null> {

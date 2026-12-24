@@ -30,6 +30,12 @@ describe('chấm đề thật', () => {
     expect(gradePart(test, 'Listening', 1, 5, { 1: '115', 2: 'D', 3: 'a', 4: 'liter', 5: 'f' }).correct).toBe(5);
     expect(gradePart(test, 'Listening', 1, 5, { 2: 'A', 3: 'A' }).right).toMatchObject({ 2: true, 3: false });
   });
+  it('nhóm có đáp án trùng nhau thì viết thứ tự nào cũng ra cùng điểm', () => {
+    const t: ExamPackTest = { ...test, answers: { ...test.answers, Reading: key({ 1: ['frame', 'lifting frame'], 2: ['frame'] }) }, swaps: { Reading: [[1, 2]] } };
+    expect(gradePart(t, 'Reading', 1, 2, { 1: 'frame', 2: 'lifting frame' }).correct).toBe(2);
+    expect(gradePart(t, 'Reading', 1, 2, { 1: 'lifting frame', 2: 'frame' }).correct).toBe(2);
+    expect(gradePart(t, 'Reading', 1, 2, { 1: 'lifting frame', 2: 'lifting frame' }).correct).toBe(1);
+  });
   it('nhận ra loại ô trả lời', () => {
     const kinds = answerKinds(test, { skill: 'Reading', part: 1, from: 1, to: 5, pages: [] });
     expect(kinds).toEqual({ 1: 'tfng', 2: 'tfng', 3: 'tfng', 4: 'ynng', 5: 'text' });

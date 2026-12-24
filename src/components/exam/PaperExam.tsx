@@ -18,6 +18,18 @@ const Panel: React.FC<{ className?: string; children: React.ReactNode }> = ({ cl
 
 interface Props { paper: ExamPaper; skill: ExamSkill; onClose: () => void }
 
+/** Bản nháp tự lưu: bấm Back hay tải lại trang thì mở đề ra vẫn còn. */
+function usePaperDraft<T>(paperId: string, skill: string, empty: T) {
+  const key = `ielts_v2_exam_${paperId}_${skill}`;
+  const [initial] = useState<T>(() => {
+    try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return v && typeof v === 'object' ? { ...empty, ...v } : empty; } catch { return empty; }
+  });
+  const save = (value: T | null) => {
+    try { if (value) localStorage.setItem(key, JSON.stringify(value)); else localStorage.removeItem(key); } catch { /* hết chỗ: vẫn làm tiếp được, chỉ không có bản nháp */ }
+  };
+  return { initial, save };
+}
+
 export const PaperExam: React.FC<Props> = (props) => (props.skill === 'Writing' ? <WritingExam {...props} /> : props.skill === 'Speaking' ? <SpeakingExam {...props} /> : <ObjectiveExam {...props} skill={props.skill} />);
 
 const ObjectiveExam: React.FC<Props & { skill: 'Listening' | 'Reading' }> = ({ paper, skill, onClose }) => {
@@ -25,9 +37,11 @@ const ObjectiveExam: React.FC<Props & { skill: 'Listening' | 'Reading' }> = ({ p
   const sections = (skill === 'Listening' ? paper.listening : paper.reading) ?? [];
   const questions = useMemo(() => sections.flatMap((s) => s.questions), [sections]);
   const [index, setIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const draft = usePaperDraft(paper.id, skill, { answers: {} as Record<string, string>, sec: 0 });
+  const [answers, setAnswers] = useState<Record<string, string>>(draft.initial.answers);
   const [score, setScore] = useState<number | null>(null);
-  const sec = useSeconds(score === null);
+  const sec = useSeconds(score === null, draft.initial.sec);
+  useEffect(() => { if (score !== null) draft.save(null); else if (Object.keys(answers).length) draft.save({ answers, sec }); }, [answers, Math.floor(sec / 10), score]);
   const top = useRef<HTMLDivElement>(null);
   const limit = skill === 'Reading' ? (paper.reading ?? []).reduce((a, p) => a + p.recommendedMinutes, 0) * 60 : 0;
   const filled = questions.filter((q) => answers[q.id]?.trim()).length;
@@ -46,7 +60,7 @@ const ObjectiveExam: React.FC<Props & { skill: 'Listening' | 'Reading' }> = ({ p
       if (a && !isRight(q, a)) addErrorLog({ skill, errorType: q.questionType, source: `${paper.title}, câu ${q.number}`, note: `Trả lời "${a}", đúng là "${accepted(q)[0]}"`, fixStrategy: q.explanation });
     }
   };
-  const close = () => { if (score === null && filled > 0 && !window.confirm('Thoát đề? Các câu đã điền sẽ mất.')) return; stopSpeaking(); onClose(); };
+  const close = () => { if (score === null && filled > 0 && !window.confirm('Thoát đề? Câu đã điền vẫn được giữ, lần sau làm tiếp được.')) return; stopSpeaking(); onClose(); };
   const overtime = limit > 0 && sec > limit;
 
   return (
@@ -135,14 +149,16 @@ const WritingExam: React.FC<Props> = ({ paper, onClose }) => {
   const { settings, recordExamAttempt } = useApp();
   const tasks = paper.writing ?? [];
   const [index, setIndex] = useState(0);
-  const [essays, setEssays] = useState<Record<number, string>>({});
+  const draft = usePaperDraft(paper.id, 'Writing', { essays: {} as Record<number, string>, sec: 0 });
+  const [essays, setEssays] = useState<Record<number, string>>(draft.initial.essays);
   const [feedback, setFeedback] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState<'' | 'outline' | 'grade'>('');
   const [gradedText, setGradedText] = useState<Record<number, string>>({});
   const [savedText, setSavedText] = useState<Record<number, string>>({});
   const loggedSec = useRef(0);
   const unsaved = tasks.some((_, i) => (essays[i] ?? '').trim() && essays[i] !== savedText[i]);
-  const sec = useSeconds(unsaved || !Object.keys(savedText).length);
+  const sec = useSeconds(unsaved || !Object.keys(savedText).length, draft.initial.sec);
+  useEffect(() => { if (unsaved) draft.save({ essays, sec }); else if (Object.keys(savedText).length) draft.save(null); }, [essays, Math.floor(sec / 10), unsaved, savedText]);
   const task: ExamWritingTask = tasks[index];
   const essay = essays[index] ?? '';
   const words = essay.trim() ? essay.trim().split(/\s+/).length : 0;
@@ -172,9 +188,8 @@ const WritingExam: React.FC<Props> = ({ paper, onClose }) => {
     loggedSec.current = sec;
     setSavedText((s) => ({ ...s, [index]: essay }));
   };
-  const close = () => { if (unsaved && !window.confirm('Thoát? Bài viết chưa lưu band sẽ mất.')) return; onClose(); };
   return (
-    <ExamShell title={paper.title} onClose={close} clock={sec > limit ? `Quá ${formatClock(sec - limit)}` : formatClock(limit - sec)} clockAlert={sec > limit}>
+    <ExamShell title={paper.title} onClose={onClose} clock={sec > limit ? `Quá ${formatClock(sec - limit)}` : formatClock(limit - sec)} clockAlert={sec > limit}>
       <main className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-4 sm:py-8">
         <div className="mx-auto max-w-3xl">
           {tasks.length > 1 && <div className="mb-3 flex gap-1">{tasks.map((t, i) => <Button key={i} size="sm" variant={i === index ? 'primary' : 'secondary'} onClick={() => setIndex(i)}>Task {t.taskNumber}</Button>)}</div>}

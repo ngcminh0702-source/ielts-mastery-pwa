@@ -101,12 +101,17 @@ const Running: React.FC<Props & { scope: number; real: boolean; draft: Draft | n
     for (const p of parts) Object.assign(right, gradePart(test, skill, p.from, p.to, answers).right);
     const correct = Object.values(right).filter(Boolean).length;
     setResult({ right, correct, total });
-    localStorage.removeItem(draftKey(test.id, skill, scope));
     const name = `${pack.title} ${test.title}${scope ? `, ${PART_NAME[skill].toLowerCase()} ${scope}` : ''}`;
     recordExamAttempt({
       examId: `${test.id}-${skill}${scope ? `-p${scope}` : ''}`, examTitle: name, tier: 4, skill,
       correctCount: correct, totalCount: total, estimatedBand: estimateIeltsBand(correct, total, skill), durationMinutes: Math.max(1, Math.round(sec / 60)),
     });
+    // Thấy điểm đã nằm trong bộ nhớ rồi mới xóa bản nháp, lỡ hết chỗ thì bài vẫn còn.
+    const examId = `${test.id}-${skill}${scope ? `-p${scope}` : ''}`;
+    const key0 = draftKey(test.id, skill, scope);
+    const seen = () => (localStorage.getItem('ielts_mastery_exam_history_v1') ?? '').split(`"${examId}"`).length;
+    const before = seen();
+    window.setTimeout(() => { if (seen() > before) localStorage.removeItem(key0); }, 400);
     for (const p of parts) {
       const kinds = answerKinds(test, p);
       for (let n = p.to; n >= p.from; n--) {

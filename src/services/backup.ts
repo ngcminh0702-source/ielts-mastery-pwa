@@ -71,7 +71,13 @@ function findProblem(obj: Record<string, unknown>): string | null {
     if (!list.every((i) => isObject(i) && rule.text.every((f) => typeof i[f] === 'string') && (rule.number ?? []).every((f) => typeof i[f] === 'number'))) return rule.label;
   }
   if (obj.translationCache !== undefined && !(isObject(obj.translationCache) && Object.values(obj.translationCache).every(isObject))) return 'bản dịch đã lưu';
-  if (obj.local !== undefined && !isObject(obj.local)) return 'bài đã làm';
+  if (obj.local !== undefined) {
+    if (!isObject(obj.local)) return 'bài đã làm';
+    for (const [key, value] of Object.entries(obj.local)) {
+      if (!isBackupKey(key) || typeof value !== 'string') continue;
+      try { JSON.parse(value); } catch { return 'bài đã làm'; }
+    }
+  }
   return null;
 }
 

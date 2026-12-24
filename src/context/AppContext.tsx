@@ -106,6 +106,7 @@ interface AppContextValue {
   recordExamAttempt: (attempt: Omit<ExamAttempt, 'id' | 'date' | 'createdAt'> & { date?: string }, external?: boolean) => void;
   deleteExamAttempt: (id: string) => void;
   syncStatus: SyncStatus;
+  storageFull: boolean;
   lastSyncMessage: string;
   todayActiveSeconds: number;
   isStudyingActive: boolean;
@@ -147,6 +148,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const latest = useRef({ progress, srsItems, translationCache, errorLogs });
   latest.current = { progress, srsItems, translationCache, errorLogs };
   const syncRun = useRef(0);
+  // Chỉ đẩy tiến độ lên sau khi đã lấy về được một lần, để máy mới lúc mất mạng không đè bản trên mạng.
+  const pulledFor = useRef('');
 
   // Automatic Activity-Aware Study Timer (tự động tính giờ khi đang học, tự tạm dừng khi rời màn hình/idle 90s)
   const [todayActiveSeconds, setTodayActiveSeconds] = useState<number>(() => {
@@ -201,24 +204,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     else root.classList.remove('dark');
   }, [settings.darkMode]);
 
-  // Persist locally
+  // Hết chỗ lưu thì báo, không để cả trang bị sập.
+  const [storageFull, setStorageFull] = useState(false);
+  const persist = (key: string, value: unknown) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      setStorageFull(false);
+    } catch {
+      setStorageFull(true);
+    }
+  };
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
+    persist(STORAGE_KEYS.settings, settings);
   }, [settings]);
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.progress, JSON.stringify(progress));
+    persist(STORAGE_KEYS.progress, progress);
   }, [progress]);
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.srs, JSON.stringify(srsItems));
+    persist(STORAGE_KEYS.srs, srsItems);
   }, [srsItems]);
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.translationCache, JSON.stringify(translationCache));
+    persist(STORAGE_KEYS.translationCache, translationCache);
   }, [translationCache]);
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.errorLogs, JSON.stringify(errorLogs));
+    persist(STORAGE_KEYS.errorLogs, errorLogs);
   }, [errorLogs]);
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.examHistory, JSON.stringify(examHistory));
+    persist(STORAGE_KEYS.examHistory, examHistory);
   }, [examHistory]);
 
   // Mở web ở hai tab: tab kia vừa lưu gì thì nhận luôn, để lần lưu sau của tab này không đè mất.
@@ -242,6 +254,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return getSupabaseClient(settings.supabaseUrl, settings.supabaseAnonKey);
   }, [settings.supabaseUrl, settings.supabaseAnonKey]);
 
+  const syncTarget = [settings.supabaseUrl, settings.supabaseAnonKey, settings.syncCode].join('|');
+
   const syncNow = useCallback(async () => {
     const configErr = validateSupabaseConfig(settings.supabaseUrl, settings.supabaseAnonKey);
     if (configErr) {
@@ -262,6 +276,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const remote = await pullAllFromSupabase(client, code);
       // Đã đổi mã, khôi phục bản sao lưu hoặc bấm đồng bộ lần nữa: bỏ kết quả của lượt cũ.
       if (run !== syncRun.current) return;
+      pulledFor.current = syncTarget;
       // Trong lúc chờ mạng có thể đã học thêm, nên gộp với dữ liệu mới nhất chứ không phải lúc bấm.
       const now = latest.current;
       const deleted = readDeleted();
@@ -305,13 +320,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.supabaseUrl, settings.supabaseAnonKey, settings.syncCode]);
 
+  useEffect(() => {
+    if (!settings.supabaseUrl || !settings.supabaseAnonKey) return;
+    const retry = () => { if (pulledFor.current !== syncTarget) void syncNow(); };
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [syncNow, syncTarget, settings.supabaseUrl, settings.supabaseAnonKey]);
+
   const updateSettings = (partial: Partial<UserSettings>) => {
     setSettings((prev) => ({ ...prev, ...partial }));
   };
 
   const syncProgress = (next: StudyProgress) => {
     const client = getClient();
-    if (client) {
+    if (client && pulledFor.current === syncTarget) {
       pushProgressToSupabase(client, settings.syncCode || 'default-learner', next).catch(() => {});
     }
   };
@@ -576,6 +598,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         recordExamAttempt,
         deleteExamAttempt,
         syncStatus,
+        storageFull,
         lastSyncMessage,
         todayActiveSeconds,
         isStudyingActive,

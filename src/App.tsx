@@ -39,7 +39,8 @@ function useExamDay() {
   const current = progress.currentLessonDay || 1;
   useEffect(() => {
     const today = getTodayISO();
-    if (getDayKind(current) !== 'exam' || readLog()[today]?.tasks.lesson || !examDoneToday(examHistory, today)) return;
+    // Bài liền trước cũng vừa xong hôm nay thì để đề này cho hôm sau.
+    if (getDayKind(current) !== 'exam' || readLog()[today]?.lessons.includes(current - 1) || !examDoneToday(examHistory, today)) return;
     setCompleted(current);
     markTask('lesson', current);
     completeCurrentLessonDay(0);
@@ -48,7 +49,7 @@ function useExamDay() {
 
 const MainShell: React.FC = () => {
   const [tab, setTab] = useState<NavTab>(readHash);
-  const { srsItems, syncStatus } = useApp();
+  const { srsItems, syncStatus, storageFull } = useApp();
   useExamDay();
   const due = srsItems.filter(isDueToday).length;
 
@@ -85,6 +86,7 @@ const MainShell: React.FC = () => {
       </header>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-3 py-5 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-4 sm:py-8 md:pb-12">
+        {storageFull && <p role="alert" className="mb-4 rounded-lg bg-pen-soft px-4 py-3 text-pen">Trình duyệt hết chỗ nên chưa lưu được phần vừa học. Vào Cài đặt tải bản sao lưu, rồi xóa bớt dữ liệu trang web khác.</p>}
         <Suspense fallback={<p className="py-10 text-center text-muted">Đang mở…</p>}>
           {tab === 'today' && <TodayView onNavigate={go} />}
           {tab === 'listen' && <ListeningView />}

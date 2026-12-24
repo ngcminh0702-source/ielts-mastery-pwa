@@ -1,6 +1,6 @@
 import type { ExamPackPart, ExamPackTest } from './packTypes';
 
-const ALIAS: Record<string, string> = { t: 'true', f: 'false', ng: 'not given', y: 'yes', n: 'no' };
+const ALIAS = new Map([['t', 'true'], ['f', 'false'], ['ng', 'not given'], ['y', 'yes'], ['n', 'no']]);
 
 /** Bỏ khác biệt không tính điểm: hoa thường, khoảng trắng, dấu câu ở đầu cuối, ký hiệu tiền, dấu phẩy trong số. */
 export function normalizeAnswer(v: string): string {
@@ -13,7 +13,8 @@ export function normalizeAnswer(v: string): string {
     .replace(/(\d):(\d)/g, '$1.$2')
     // Gạch nối trong từ ghép không tính, nhưng "30-40", "-10" và ".5" là số khác hẳn.
     .replace(/(\d)\s*[-–]\s*(?=\d)/g, '$1~')
-    .replace(/^\s*[-–]\s*(?=[\d.])/, '~')
+    .replace(/^[\s,;:'"()]+/, '')
+    .replace(/^[-–]\s*(?=[\d.])/, '~')
     .replace(/[-–]/g, ' ')
     .replace(/^(?:[\s,;:'"()]|\.(?!\d))+|[\s.,;:'"()]+$/g, '')
     .replace(/\s+/g, ' ');
@@ -27,8 +28,8 @@ export function matches(user: string, accepted: string[]): boolean {
     const k = squash(a);
     // T/F/NG viết tắt chỉ nhận khi đáp án đúng là loại đó, để đáp án chữ cái "F" không bị hiểu nhầm.
     // Số điện thoại, mã số dài: viết liền hay có gạch đều được.
-    if (/^\d{6,}$/.test(k.replace(/~/g, '')) && k.replace(/~/g, '') === u.replace(/~/g, '')) return true;
-    return k === u || (ALIAS[u] !== undefined && squash(ALIAS[u]) === k);
+    if (/^\d[\d~]*$/.test(k) && /^\d[\d~]*$/.test(u) && k.replace(/~/g, '').length >= 8 && k.replace(/~/g, '') === u.replace(/~/g, '')) return true;
+    return k === u || (ALIAS.has(u) && squash(ALIAS.get(u)!) === k);
   });
 }
 
@@ -40,12 +41,17 @@ export function gradePart(test: ExamPackTest, skill: 'Listening' | 'Reading', fr
   for (let n = from; n <= to; n++) right[n] = matches(answers[n] ?? '', key[n]);
   for (const group of test.swaps?.[skill] ?? []) {
     if (group.some((n) => n < from || n > to)) continue;
-    const left = [...group];
-    for (const n of group) {
-      const hit = left.findIndex((k) => matches(answers[n] ?? '', key[k]));
-      right[n] = hit >= 0;
-      if (hit >= 0) left.splice(hit, 1);
-    }
+    // Ghép mỗi câu trả lời với một đáp án sao cho được nhiều câu đúng nhất, không phụ thuộc thứ tự viết.
+    const owner = new Map<number, number>();
+    const assign = (n: number, tried: Set<number>): boolean => group.some((k) => {
+      if (tried.has(k) || !matches(answers[n] ?? '', key[k])) return false;
+      tried.add(k);
+      const other = owner.get(k);
+      if (other !== undefined && !assign(other, tried)) return false;
+      owner.set(k, n);
+      return true;
+    });
+    for (const n of group) right[n] = assign(n, new Set());
   }
   const list = Object.values(right);
   return { right, correct: list.filter(Boolean).length, total: list.length };
