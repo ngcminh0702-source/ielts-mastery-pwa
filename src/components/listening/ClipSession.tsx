@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Mic, Pause, Play, RotateCcw, Square, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { compareDictation, normalizeWord, type DictationResult } from '../../services/dictation';
+import { compareDictation, normalizeWord, splitWords, type DictationResult } from '../../services/dictation';
+import { addSoundMisses, soundKindOf } from '../../services/soundLessons';
 import { clipQuestions, clipSentences, gistWords, isContentWord, pickDictation, saveClipProgress, wordsPerMinute, type ClipRef } from '../../services/listening';
 import { isTypedAnswerCorrect } from '../../services/exercise';
 import type { PackQuestion, PackSentence } from '../../services/packTypes';
@@ -186,7 +187,7 @@ const Questions: React.FC<{ list: PackQuestion[]; target: ClipRef; player: ClipP
   );
 };
 
-const Marks: React.FC<{ result: DictationResult }> = ({ result }) => (
+export const Marks: React.FC<{ result: DictationResult }> = ({ result }) => (
   <p className="text-xl leading-loose">
     {result.marks.map((m, i) => (
       <React.Fragment key={i}><span className={m.mark === 'missed' ? 'rounded bg-pen-soft px-1 font-semibold text-pen underline decoration-2 underline-offset-4' : m.mark === 'near' ? 'rounded bg-marker px-1 text-marker-ink' : ''}>{m.word}</span> </React.Fragment>
@@ -250,6 +251,10 @@ const Reveal: React.FC<{ target: ClipRef; sentences: PackSentence[]; results: Re
       if (!back || known.has(m.key)) continue;
       addSrsItem({ type: 'vocab', front: m.key, back, example: m.sentence.text, audio: { packId: target.pack.id, file: target.track.file, start: Math.max(0, m.sentence.start - 0.12), end: m.sentence.end + 0.15 } });
     }
+    addSoundMisses(missed.filter((m) => reasons[m.key] === 'link').flatMap((m) => {
+      const words = splitWords(m.sentence.text);
+      return soundKindOf(words, words.findIndex((w) => normalizeWord(w) === m.key)) ?? [];
+    }));
     onDone();
   };
   return (

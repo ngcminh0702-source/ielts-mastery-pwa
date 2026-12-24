@@ -6,6 +6,8 @@ import { CHOSEN_KEY, clipQueue, dueRelisten, isExamAudio, listClips, nextClip, r
 import { getTodayISO } from '../services/srs';
 import type { ListeningPack } from '../services/packTypes';
 import { ClipSession } from './listening/ClipSession';
+import { SoundSession } from './listening/SoundSession';
+import { readSounds, soundToReview, SOUND_TITLES } from '../services/soundLessons';
 import { PackImport } from './listening/PackImport';
 import { Button, Card, Meter } from './ui';
 
@@ -20,6 +22,10 @@ export const ListeningView: React.FC = () => {
   const pack = packs.find((p) => p.id === chosen) ?? upcoming?.pack ?? inOrder[0];
   const due = useMemo(() => dueRelisten(packs, progress, getTodayISO()), [packs, progress]);
   const next = !pack ? null : upcoming?.pack.id === pack.id ? upcoming : nextClip(pack, progress);
+
+  const [sound, setSound] = useState<number | null>(null);
+  const sounds = useMemo(readSounds, [active, sound]);
+  const review = soundToReview(sounds);
 
   if (!ready) return <p className="py-10 text-center text-muted">Đang mở các gói audio…</p>;
   if (!pack) {
@@ -47,6 +53,12 @@ export const ListeningView: React.FC = () => {
           <Button onClick={() => setActive({ ref: due[0], relisten: true })}>Nghe lại</Button>
         </Card>
       )}
+      {review && (
+        <Card className="mt-5 flex flex-wrap items-center justify-between gap-4 p-5">
+          <div className="min-w-0 flex-1 basis-60"><p className="font-semibold">Nên học lại: {SOUND_TITLES[review.n - 1]}</p><p className="text-sm text-muted">Gần đây {review.count} lần biết từ mà nghe không ra vì kiểu này.</p></div>
+          <Button variant="secondary" onClick={() => setSound(review.n)}>Học 6 phút</Button>
+        </Card>
+      )}
       <Card className="mt-5 p-5 sm:p-7">
         <p className="text-muted">{pack.title}</p>
         {next ? (
@@ -65,6 +77,15 @@ export const ListeningView: React.FC = () => {
         </ul>
         <div className="mt-4"><PackImport label="Nhập thêm gói" variant="secondary" /></div>
       </section>
+
+      <section className="mt-8">
+        <h2 className="text-xl font-bold">Nối âm, nuốt âm</h2>
+        <p className="mt-1 text-muted">24 bài ngắn. Hôm nay tự nhắc đúng bài, muốn học lại bài nào thì mở ở đây.</p>
+        <ol className="mt-3 divide-y divide-line rounded-xl border border-line bg-surface">
+          {SOUND_TITLES.map((t, i) => { const d = sounds.done[i + 1]; return <li key={t}><button type="button" onClick={() => setSound(i + 1)} className="flex min-h-13 w-full items-center gap-4 px-4 py-2.5 text-left hover:bg-brand-soft sm:px-5"><span className="w-6 shrink-0 text-right text-muted tabular-nums">{i + 1}</span><span className="min-w-0 flex-1 font-medium">{t}</span>{d && <span className="shrink-0 text-sm text-ok">{d.total ? `${Math.round((d.right / d.total) * 100)}%` : 'Đã học'}</span>}</button></li>; })}
+        </ol>
+      </section>
+      {sound && <SoundSession n={sound} onClose={() => setSound(null)} />}
 
       {active && (
         <ClipSession key={`${active.ref.key}-${active.relisten}`} target={active.ref} relisten={active.relisten} onClose={() => setActive(null)}

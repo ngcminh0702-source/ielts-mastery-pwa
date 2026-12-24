@@ -43,6 +43,7 @@ export interface DayPlan {
 const HOW: Record<Exclude<TaskId, 'lesson' | 'output' | 'focus'>, string> = {
   vocab: 'Nghe từ rồi chọn nghĩa trong 3 giây, chậm quá thì mai hỏi lại.',
   listen: 'Nghe bắt ý, chép vài câu, mở lời thoại soát chỗ sót, rồi nói theo.',
+  sound: 'Đọc quy tắc 3 dòng, nghe gõ 8 câu, nói theo 3 câu.',
   extra: 'Nghe một lượt không nhìn chữ, trả lời 3 câu, rồi nghe lại kèm lời thoại.',
 };
 const OUTPUT_HOW = { Writing: 'Đọc gợi ý, viết một mạch, xong mới so với bài mẫu.', Speaking: 'Xem gợi ý một phút, thu âm, nghe lại rồi nói lần hai.' };

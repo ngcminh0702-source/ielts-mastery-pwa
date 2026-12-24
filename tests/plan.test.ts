@@ -32,7 +32,7 @@ describe('lịch 252 ngày', () => {
     for (const w of MOCK_WEEKS) expect(days.filter((n) => weekOf(n) === w).map(mockSkill).filter(Boolean)).toEqual(['Listening', 'Reading', 'Writing', 'Speaking']);
   });
   it('tuần 1 mức 60 phút, ngày không viết nói giữ nguyên như cũ', () => {
-    expect(planDay(1, 60)).toEqual({ vocab: 12, listen: 18, lesson: 30 });
+    expect(planDay(1, 60)).toEqual({ vocab: 12, listen: 12, sound: 6, lesson: 30 });
     expect(coreSize(1, 60)).toBe(25);
   });
   it('số phút tự tăng theo giai đoạn', () => expect([1, 8, 9, 20, 21, 36].map(minutesForWeek)).toEqual([60, 60, 90, 90, 120, 120]));

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { getTodayISO } from './srs';
 
-export type TaskId = 'vocab' | 'listen' | 'lesson' | 'output' | 'focus' | 'extra';
+export type TaskId = 'vocab' | 'listen' | 'lesson' | 'output' | 'focus' | 'extra' | 'sound';
 
 export interface StudyDay {
   answered: number;
@@ -71,7 +71,7 @@ export function markTask(task: TaskId, lessonNumber?: number): void {
 
 /** Đổi tuần bắt đầu: hôm nay chuyển sang bài mới, phần từ vựng và nghe đã làm vẫn tính. */
 export function resetTodayLesson(): void {
-  update((day) => ({ ...day, lessons: [], tasks: { vocab: day.tasks.vocab, listen: day.tasks.listen, extra: day.tasks.extra } }));
+  update((day) => ({ ...day, lessons: [], tasks: { vocab: day.tasks.vocab, listen: day.tasks.listen, extra: day.tasks.extra, sound: day.tasks.sound } }));
 }
 
 export function useStudyLog(): Log {
@@ -81,4 +81,4 @@ export function useStudyLog(): Log {
   }, readLog);
 }
 
-export const isStudied = (d?: StudyDay): boolean => !!d && (d.answered > 0 || d.wordsReviewed > 0 || d.clips > 0 || d.lessons.length > 0 || !!d.tasks.output || !!d.tasks.extra);
+export const isStudied = (d?: StudyDay): boolean => !!d && (d.answered > 0 || d.wordsReviewed > 0 || d.clips > 0 || d.lessons.length > 0 || !!d.tasks.output || !!d.tasks.extra || !!d.tasks.sound);

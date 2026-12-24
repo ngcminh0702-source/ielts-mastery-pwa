@@ -1,0 +1,2046 @@
+[
+ {
+  "n": 1,
+  "kind": "noi",
+  "title": "Phụ âm dính vào nguyên âm",
+  "rule": [
+   "Từ trước hết bằng phụ âm, từ sau bắt đầu bằng nguyên âm thì đọc dính làm một.",
+   "Look out nghe như \"lu-kao\", an idea nghe như \"ơ-nai-đia\".",
+   "Đừng chờ khoảng trống giữa hai từ, hãy chờ cả cụm."
+  ],
+  "type": [
+   {
+    "text": "Yes, it is.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/05/31/b08ceeac-8274-4e2d-b678-2cd30ba31f4f.mp3",
+    "id": "3343720",
+    "s": 23.08,
+    "e": 24.8
+   },
+   {
+    "text": "This is it.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/15/6581d80f-fd20-40f9-b363-3f998c3f1142.mp3",
+    "id": "3357748",
+    "s": 85.78,
+    "e": 86.92
+   },
+   {
+    "text": "It is beautiful.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/03/01/ab9c2944-eddc-4806-9296-290bfa8c6ff2.mp3",
+    "id": "3168971",
+    "s": 21.74,
+    "e": 23.94
+   },
+   {
+    "text": "It is a book.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/02/26/af0324f6-67c5-4c0c-ab42-abb0cd33817c.mp3",
+    "id": "3168920",
+    "s": 41.28,
+    "e": 42.56
+   },
+   {
+    "text": "Hey, look out.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/21/5085086e-5053-401a-9f9c-826aabe8abcb.mp3",
+    "id": "3457248",
+    "s": 71.06,
+    "e": 72.2
+   },
+   {
+    "text": "Is it windy today?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/04/01/fe67e651-87d0-4b62-9c68-749b2d3c2f21.mp3",
+    "id": "3261789",
+    "s": 43.28,
+    "e": 45.16
+   },
+   {
+    "text": "I have an idea.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/15/6581d80f-fd20-40f9-b363-3f998c3f1142.mp3",
+    "id": "3357748",
+    "s": 101.7,
+    "e": 103.9
+   },
+   {
+    "text": "I am in apartment C2.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/02/10/56246d7b-5fa4-42d2-90b0-d403e6b46227.mp3",
+    "id": "3113733",
+    "s": 16.58,
+    "e": 18.74
+   }
+  ],
+  "shadow": [
+   {
+    "text": "It is good advice.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/10/06/81890cf1-5a16-4426-87db-fdb240c750cc.mp3",
+    "id": "3535235",
+    "s": 197.88,
+    "e": 199.2
+   },
+   {
+    "text": "Hey, I have an idea.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/15/e7c6ba11-8320-4bcc-8fc5-27fa4e385e23.mp3",
+    "id": "3509519",
+    "s": 146.06,
+    "e": 147.92
+   },
+   {
+    "text": "Please take it again, Anna.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/30/4b0918a8-33b1-4b9d-8d88-f54d8a1be9ea.mp3",
+    "id": "3457316",
+    "s": 139.04,
+    "e": 141.08
+   }
+  ]
+ },
+ {
+  "n": 2,
+  "kind": "so",
+  "title": "Nghe số: -teen hay -ty",
+  "rule": [
+   "Mười mấy nhấn ở cuối và kéo dài: thirTEEN. Chục nhấn ở đầu, đuôi ngắn: THIRty.",
+   "Trong câu nhanh, t giữa của thirty, forty nghe gần như d.",
+   "Gõ số bằng chữ số, ví dụ 15 hoặc 50."
+  ],
+  "type": [
+   {
+    "text": "That is 100 points.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/16/c98eed28-bb2e-4055-9d08-6f7834b85aa9.mp3",
+    "id": "3431138",
+    "s": 87.48,
+    "e": 89.78
+   },
+   {
+    "text": "I won 60 points.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/16/c98eed28-bb2e-4055-9d08-6f7834b85aa9.mp3",
+    "id": "3431138",
+    "s": 125.14,
+    "e": 127.06
+   },
+   {
+    "text": "Today, it is 18 degrees.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/04/01/fe67e651-87d0-4b62-9c68-749b2d3c2f21.mp3",
+    "id": "3261789",
+    "s": 25.12,
+    "e": 27.6
+   },
+   {
+    "text": "That is 65 degrees Fahrenheit.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/04/01/fe67e651-87d0-4b62-9c68-749b2d3c2f21.mp3",
+    "id": "3261789",
+    "s": 34.54,
+    "e": 37.54
+   },
+   {
+    "text": "My thermometer says 125 degrees.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/30/4b0918a8-33b1-4b9d-8d88-f54d8a1be9ea.mp3",
+    "id": "3457316",
+    "s": 128.06,
+    "e": 132.56
+   },
+   {
+    "text": "I can only spend $50.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/27/a8dbb32b-ada5-4441-a2d1-340924241a4b.mp3",
+    "id": "3522798",
+    "s": 65.8,
+    "e": 68.4
+   },
+   {
+    "text": "The supermarket is at 1500 Irving Street.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/02/18/a82baaf4-0a91-4d43-8ab6-78f72cef8fce.mp3",
+    "id": "3126527",
+    "s": 92.0,
+    "e": 96.52
+   },
+   {
+    "text": "It costs 15 dollars, not 50."
+   }
+  ],
+  "shadow": [
+   {
+    "text": "And I won 20 points.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/21/5085086e-5053-401a-9f9c-826aabe8abcb.mp3",
+    "id": "3457248",
+    "s": 63.6,
+    "e": 65.98
+   },
+   {
+    "text": "The Statue of Liberty for 20 points",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/16/c98eed28-bb2e-4055-9d08-6f7834b85aa9.mp3",
+    "id": "3431138",
+    "s": 71.52,
+    "e": 74.74
+   },
+   {
+    "text": "The bus leaves at 6:30."
+   }
+  ]
+ },
+ {
+  "n": 3,
+  "kind": "to",
+  "title": "Từ to đọc rất nhẹ",
+  "rule": [
+   "To đứng trước động từ thường chỉ còn \"tờ\" thật ngắn.",
+   "Nghe thấy \"tờ\" lướt qua thì đó là to, không phải từ mới.",
+   "Sau to là động từ mang ý chính, tai dồn vào từ đó."
+  ],
+  "type": [
+   {
+    "text": "We have to go.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/11/e0c9e4c4-584b-4bd7-a4d5-a4b1f7bdfa8f.mp3",
+    "id": "3406732",
+    "s": 165.64,
+    "e": 166.88
+   },
+   {
+    "text": "Let's get to work.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/15/e7c6ba11-8320-4bcc-8fc5-27fa4e385e23.mp3",
+    "id": "3509519",
+    "s": 42.52,
+    "e": 43.74
+   },
+   {
+    "text": "I want to see this house.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/03/01/ab9c2944-eddc-4806-9296-290bfa8c6ff2.mp3",
+    "id": "3168971",
+    "s": 10.46,
+    "e": 13.06
+   },
+   {
+    "text": "I need to return to work.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/05/31/b08ceeac-8274-4e2d-b678-2cd30ba31f4f.mp3",
+    "id": "3343720",
+    "s": 90.78,
+    "e": 92.46
+   },
+   {
+    "text": "and welcome to the news.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/15/6581d80f-fd20-40f9-b363-3f998c3f1142.mp3",
+    "id": "3357748",
+    "s": 194.7,
+    "e": 197.3
+   },
+   {
+    "text": "They go to the theater.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/05/11/f3b56fb5-23f9-4668-bae1-d98ab8967e50.mp3",
+    "id": "3323771",
+    "s": 10.44,
+    "e": 11.96
+   },
+   {
+    "text": "I have to go now.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/02/10/56246d7b-5fa4-42d2-90b0-d403e6b46227.mp3",
+    "id": "3113733",
+    "s": 28.38,
+    "e": 30.26
+   },
+   {
+    "text": "I'm coming to your apartment.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/04/14/442a6a50-693e-411f-8cff-99e40d16614c.mp3",
+    "id": "3285228",
+    "s": 15.0,
+    "e": 16.62
+   }
+  ],
+  "shadow": [
+   {
+    "text": "it's time to return to work.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/05/31/b08ceeac-8274-4e2d-b678-2cd30ba31f4f.mp3",
+    "id": "3343720",
+    "s": 145.5,
+    "e": 147.42
+   },
+   {
+    "text": "I'm going to be a writer.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/29/8225db0f-179b-453f-92bb-50f548175c42.mp3",
+    "id": "3384429",
+    "s": 193.78,
+    "e": 197.22
+   },
+   {
+    "text": "I have to get my driver's license.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/11/e0c9e4c4-584b-4bd7-a4d5-a4b1f7bdfa8f.mp3",
+    "id": "3406732",
+    "s": 30.4,
+    "e": 33.18
+   }
+  ]
+ },
+ {
+  "n": 4,
+  "kind": "ll",
+  "title": "Will rút còn 'll",
+  "rule": [
+   "I'll nghe như \"ai-ồ\", we'll như \"uy-ồ\". Chữ will gần như biến mất.",
+   "Có 'll là chuyện sắp làm. Sót nó là hiểu nhầm sang việc hằng ngày.",
+   "Gõ I'll hay I will đều được tính đúng."
+  ],
+  "type": [
+   {
+    "text": "I'll buy dessert.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/27/f5ba9389-58a1-4643-9ec4-3bbfcd8c96e6.mp3",
+    "id": "3413753",
+    "s": 164.5,
+    "e": 166.06
+   },
+   {
+    "text": "I'll have the shrimp.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/27/f5ba9389-58a1-4643-9ec4-3bbfcd8c96e6.mp3",
+    "id": "3413753",
+    "s": 90.48,
+    "e": 91.8
+   },
+   {
+    "text": "I'll call right now.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/30/4b0918a8-33b1-4b9d-8d88-f54d8a1be9ea.mp3",
+    "id": "3457316",
+    "s": 73.4,
+    "e": 74.78
+   },
+   {
+    "text": "I'll have the beef then.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/27/f5ba9389-58a1-4643-9ec4-3bbfcd8c96e6.mp3",
+    "id": "3413753",
+    "s": 97.0,
+    "e": 98.52
+   },
+   {
+    "text": "Maybe I'll see you later.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/03/25/ae6c5055-13ae-485b-995d-b347125ecf10.mp3",
+    "id": "3253185",
+    "s": 35.48,
+    "e": 37.28
+   },
+   {
+    "text": "I'll do my errands on Sunday.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/07/3cb6442c-001f-4fd7-bf37-7507a49e89e4.mp3",
+    "id": "3355785",
+    "s": 140.38,
+    "e": 142.06
+   },
+   {
+    "text": "Okay, next week we'll come here and be astronauts.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/15/e7c6ba11-8320-4bcc-8fc5-27fa4e385e23.mp3",
+    "id": "3509519",
+    "s": 173.5,
+    "e": 176.86
+   },
+   {
+    "text": "We'll think of a name later.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/25/2dc70acb-f8c2-4e93-9e8d-e3d37348d819.mp3",
+    "id": "3397314",
+    "s": 93.52,
+    "e": 95.14
+   }
+  ],
+  "shadow": [
+   {
+    "text": "I'll try another food truck.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/27/f5ba9389-58a1-4643-9ec4-3bbfcd8c96e6.mp3",
+    "id": "3413753",
+    "s": 110.3,
+    "e": 112.18
+   },
+   {
+    "text": "I'll listen to the news.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/12/02/5fd0aa74-ef38-40c2-85fb-47f536c14e28.mp3",
+    "id": "3598920",
+    "s": 21.72,
+    "e": 23.1
+   },
+   {
+    "text": "I'll pay with a credit card.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/12/02/5fd0aa74-ef38-40c2-85fb-47f536c14e28.mp3",
+    "id": "3598920",
+    "s": 92.44,
+    "e": 95.44
+   }
+  ]
+ },
+ {
+  "n": 5,
+  "kind": "of",
+  "title": "Of, a, and bị đọc lướt",
+  "rule": [
+   "Of còn \"ờv\", trước phụ âm có khi chỉ còn \"ờ\": kind of game nghe như \"kai-nờ game\".",
+   "And hay mất d, nghe như \"ần\" hoặc chỉ còn \"n\".",
+   "A chỉ là một tiếng \"ờ\". Đoán nó bằng ngữ pháp, đừng cố nghe cho rõ."
+  ],
+  "type": [
+   {
+    "text": "What kind of game?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/16/c98eed28-bb2e-4055-9d08-6f7834b85aa9.mp3",
+    "id": "3431138",
+    "s": 33.36,
+    "e": 34.92
+   },
+   {
+    "text": "Tons of money?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/29/8225db0f-179b-453f-92bb-50f548175c42.mp3",
+    "id": "3384429",
+    "s": 100.28,
+    "e": 101.44
+   },
+   {
+    "text": "You're out of chicken.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/27/f5ba9389-58a1-4643-9ec4-3bbfcd8c96e6.mp3",
+    "id": "3413753",
+    "s": 106.44,
+    "e": 107.84
+   },
+   {
+    "text": "Come and join us.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/05/31/b08ceeac-8274-4e2d-b678-2cd30ba31f4f.mp3",
+    "id": "3343720",
+    "s": 43.5,
+    "e": 44.66
+   },
+   {
+    "text": "Oh, you're out of shrimp?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/27/f5ba9389-58a1-4643-9ec4-3bbfcd8c96e6.mp3",
+    "id": "3413753",
+    "s": 93.26,
+    "e": 95.44
+   },
+   {
+    "text": "You are full of surprises.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/27/a8dbb32b-ada5-4441-a2d1-340924241a4b.mp3",
+    "id": "3522798",
+    "s": 160.06,
+    "e": 163.76
+   },
+   {
+    "text": "It's a kind of handball.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/29/7202578e-98dd-4e93-8a9b-166c72f520ea.mp3",
+    "id": "3439164",
+    "s": 101.38,
+    "e": 102.92
+   },
+   {
+    "text": "is hot and sunny.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/20/11279270-a48f-4bca-851e-e6477329717b.mp3",
+    "id": "3357760",
+    "s": 4.44,
+    "e": 6.64
+   }
+  ],
+  "shadow": [
+   {
+    "text": "They raise sheep and make sweaters.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/04/28/d1527ef7-587d-45b5-b3cc-fecbe37167ab.mp3",
+    "id": "3301733",
+    "s": 98.18,
+    "e": 100.96
+   },
+   {
+    "text": "Rest in bed and get lots of sleep.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/30/4b0918a8-33b1-4b9d-8d88-f54d8a1be9ea.mp3",
+    "id": "3457316",
+    "s": 157.1,
+    "e": 160.02
+   },
+   {
+    "text": "President of the United States.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/15/e7c6ba11-8320-4bcc-8fc5-27fa4e385e23.mp3",
+    "id": "3509519",
+    "s": 113.76,
+    "e": 115.68
+   }
+  ]
+ },
+ {
+  "n": 6,
+  "kind": "s",
+  "title": "Đuôi -s và -es",
+  "rule": [
+   "Sau p, t, k, f đọc /s/: stamps, parks. Sau các âm rung đọc /z/: friends, trees.",
+   "Sau s, z, sh, ch đọc thêm một tiếng /iz/: glasses.",
+   "Có -s là số nhiều, hoặc động từ đi với he, she, it. IELTS trừ điểm nếu thiếu."
+  ],
+  "type": [
+   {
+    "text": "I have stamps.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/04/20/de238e35-97b9-4c21-81e3-e3c26fbeccaa.mp3",
+    "id": "3293986",
+    "s": 76.84,
+    "e": 78.36
+   },
+   {
+    "text": "I can buy stamps.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/04/20/de238e35-97b9-4c21-81e3-e3c26fbeccaa.mp3",
+    "id": "3293986",
+    "s": 69.96,
+    "e": 71.36
+   },
+   {
+    "text": "That store sells stamps.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/04/20/de238e35-97b9-4c21-81e3-e3c26fbeccaa.mp3",
+    "id": "3293986",
+    "s": 71.98,
+    "e": 74.24
+   },
+   {
+    "text": "has many beautiful parks.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/04/28/d1527ef7-587d-45b5-b3cc-fecbe37167ab.mp3",
+    "id": "3301733",
+    "s": 3.3,
+    "e": 5.9
+   },
+   {
+    "text": "These are food trucks.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/27/f5ba9389-58a1-4643-9ec4-3bbfcd8c96e6.mp3",
+    "id": "3413753",
+    "s": 51.18,
+    "e": 53.14
+   },
+   {
+    "text": "Thanks for your time, Louis.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/02/869a701e-1242-4c34-a679-7a9454a770f1.mp3",
+    "id": "3355849",
+    "s": 131.72,
+    "e": 132.98
+   },
+   {
+    "text": "I studied the stars and planets.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/15/e7c6ba11-8320-4bcc-8fc5-27fa4e385e23.mp3",
+    "id": "3509519",
+    "s": 130.42,
+    "e": 132.94
+   },
+   {
+    "text": "Does she wear glasses?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/05/31/b08ceeac-8274-4e2d-b678-2cd30ba31f4f.mp3",
+    "id": "3343720",
+    "s": 113.44,
+    "e": 114.72
+   }
+  ],
+  "shadow": [
+   {
+    "text": "There are many museums and restaurants.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/11/17/a0f8f1e0-4d24-425c-8db5-0322d86f3de9.mp3",
+    "id": "3574029",
+    "s": 89.24,
+    "e": 92.02
+   },
+   {
+    "text": "This city has many monuments and memorials.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/16/c98eed28-bb2e-4055-9d08-6f7834b85aa9.mp3",
+    "id": "3431138",
+    "s": 4.38,
+    "e": 8.68
+   },
+   {
+    "text": "She works in my office.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/05/31/b08ceeac-8274-4e2d-b678-2cd30ba31f4f.mp3",
+    "id": "3343720",
+    "s": 40.62,
+    "e": 42.0
+   }
+  ]
+ },
+ {
+  "n": 7,
+  "kind": "can",
+  "title": "Can và can't",
+  "rule": [
+   "Can trong câu thường đọc rất nhẹ, như \"kờn\", động từ sau nó mới mạnh.",
+   "Can't đọc rõ và dài hơn, chữ t cuối hay bị nuốt.",
+   "Nghe rõ chữ can thì khả năng cao là can't. Nghe lướt thì là can."
+  ],
+  "type": [
+   {
+    "text": "Yes, I can.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/29/8225db0f-179b-453f-92bb-50f548175c42.mp3",
+    "id": "3384429",
+    "s": 73.74,
+    "e": 74.98
+   },
+   {
+    "text": "I can't cook.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/11/e0c9e4c4-584b-4bd7-a4d5-a4b1f7bdfa8f.mp3",
+    "id": "3406732",
+    "s": 127.02,
+    "e": 128.32
+   },
+   {
+    "text": "Can you help me?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/11/e0c9e4c4-584b-4bd7-a4d5-a4b1f7bdfa8f.mp3",
+    "id": "3406732",
+    "s": 64.22,
+    "e": 65.42
+   },
+   {
+    "text": "I can buy stamps.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/04/20/de238e35-97b9-4c21-81e3-e3c26fbeccaa.mp3",
+    "id": "3293986",
+    "s": 69.96,
+    "e": 71.36
+   },
+   {
+    "text": "I can't teach.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/29/8225db0f-179b-453f-92bb-50f548175c42.mp3",
+    "id": "3384429",
+    "s": 140.0,
+    "e": 141.18
+   },
+   {
+    "text": "We can buy dessert.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/27/f5ba9389-58a1-4643-9ec4-3bbfcd8c96e6.mp3",
+    "id": "3413753",
+    "s": 162.48,
+    "e": 163.92
+   },
+   {
+    "text": "But it can't hurt.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/30/4b0918a8-33b1-4b9d-8d88-f54d8a1be9ea.mp3",
+    "id": "3457316",
+    "s": 195.04,
+    "e": 196.64
+   },
+   {
+    "text": "But I can't code.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/29/8225db0f-179b-453f-92bb-50f548175c42.mp3",
+    "id": "3384429",
+    "s": 101.9,
+    "e": 103.78
+   }
+  ],
+  "shadow": [
+   {
+    "text": "Anna, I can't do anything.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/29/8225db0f-179b-453f-92bb-50f548175c42.mp3",
+    "id": "3384429",
+    "s": 143.1,
+    "e": 144.7
+   },
+   {
+    "text": "I can't come to work today.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/30/4b0918a8-33b1-4b9d-8d88-f54d8a1be9ea.mp3",
+    "id": "3457316",
+    "s": 25.38,
+    "e": 27.58
+   },
+   {
+    "text": "Not everyone can write well.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/29/8225db0f-179b-453f-92bb-50f548175c42.mp3",
+    "id": "3384429",
+    "s": 171.68,
+    "e": 173.68
+   }
+  ]
+ },
+ {
+  "n": 8,
+  "kind": "spell",
+  "title": "Đánh vần tên, email, mã số",
+  "rule": [
+   "Phần 1 của IELTS luôn có đánh vần tên hoặc mã số.",
+   "Dễ nhầm nhất: A với E với I, G với J, B với V.",
+   "Double L là hai chữ L. Oh là số 0. Gõ liền, không cần cách."
+  ],
+  "type": [
+   {
+    "text": "Brown",
+    "say": "The name is Brown. B, R, O, W, N."
+   },
+   {
+    "text": "Hughes",
+    "say": "My surname is Hughes. H, U, G, H, E, S."
+   },
+   {
+    "text": "Kelsey",
+    "say": "It is on Kelsey Road. K, E, L, S, E, Y."
+   },
+   {
+    "text": "Wallace",
+    "say": "That is Wallace. W, A, double L, A, C, E."
+   },
+   {
+    "text": "Jevans",
+    "say": "Her name is Jevans. J, E, V, A, N, S."
+   },
+   {
+    "text": "BH49JW",
+    "say": "The postcode is B, H, 4, 9, J, W."
+   },
+   {
+    "text": "0774439",
+    "say": "My number is oh, seven, seven, four, four, three, nine."
+   },
+   {
+    "text": "JG18E",
+    "say": "The reference number is J, G, one, eight, E."
+   }
+  ],
+  "shadow": [
+   {
+    "text": "Can you spell that, please?"
+   },
+   {
+    "text": "That is double L, A, C, E."
+   },
+   {
+    "text": "My number is oh nine one, double five, two."
+   }
+  ]
+ },
+ {
+  "n": 9,
+  "kind": "td",
+  "title": "T và d cuối từ bị nuốt",
+  "rule": [
+   "Từ tận cùng bằng t hoặc d, từ sau bắt đầu bằng phụ âm thì t, d thường mất.",
+   "Next time nghe như \"nex time\", just look như \"jus look\".",
+   "Tai vẫn thấy một nhịp khựng nhỏ ở chỗ chữ bị nuốt."
+  ],
+  "type": [
+   {
+    "text": "Until next time.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/02/18/a82baaf4-0a91-4d43-8ab6-78f72cef8fce.mp3",
+    "id": "3126527",
+    "s": 113.16,
+    "e": 114.34
+   },
+   {
+    "text": "Maybe next summer.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/25/2dc70acb-f8c2-4e93-9e8d-e3d37348d819.mp3",
+    "id": "3397314",
+    "s": 181.24,
+    "e": 182.46
+   },
+   {
+    "text": "You just look different.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/29/8225db0f-179b-453f-92bb-50f548175c42.mp3",
+    "id": "3384429",
+    "s": 41.74,
+    "e": 43.76
+   },
+   {
+    "text": "Just the facts, Anna.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/15/6581d80f-fd20-40f9-b363-3f998c3f1142.mp3",
+    "id": "3357748",
+    "s": 137.24,
+    "e": 139.32
+   },
+   {
+    "text": "What is the last vacation?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/25/2dc70acb-f8c2-4e93-9e8d-e3d37348d819.mp3",
+    "id": "3397314",
+    "s": 156.54,
+    "e": 159.56
+   },
+   {
+    "text": "Just give me one minute.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/10/13/054d9504-47b3-4cc2-80d1-cb66fff404e4.mp3",
+    "id": "3547306",
+    "s": 65.26,
+    "e": 66.66
+   },
+   {
+    "text": "Next month is July.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/20/11279270-a48f-4bca-851e-e6477329717b.mp3",
+    "id": "3357760",
+    "s": 74.42,
+    "e": 75.76
+   },
+   {
+    "text": "They have the most meat.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/27/a8dbb32b-ada5-4441-a2d1-340924241a4b.mp3",
+    "id": "3522798",
+    "s": 110.94,
+    "e": 112.82
+   }
+  ],
+  "shadow": [
+   {
+    "text": "Let's repeat the first story.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/15/6581d80f-fd20-40f9-b363-3f998c3f1142.mp3",
+    "id": "3357748",
+    "s": 233.54,
+    "e": 235.52
+   },
+   {
+    "text": "I think they're just busy.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/11/17/a0f8f1e0-4d24-425c-8db5-0322d86f3de9.mp3",
+    "id": "3574029",
+    "s": 163.46,
+    "e": 165.12
+   },
+   {
+    "text": "I was sick last week too.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/30/4b0918a8-33b1-4b9d-8d88-f54d8a1be9ea.mp3",
+    "id": "3457316",
+    "s": 52.36,
+    "e": 54.46
+   }
+  ]
+ },
+ {
+  "n": 10,
+  "kind": "ed",
+  "title": "Đuôi -ed",
+  "rule": [
+   "Sau t, d đọc thêm một tiếng /id/: started, painted.",
+   "Sau âm không rung đọc /t/: passed. Còn lại đọc /d/: played.",
+   "Passed the test nghe gần như pass the test, nên phải dựa vào thời gian trong câu."
+  ],
+  "type": [
+   {
+    "text": "It started fine.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/08/a087a1f8-4939-4f40-8612-e99605e88caf.mp3",
+    "id": "3487865",
+    "s": 56.72,
+    "e": 58.86
+   },
+   {
+    "text": "So, you liked it?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/10/13/054d9504-47b3-4cc2-80d1-cb66fff404e4.mp3",
+    "id": "3547306",
+    "s": 216.94,
+    "e": 219.0
+   },
+   {
+    "text": "I passed my driving test.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/08/a087a1f8-4939-4f40-8612-e99605e88caf.mp3",
+    "id": "3487865",
+    "s": 6.72,
+    "e": 9.02
+   },
+   {
+    "text": "They played on the swings",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/15/e7c6ba11-8320-4bcc-8fc5-27fa4e385e23.mp3",
+    "id": "3509519",
+    "s": 94.94,
+    "e": 96.46
+   },
+   {
+    "text": "In the morning, I painted for hours.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/30/4b0918a8-33b1-4b9d-8d88-f54d8a1be9ea.mp3",
+    "id": "3457316",
+    "s": 32.98,
+    "e": 35.9
+   },
+   {
+    "text": "What happened during the first test?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/08/a087a1f8-4939-4f40-8612-e99605e88caf.mp3",
+    "id": "3487865",
+    "s": 53.64,
+    "e": 56.26
+   },
+   {
+    "text": "But I practiced and passed the second time.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/08/a087a1f8-4939-4f40-8612-e99605e88caf.mp3",
+    "id": "3487865",
+    "s": 156.92,
+    "e": 160.4
+   },
+   {
+    "text": "I wanted to tell you about my day.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/29/7202578e-98dd-4e93-8a9b-166c72f520ea.mp3",
+    "id": "3439164",
+    "s": 147.86,
+    "e": 150.32
+   }
+  ],
+  "shadow": [
+   {
+    "text": "At the festival I danced a traditional Basque dance.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/29/7202578e-98dd-4e93-8a9b-166c72f520ea.mp3",
+    "id": "3439164",
+    "s": 72.84,
+    "e": 77.04
+   },
+   {
+    "text": "They cooked a lot of traditional Basque food.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/29/7202578e-98dd-4e93-8a9b-166c72f520ea.mp3",
+    "id": "3439164",
+    "s": 90.5,
+    "e": 94.26
+   },
+   {
+    "text": "At the playground, the other children played silly games.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/15/e7c6ba11-8320-4bcc-8fc5-27fa4e385e23.mp3",
+    "id": "3509519",
+    "s": 88.28,
+    "e": 91.98
+   }
+  ]
+ },
+ {
+  "n": 11,
+  "kind": "as",
+  "title": "And, as, than trong câu so sánh",
+  "rule": [
+   "Than nghe như \"đần\" rất nhẹ, as chỉ còn \"ờz\".",
+   "Từ quan trọng nằm ngay trước than và ngay sau than.",
+   "Nghe được faster là biết đang so sánh, rồi chờ vật thứ hai."
+  ],
+  "type": [
+   {
+    "text": "Busy as usual.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/07/3cb6442c-001f-4fd7-bf37-7507a49e89e4.mp3",
+    "id": "3355785",
+    "s": 19.9,
+    "e": 21.12
+   },
+   {
+    "text": "Happy and sad are feelings.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/15/6581d80f-fd20-40f9-b363-3f998c3f1142.mp3",
+    "id": "3357748",
+    "s": 176.9,
+    "e": 179.72
+   },
+   {
+    "text": "I speak Chinese and English.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/02/869a701e-1242-4c34-a679-7a9454a770f1.mp3",
+    "id": "3355849",
+    "s": 116.48,
+    "e": 118.24
+   },
+   {
+    "text": "A bicycle is faster than a taxi.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/10/06/81890cf1-5a16-4426-87db-fdb240c750cc.mp3",
+    "id": "3535235",
+    "s": 97.4,
+    "e": 100.8
+   },
+   {
+    "text": "A car is faster than your bicycle.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/10/06/81890cf1-5a16-4426-87db-fdb240c750cc.mp3",
+    "id": "3535235",
+    "s": 104.36,
+    "e": 108.5
+   },
+   {
+    "text": "Being early is better than being late.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/10/06/81890cf1-5a16-4426-87db-fdb240c750cc.mp3",
+    "id": "3535235",
+    "s": 199.68,
+    "e": 202.32
+   },
+   {
+    "text": "Actually, it's more than a coffee shop.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/11/e0c9e4c4-584b-4bd7-a4d5-a4b1f7bdfa8f.mp3",
+    "id": "3406732",
+    "s": 9.92,
+    "e": 12.54
+   },
+   {
+    "text": "It's noisy and dirty.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/11/17/a0f8f1e0-4d24-425c-8db5-0322d86f3de9.mp3",
+    "id": "3574029",
+    "s": 128.92,
+    "e": 131.82
+   }
+  ],
+  "shadow": [
+   {
+    "text": "The metro was a lot faster than a bus",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/10/06/81890cf1-5a16-4426-87db-fdb240c750cc.mp3",
+    "id": "3535235",
+    "s": 155.74,
+    "e": 159.42
+   },
+   {
+    "text": "It has more culture than the country.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/11/17/a0f8f1e0-4d24-425c-8db5-0322d86f3de9.mp3",
+    "id": "3574029",
+    "s": 86.2,
+    "e": 88.82
+   },
+   {
+    "text": "Washington has many monuments and memorials.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/02/869a701e-1242-4c34-a679-7a9454a770f1.mp3",
+    "id": "3355849",
+    "s": 65.88,
+    "e": 69.32
+   }
+  ]
+ },
+ {
+  "n": 12,
+  "kind": "stress",
+  "title": "Từ nào mang ý chính thì đọc mạnh",
+  "rule": [
+   "Danh từ, động từ, tính từ đọc rõ. Từ nối, giới từ, đại từ đọc lướt.",
+   "Bắt được các từ mạnh là đủ hiểu ý, chỗ sót dùng ngữ pháp đoán lại.",
+   "Khi nghe, gõ nhẹ tay theo từ mạnh để giữ nhịp."
+  ],
+  "type": [
+   {
+    "text": "You should be more careful.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/16/c98eed28-bb2e-4055-9d08-6f7834b85aa9.mp3",
+    "id": "3431138",
+    "s": 26.56,
+    "e": 28.12
+   },
+   {
+    "text": "I have some photos.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/04/28/d1527ef7-587d-45b5-b3cc-fecbe37167ab.mp3",
+    "id": "3301733",
+    "s": 29.06,
+    "e": 30.58
+   },
+   {
+    "text": "It's really hot today.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/20/11279270-a48f-4bca-851e-e6477329717b.mp3",
+    "id": "3357760",
+    "s": 27.64,
+    "e": 29.56
+   },
+   {
+    "text": "They all look very different.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/05/31/b08ceeac-8274-4e2d-b678-2cd30ba31f4f.mp3",
+    "id": "3343720",
+    "s": 13.6,
+    "e": 15.64
+   },
+   {
+    "text": "it's going great.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/03/10/66b63229-1dc5-40ab-886d-1f4b891adf6b.mp3",
+    "id": "3225958",
+    "s": 19.12,
+    "e": 20.7
+   },
+   {
+    "text": "The city is exciting.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/11/17/a0f8f1e0-4d24-425c-8db5-0322d86f3de9.mp3",
+    "id": "3574029",
+    "s": 84.02,
+    "e": 85.76
+   },
+   {
+    "text": "Anna, you love to eat seafood.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/27/a8dbb32b-ada5-4441-a2d1-340924241a4b.mp3",
+    "id": "3522798",
+    "s": 143.38,
+    "e": 146.06
+   },
+   {
+    "text": "I am a little nervous.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/08/a087a1f8-4939-4f40-8612-e99605e88caf.mp3",
+    "id": "3487865",
+    "s": 86.62,
+    "e": 87.94
+   }
+  ],
+  "shadow": [
+   {
+    "text": "I can see it now.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/10/06/81890cf1-5a16-4426-87db-fdb240c750cc.mp3",
+    "id": "3535235",
+    "s": 46.9,
+    "e": 48.54
+   },
+   {
+    "text": "She has straight, light hair.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/05/31/b08ceeac-8274-4e2d-b678-2cd30ba31f4f.mp3",
+    "id": "3343720",
+    "s": 111.0,
+    "e": 112.98
+   },
+   {
+    "text": "Let's read the second story.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/15/6581d80f-fd20-40f9-b363-3f998c3f1142.mp3",
+    "id": "3357748",
+    "s": 104.32,
+    "e": 106.56
+   }
+  ]
+ },
+ {
+  "n": 13,
+  "kind": "gonna",
+  "title": "Gonna, wanna, gotta, lemme",
+  "rule": [
+   "Going to thành gonna, want to thành wanna, got to thành gotta, let me thành lemme.",
+   "Chỉ dùng khi nói. Lúc viết vẫn viết đủ.",
+   "Gõ gonna hay going to đều được tính đúng."
+  ],
+  "type": [
+   {
+    "text": "Oh, I gotta go.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/12/01/7b357de6-9247-45fd-8e49-77197599f6d5.mp3",
+    "id": "3591967",
+    "s": 11.62,
+    "e": 13.54
+   },
+   {
+    "text": "Let me see.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/05/11/f3b56fb5-23f9-4668-bae1-d98ab8967e50.mp3",
+    "id": "3323771",
+    "s": 130.74,
+    "e": 131.92
+   },
+   {
+    "text": "Just give me one minute.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/10/13/054d9504-47b3-4cc2-80d1-cb66fff404e4.mp3",
+    "id": "3547306",
+    "s": 65.26,
+    "e": 66.66
+   },
+   {
+    "text": "I'm gonna call you later."
+   },
+   {
+    "text": "Do you wanna come with us?"
+   },
+   {
+    "text": "We're gonna be late."
+   },
+   {
+    "text": "I gotta finish this today."
+   },
+   {
+    "text": "Lemme see that photo."
+   }
+  ],
+  "shadow": [
+   {
+    "text": "How is this going to help?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/29/8225db0f-179b-453f-92bb-50f548175c42.mp3",
+    "id": "3384429",
+    "s": 87.38,
+    "e": 88.76
+   },
+   {
+    "text": "What are you gonna do?"
+   },
+   {
+    "text": "I don't wanna miss the bus."
+   }
+  ]
+ },
+ {
+  "n": 14,
+  "kind": "used",
+  "title": "Used to và supposed to",
+  "rule": [
+   "Chữ d trong used to và supposed to không đọc, nghe như \"yus-tờ\".",
+   "I used to live: ngày trước có, giờ không. I am used to: đã quen.",
+   "Supposed to là đáng lẽ phải. Phần 1 và 2 của IELTS hay cài bẫy ở đây."
+  ],
+  "type": [
+   {
+    "text": "I used to live here."
+   },
+   {
+    "text": "We used to play football after school."
+   },
+   {
+    "text": "She is used to cold weather."
+   },
+   {
+    "text": "You're supposed to wait outside."
+   },
+   {
+    "text": "It's supposed to rain tomorrow."
+   },
+   {
+    "text": "He used to work in a bank."
+   },
+   {
+    "text": "I'm not used to it yet."
+   },
+   {
+    "text": "They used to be friends."
+   }
+  ],
+  "shadow": [
+   {
+    "text": "I used to get up late."
+   },
+   {
+    "text": "You're supposed to turn left here."
+   },
+   {
+    "text": "She is used to working at night."
+   }
+  ]
+ },
+ {
+  "n": 15,
+  "kind": "ve",
+  "title": "Have, has, had bị rút ngắn",
+  "rule": [
+   "I've chỉ thêm một tiếng v rất khẽ. He's có thể là he is hoặc he has.",
+   "Sau nó là động từ dạng ba như been, seen, lived thì đó là have, has.",
+   "Gõ I've hay I have đều được tính đúng."
+  ],
+  "type": [
+   {
+    "text": "I had the flu.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/30/4b0918a8-33b1-4b9d-8d88-f54d8a1be9ea.mp3",
+    "id": "3457316",
+    "s": 54.94,
+    "e": 56.26
+   },
+   {
+    "text": "Now you've got it.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/15/6581d80f-fd20-40f9-b363-3f998c3f1142.mp3",
+    "id": "3357748",
+    "s": 231.0,
+    "e": 232.84
+   },
+   {
+    "text": "I've cracked the code!",
+    "mp3": "https://voa-audio.voanews.eu/vle/2017/03/16/fdd6be45-f44e-4a0d-8231-e9cc9e710f44.mp3",
+    "id": "3763537",
+    "s": 152.56,
+    "e": 153.96
+   },
+   {
+    "text": "I had a lot of time.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2017/01/12/51393a0f-7412-4703-8f47-866cfd57955c.mp3",
+    "id": "3647264",
+    "s": 91.58,
+    "e": 93.22
+   },
+   {
+    "text": "I've just found my new goal.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2017/04/06/1f484880-f858-47b5-8e0d-37a063b34a07.mp3",
+    "id": "3773577",
+    "s": 178.78,
+    "e": 181.12
+   },
+   {
+    "text": "I've been really happy here.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2017/04/28/c26515f8-0d7c-4fb4-9646-4dfece722172.mp3",
+    "id": "3771173",
+    "s": 84.28,
+    "e": 85.9
+   },
+   {
+    "text": "I've never been to DC's zoo.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2017/03/09/d11896f1-be6c-47bf-acbc-968ebda02e96.mp3",
+    "id": "3753664",
+    "s": 153.44,
+    "e": 156.1
+   },
+   {
+    "text": "I really feel like we've met before.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2017/03/09/d11896f1-be6c-47bf-acbc-968ebda02e96.mp3",
+    "id": "3753664",
+    "s": 31.14,
+    "e": 34.3
+   }
+  ],
+  "shadow": [
+   {
+    "text": "I've never cracked a code before.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2017/03/16/fdd6be45-f44e-4a0d-8231-e9cc9e710f44.mp3",
+    "id": "3763537",
+    "s": 142.66,
+    "e": 144.96
+   },
+   {
+    "text": "I think I've seen all the museums.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2017/03/09/d11896f1-be6c-47bf-acbc-968ebda02e96.mp3",
+    "id": "3753664",
+    "s": 47.68,
+    "e": 50.98
+   },
+   {
+    "text": "I've been studying here since 2015.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2017/04/28/c26515f8-0d7c-4fb4-9646-4dfece722172.mp3",
+    "id": "3771173",
+    "s": 71.96,
+    "e": 73.76
+   }
+  ]
+ },
+ {
+  "n": 16,
+  "kind": "dy",
+  "title": "Did you thành didja",
+  "rule": [
+   "D gặp y thành \"j\": did you nghe như \"đit-chờ\" hoặc \"đi-jờ\".",
+   "T gặp y thành \"ch\": meet you nghe như \"mi-chiu\".",
+   "Nghe thấy didja ở đầu câu là câu hỏi về chuyện đã qua."
+  ],
+  "type": [
+   {
+    "text": "Nice to meet you, Ashley.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/05/31/b08ceeac-8274-4e2d-b678-2cd30ba31f4f.mp3",
+    "id": "3343720",
+    "s": 93.92,
+    "e": 95.26
+   },
+   {
+    "text": "What did you do?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/30/4b0918a8-33b1-4b9d-8d88-f54d8a1be9ea.mp3",
+    "id": "3457316",
+    "s": 57.84,
+    "e": 60.04
+   },
+   {
+    "text": "Did you find any symbols?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/21/5085086e-5053-401a-9f9c-826aabe8abcb.mp3",
+    "id": "3457248",
+    "s": 88.76,
+    "e": 90.5
+   },
+   {
+    "text": "Did you grow up on the water?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/27/a8dbb32b-ada5-4441-a2d1-340924241a4b.mp3",
+    "id": "3522798",
+    "s": 146.5,
+    "e": 147.92
+   },
+   {
+    "text": "Did you get your driver's license?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/08/a087a1f8-4939-4f40-8612-e99605e88caf.mp3",
+    "id": "3487865",
+    "s": 20.34,
+    "e": 22.32
+   },
+   {
+    "text": "Would you give me money?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2017/01/18/b97c84f3-f68d-4b35-bf71-9c369a107e82.mp3",
+    "id": "3666458",
+    "s": 199.68,
+    "e": 201.92
+   },
+   {
+    "text": "When did you start feeling sick?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/30/4b0918a8-33b1-4b9d-8d88-f54d8a1be9ea.mp3",
+    "id": "3457316",
+    "s": 108.58,
+    "e": 110.64
+   },
+   {
+    "text": "Did you forget?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2017/02/22/8e170a7e-dd5c-4c9b-b214-48b68bc68f47.mp3",
+    "id": "3723588",
+    "s": 19.6,
+    "e": 20.8
+   }
+  ],
+  "shadow": [
+   {
+    "text": "Did you pass the test the first time?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/08/a087a1f8-4939-4f40-8612-e99605e88caf.mp3",
+    "id": "3487865",
+    "s": 43.94,
+    "e": 46.74
+   },
+   {
+    "text": "Would you like to help us?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2017/04/06/1f484880-f858-47b5-8e0d-37a063b34a07.mp3",
+    "id": "3773577",
+    "s": 175.84,
+    "e": 177.18
+   },
+   {
+    "text": "and could you give me $20?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2017/01/18/b97c84f3-f68d-4b35-bf71-9c369a107e82.mp3",
+    "id": "3666458",
+    "s": 147.6,
+    "e": 150.0
+   }
+  ]
+ },
+ {
+  "n": 17,
+  "kind": "h",
+  "title": "H trong he, him, her biến mất",
+  "rule": [
+   "He, him, his, her đứng giữa câu thường mất h: tell her nghe như \"te-lờ\".",
+   "Âm còn lại dính luôn vào từ trước.",
+   "Đầu câu hoặc khi nhấn mạnh thì h vẫn đọc rõ."
+  ],
+  "type": [
+   {
+    "text": "Tell her you're here.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/02/10/56246d7b-5fa4-42d2-90b0-d403e6b46227.mp3",
+    "id": "3113733",
+    "s": 33.56,
+    "e": 34.94
+   },
+   {
+    "text": "I am very happy for her.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/15/6581d80f-fd20-40f9-b363-3f998c3f1142.mp3",
+    "id": "3357748",
+    "s": 159.56,
+    "e": 161.58
+   },
+   {
+    "text": "Give her a pound of shrimp!",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/27/a8dbb32b-ada5-4441-a2d1-340924241a4b.mp3",
+    "id": "3522798",
+    "s": 84.8,
+    "e": 86.54
+   },
+   {
+    "text": "I can't wait to catch up with her.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/12/01/7b357de6-9247-45fd-8e49-77197599f6d5.mp3",
+    "id": "3591967",
+    "s": 8.82,
+    "e": 11.34
+   },
+   {
+    "text": "Is he at home?"
+   },
+   {
+    "text": "What does he want?"
+   },
+   {
+    "text": "I told him yesterday."
+   },
+   {
+    "text": "Give him a chance."
+   }
+  ],
+  "shadow": [
+   {
+    "text": "I really want a friend like her to help me.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/05/11/f3b56fb5-23f9-4668-bae1-d98ab8967e50.mp3",
+    "id": "3323771",
+    "s": 23.64,
+    "e": 26.96
+   },
+   {
+    "text": "Tell him I called."
+   },
+   {
+    "text": "I gave her his number."
+   }
+  ]
+ },
+ {
+  "n": 18,
+  "kind": "flap",
+  "title": "T giữa hai nguyên âm nghe như d",
+  "rule": [
+   "Người Mỹ đọc water như \"wa-đờ\", city như \"xi-đi\".",
+   "Giữa hai từ cũng vậy: get it nghe như \"ge-đit\", out of như \"ao-đờv\".",
+   "Người Anh đọc t rõ hơn. IELTS có cả hai giọng nên phải quen cả hai."
+  ],
+  "type": [
+   {
+    "text": "You're out of chicken.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/27/f5ba9389-58a1-4643-9ec4-3bbfcd8c96e6.mp3",
+    "id": "3413753",
+    "s": 106.44,
+    "e": 107.84
+   },
+   {
+    "text": "I'm a little busy.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/03/25/ae6c5055-13ae-485b-995d-b347125ecf10.mp3",
+    "id": "3253185",
+    "s": 62.04,
+    "e": 63.3
+   },
+   {
+    "text": "The city is big.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/02/26/af0324f6-67c5-4c0c-ab42-abb0cd33817c.mp3",
+    "id": "3168920",
+    "s": 16.58,
+    "e": 18.82
+   },
+   {
+    "text": "Writing is easy.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/29/8225db0f-179b-453f-92bb-50f548175c42.mp3",
+    "id": "3384429",
+    "s": 168.8,
+    "e": 170.14
+   },
+   {
+    "text": "You are writing a lot.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/03/16/5d724fbc-a907-4a48-9221-c1813d248168.mp3",
+    "id": "3240468",
+    "s": 48.78,
+    "e": 50.52
+   },
+   {
+    "text": "Pete, that's a lot of followers.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/29/8225db0f-179b-453f-92bb-50f548175c42.mp3",
+    "id": "3384429",
+    "s": 161.8,
+    "e": 164.16
+   },
+   {
+    "text": "I need water, sleep",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/30/4b0918a8-33b1-4b9d-8d88-f54d8a1be9ea.mp3",
+    "id": "3457316",
+    "s": 184.26,
+    "e": 186.26
+   },
+   {
+    "text": "I do feel better.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/04/28/d1527ef7-587d-45b5-b3cc-fecbe37167ab.mp3",
+    "id": "3301733",
+    "s": 110.48,
+    "e": 112.4
+   }
+  ],
+  "shadow": [
+   {
+    "text": "There is a lot to do.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/29/7202578e-98dd-4e93-8a9b-166c72f520ea.mp3",
+    "id": "3439164",
+    "s": 154.46,
+    "e": 155.94
+   },
+   {
+    "text": "They cooked a lot of traditional Basque food.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/29/7202578e-98dd-4e93-8a9b-166c72f520ea.mp3",
+    "id": "3439164",
+    "s": 90.5,
+    "e": 94.26
+   },
+   {
+    "text": "The metro was a lot faster than a bus",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/10/06/81890cf1-5a16-4426-87db-fdb240c750cc.mp3",
+    "id": "3535235",
+    "s": 155.74,
+    "e": 159.42
+   }
+  ]
+ },
+ {
+  "n": 19,
+  "kind": "dup",
+  "title": "Hai âm giống nhau đọc làm một",
+  "rule": [
+   "Từ trước kết thúc và từ sau bắt đầu bằng cùng một âm thì chỉ đọc một lần, giữ hơi lâu hơn.",
+   "Hot today nghe như \"ho-today\", that too như \"tha-too\".",
+   "Nghe hụt một âm ở giữa hai từ thì nghĩ tới trường hợp này."
+  ],
+  "type": [
+   {
+    "text": "I'm doing great.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/05/31/b08ceeac-8274-4e2d-b678-2cd30ba31f4f.mp3",
+    "id": "3343720",
+    "s": 46.26,
+    "e": 47.44
+   },
+   {
+    "text": "it's going great.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/03/10/66b63229-1dc5-40ab-886d-1f4b891adf6b.mp3",
+    "id": "3225958",
+    "s": 19.12,
+    "e": 20.7
+   },
+   {
+    "text": "I can't teach.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/29/8225db0f-179b-453f-92bb-50f548175c42.mp3",
+    "id": "3384429",
+    "s": 140.0,
+    "e": 141.18
+   },
+   {
+    "text": "It's really hot today.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/20/11279270-a48f-4bca-851e-e6477329717b.mp3",
+    "id": "3357760",
+    "s": 27.64,
+    "e": 29.56
+   },
+   {
+    "text": "I like that too.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/02/869a701e-1242-4c34-a679-7a9454a770f1.mp3",
+    "id": "3355849",
+    "s": 129.4,
+    "e": 130.64
+   },
+   {
+    "text": "but today it's closed.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/20/11279270-a48f-4bca-851e-e6477329717b.mp3",
+    "id": "3357760",
+    "s": 13.44,
+    "e": 15.58
+   },
+   {
+    "text": "What time is it now?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/27/f5ba9389-58a1-4643-9ec4-3bbfcd8c96e6.mp3",
+    "id": "3413753",
+    "s": 28.96,
+    "e": 30.56
+   },
+   {
+    "text": "Let's not talk about yesterday.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/03/25/ae6c5055-13ae-485b-995d-b347125ecf10.mp3",
+    "id": "3253185",
+    "s": 8.88,
+    "e": 10.6
+   }
+  ],
+  "shadow": [
+   {
+    "text": "But today, I feel bored.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/05/05/a7673055-e023-4593-9372-06d61ee8afd9.mp3",
+    "id": "3312239",
+    "s": 14.32,
+    "e": 16.96
+   },
+   {
+    "text": "No, I cannot teach.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/29/8225db0f-179b-453f-92bb-50f548175c42.mp3",
+    "id": "3384429",
+    "s": 131.36,
+    "e": 133.36
+   },
+   {
+    "text": "Guess what this is?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/08/a087a1f8-4939-4f40-8612-e99605e88caf.mp3",
+    "id": "3487865",
+    "s": 2.26,
+    "e": 4.0
+   }
+  ]
+ },
+ {
+  "n": 20,
+  "kind": "vv",
+  "title": "Nguyên âm gặp nguyên âm",
+  "rule": [
+   "Sau i, e chen một tiếng y nhỏ: see it nghe như \"xi-yit\".",
+   "Sau o, u chen một tiếng w nhỏ: do it nghe như \"đu-wit\".",
+   "Không có tiếng lạ nào ở đó cả, chỉ là miệng chuyển từ âm này sang âm kia."
+  ],
+  "type": [
+   {
+    "text": "Let's do it.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/25/2dc70acb-f8c2-4e93-9e8d-e3d37348d819.mp3",
+    "id": "3397314",
+    "s": 86.9,
+    "e": 88.22
+   },
+   {
+    "text": "Let's try it.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/25/2dc70acb-f8c2-4e93-9e8d-e3d37348d819.mp3",
+    "id": "3397314",
+    "s": 85.7,
+    "e": 86.9
+   },
+   {
+    "text": "Ah, I see it.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/04/14/442a6a50-693e-411f-8cff-99e40d16614c.mp3",
+    "id": "3285228",
+    "s": 61.26,
+    "e": 63.22
+   },
+   {
+    "text": "I am great.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/02/26/af0324f6-67c5-4c0c-ab42-abb0cd33817c.mp3",
+    "id": "3168920",
+    "s": 11.58,
+    "e": 12.94
+   },
+   {
+    "text": "Yes, I am excited.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/03/16/5d724fbc-a907-4a48-9221-c1813d248168.mp3",
+    "id": "3240468",
+    "s": 24.12,
+    "e": 26.26
+   },
+   {
+    "text": "How are you these days?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/15/e7c6ba11-8320-4bcc-8fc5-27fa4e385e23.mp3",
+    "id": "3509519",
+    "s": 38.22,
+    "e": 39.62
+   },
+   {
+    "text": "They are playing a game.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/29/7202578e-98dd-4e93-8a9b-166c72f520ea.mp3",
+    "id": "3439164",
+    "s": 97.5,
+    "e": 101.18
+   },
+   {
+    "text": "She is my mom's sister.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/04/28/d1527ef7-587d-45b5-b3cc-fecbe37167ab.mp3",
+    "id": "3301733",
+    "s": 59.18,
+    "e": 61.34
+   }
+  ],
+  "shadow": [
+   {
+    "text": "May I see the studio?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/03/25/ae6c5055-13ae-485b-995d-b347125ecf10.mp3",
+    "id": "3253185",
+    "s": 50.56,
+    "e": 51.86
+   },
+   {
+    "text": "I am a little nervous.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/08/a087a1f8-4939-4f40-8612-e99605e88caf.mp3",
+    "id": "3487865",
+    "s": 86.62,
+    "e": 87.94
+   },
+   {
+    "text": "I can see it now.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/10/06/81890cf1-5a16-4426-87db-fdb240c750cc.mp3",
+    "id": "3535235",
+    "s": 46.9,
+    "e": 48.54
+   }
+  ]
+ },
+ {
+  "n": 21,
+  "kind": "was",
+  "title": "Was, were, are đọc nhẹ",
+  "rule": [
+   "Was còn \"wờz\", were còn \"wờ\", are chỉ còn \"ờ\".",
+   "Nghe wờ là chuyện đã qua, nghe ờ là chuyện bây giờ. Khác nhau đúng một tiếng w.",
+   "Cuối câu hoặc trong câu trả lời ngắn thì đọc rõ trở lại."
+  ],
+  "type": [
+   {
+    "text": "You were yelling.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/08/a087a1f8-4939-4f40-8612-e99605e88caf.mp3",
+    "id": "3487865",
+    "s": 124.46,
+    "e": 125.86
+   },
+   {
+    "text": "Where are you going?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/10/06/81890cf1-5a16-4426-87db-fdb240c750cc.mp3",
+    "id": "3535235",
+    "s": 75.5,
+    "e": 76.62
+   },
+   {
+    "text": "When I was a kid",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/15/e7c6ba11-8320-4bcc-8fc5-27fa4e385e23.mp3",
+    "id": "3509519",
+    "s": 127.94,
+    "e": 130.2
+   },
+   {
+    "text": "You were not looking.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/16/c98eed28-bb2e-4055-9d08-6f7834b85aa9.mp3",
+    "id": "3431138",
+    "s": 24.76,
+    "e": 26.16
+   },
+   {
+    "text": "Where are you from?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/02/10/56246d7b-5fa4-42d2-90b0-d403e6b46227.mp3",
+    "id": "3113733",
+    "s": 6.58,
+    "e": 7.9
+   },
+   {
+    "text": "This was a good idea.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/15/e7c6ba11-8320-4bcc-8fc5-27fa4e385e23.mp3",
+    "id": "3509519",
+    "s": 20.3,
+    "e": 22.08
+   },
+   {
+    "text": "There are three coffee shops.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/04/14/442a6a50-693e-411f-8cff-99e40d16614c.mp3",
+    "id": "3285228",
+    "s": 52.14,
+    "e": 54.18
+   },
+   {
+    "text": "It was a festival",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/29/7202578e-98dd-4e93-8a9b-166c72f520ea.mp3",
+    "id": "3439164",
+    "s": 41.7,
+    "e": 43.16
+   }
+  ],
+  "shadow": [
+   {
+    "text": "What country are you from?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/02/869a701e-1242-4c34-a679-7a9454a770f1.mp3",
+    "id": "3355849",
+    "s": 32.6,
+    "e": 34.5
+   },
+   {
+    "text": "The tickets are sold out.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/10/06/81890cf1-5a16-4426-87db-fdb240c750cc.mp3",
+    "id": "3535235",
+    "s": 174.62,
+    "e": 177.04
+   },
+   {
+    "text": "Where are we eating?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/27/f5ba9389-58a1-4643-9ec4-3bbfcd8c96e6.mp3",
+    "id": "3413753",
+    "s": 42.5,
+    "e": 43.84
+   }
+  ]
+ },
+ {
+  "n": 22,
+  "kind": "for",
+  "title": "For, from, but, that",
+  "rule": [
+   "For còn \"phờ\", from còn \"phrờm\", but mất t khi gặp phụ âm.",
+   "That nối câu thì đọc lướt \"đờt\", that chỉ vật thì đọc rõ.",
+   "Nghe but là phải tỉnh: trong IELTS, đáp án thường nằm sau but."
+  ],
+  "type": [
+   {
+    "text": "Thanks for coming.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/10/13/054d9504-47b3-4cc2-80d1-cb66fff404e4.mp3",
+    "id": "3547306",
+    "s": 33.1,
+    "e": 34.2
+   },
+   {
+    "text": "But not me.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/15/e7c6ba11-8320-4bcc-8fc5-27fa4e385e23.mp3",
+    "id": "3509519",
+    "s": 100.88,
+    "e": 102.3
+   },
+   {
+    "text": "Thanks for listening.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/04/28/d1527ef7-587d-45b5-b3cc-fecbe37167ab.mp3",
+    "id": "3301733",
+    "s": 112.74,
+    "e": 113.86
+   },
+   {
+    "text": "I'm from Bangladesh.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/02/869a701e-1242-4c34-a679-7a9454a770f1.mp3",
+    "id": "3355849",
+    "s": 34.88,
+    "e": 36.1
+   },
+   {
+    "text": "Yeah, I heard that.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/27/a8dbb32b-ada5-4441-a2d1-340924241a4b.mp3",
+    "id": "3522798",
+    "s": 40.12,
+    "e": 41.98
+   },
+   {
+    "text": "I didn't know that.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/21/5085086e-5053-401a-9f9c-826aabe8abcb.mp3",
+    "id": "3457248",
+    "s": 55.34,
+    "e": 56.52
+   },
+   {
+    "text": "Listen to that engine.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/08/a087a1f8-4939-4f40-8612-e99605e88caf.mp3",
+    "id": "3487865",
+    "s": 95.64,
+    "e": 97.4
+   },
+   {
+    "text": "I can believe that.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/15/e7c6ba11-8320-4bcc-8fc5-27fa4e385e23.mp3",
+    "id": "3509519",
+    "s": 83.6,
+    "e": 84.88
+   }
+  ],
+  "shadow": [
+   {
+    "text": "Actually, it's more than a coffee shop.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/11/e0c9e4c4-584b-4bd7-a4d5-a4b1f7bdfa8f.mp3",
+    "id": "3406732",
+    "s": 9.92,
+    "e": 12.54
+   },
+   {
+    "text": "Thanks for your time, Louis.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/02/869a701e-1242-4c34-a679-7a9454a770f1.mp3",
+    "id": "3355849",
+    "s": 131.72,
+    "e": 132.98
+   },
+   {
+    "text": "Yeah, that's not right.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/08/30/4b0918a8-33b1-4b9d-8d88-f54d8a1be9ea.mp3",
+    "id": "3457316",
+    "s": 133.12,
+    "e": 134.9
+   }
+  ]
+ },
+ {
+  "n": 23,
+  "kind": "contrast",
+  "title": "Nhấn lạ là có ý",
+  "rule": [
+   "Bình thường nhấn vào từ mang nội dung. Nhấn vào từ nhỏ như not, this, my là đang sửa ý hoặc so sánh.",
+   "This is NOT the gym: người nói đang bác điều người kia nghĩ.",
+   "Bẫy IELTS hay gặp: nói một đáp án, rồi nhấn giọng để đổi sang đáp án khác."
+  ],
+  "type": [
+   {
+    "text": "It is not a pen.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/02/26/af0324f6-67c5-4c0c-ab42-abb0cd33817c.mp3",
+    "id": "3168920",
+    "s": 38.92,
+    "e": 40.82
+   },
+   {
+    "text": "This is not a gym.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/03/10/66b63229-1dc5-40ab-886d-1f4b891adf6b.mp3",
+    "id": "3225958",
+    "s": 93.78,
+    "e": 96.28
+   },
+   {
+    "text": "this is not the gym.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/03/10/66b63229-1dc5-40ab-886d-1f4b891adf6b.mp3",
+    "id": "3225958",
+    "s": 46.86,
+    "e": 49.04
+   },
+   {
+    "text": "Go that way.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/03/10/66b63229-1dc5-40ab-886d-1f4b891adf6b.mp3",
+    "id": "3225958",
+    "s": 43.1,
+    "e": 44.56
+   },
+   {
+    "text": "I can be a writer?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/29/8225db0f-179b-453f-92bb-50f548175c42.mp3",
+    "id": "3384429",
+    "s": 177.36,
+    "e": 178.52
+   },
+   {
+    "text": "You can be a writer.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/29/8225db0f-179b-453f-92bb-50f548175c42.mp3",
+    "id": "3384429",
+    "s": 174.48,
+    "e": 176.54
+   },
+   {
+    "text": "You are not firing me.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/06/20/11279270-a48f-4bca-851e-e6477329717b.mp3",
+    "id": "3357760",
+    "s": 87.38,
+    "e": 89.42
+   },
+   {
+    "text": "but this game is called pilota.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/07/29/7202578e-98dd-4e93-8a9b-166c72f520ea.mp3",
+    "id": "3439164",
+    "s": 114.8,
+    "e": 117.3
+   }
+  ],
+  "shadow": [
+   {
+    "text": "We don't have to agree with people.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/11/17/a0f8f1e0-4d24-425c-8db5-0322d86f3de9.mp3",
+    "id": "3574029",
+    "s": 202.12,
+    "e": 205.0
+   },
+   {
+    "text": "It has more culture than the country.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/11/17/a0f8f1e0-4d24-425c-8db5-0322d86f3de9.mp3",
+    "id": "3574029",
+    "s": 86.2,
+    "e": 88.82
+   },
+   {
+    "text": "Listen to that engine.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/09/08/a087a1f8-4939-4f40-8612-e99605e88caf.mp3",
+    "id": "3487865",
+    "s": 95.64,
+    "e": 97.4
+   }
+  ]
+ },
+ {
+  "n": 24,
+  "kind": "mix",
+  "title": "Trộn tất cả ở tốc độ thường",
+  "rule": [
+   "Các câu này nói nhanh hơn, có đủ những kiểu đã học.",
+   "Nghe trọn câu một lượt rồi mới gõ, đừng dừng giữa chừng.",
+   "Sai chỗ nào thì nhìn xem đó là nối, nuốt hay đọc nhẹ, rồi nghe lại ở 0,75x."
+  ],
+  "type": [
+   {
+    "text": "I'll pay with a credit card.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/12/02/5fd0aa74-ef38-40c2-85fb-47f536c14e28.mp3",
+    "id": "3598920",
+    "s": 92.44,
+    "e": 95.44
+   },
+   {
+    "text": "and could you give me $20?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2017/01/18/b97c84f3-f68d-4b35-bf71-9c369a107e82.mp3",
+    "id": "3666458",
+    "s": 147.6,
+    "e": 150.0
+   },
+   {
+    "text": "I'll make her a gift.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2017/02/22/8e170a7e-dd5c-4c9b-b214-48b68bc68f47.mp3",
+    "id": "3723588",
+    "s": 38.36,
+    "e": 39.78
+   },
+   {
+    "text": "I'll write that on my list.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2017/03/09/d11896f1-be6c-47bf-acbc-968ebda02e96.mp3",
+    "id": "3753664",
+    "s": 87.5,
+    "e": 89.12
+   },
+   {
+    "text": "I'll put that on my list.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2017/03/09/d11896f1-be6c-47bf-acbc-968ebda02e96.mp3",
+    "id": "3753664",
+    "s": 104.44,
+    "e": 106.02
+   },
+   {
+    "text": "What did you do to your hair?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/12/02/5fd0aa74-ef38-40c2-85fb-47f536c14e28.mp3",
+    "id": "3598920",
+    "s": 153.74,
+    "e": 155.94
+   },
+   {
+    "text": "Would you be able to come downtown",
+    "mp3": "https://voa-audio.voanews.eu/vle/2017/01/18/b97c84f3-f68d-4b35-bf71-9c369a107e82.mp3",
+    "id": "3666458",
+    "s": 67.3,
+    "e": 70.52
+   },
+   {
+    "text": "It'll be faster if I go.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2017/03/03/8511524b-9e6f-4e73-9fa1-cd3f6b32b495.mp3",
+    "id": "3737352",
+    "s": 186.52,
+    "e": 188.42
+   }
+  ],
+  "shadow": [
+   {
+    "text": "Why don't you go home and take care of this?",
+    "mp3": "https://voa-audio.voanews.eu/vle/2016/12/02/5fd0aa74-ef38-40c2-85fb-47f536c14e28.mp3",
+    "id": "3598920",
+    "s": 140.72,
+    "e": 144.26
+   },
+   {
+    "text": "I've lived in Washington DC a long time.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2017/03/09/d11896f1-be6c-47bf-acbc-968ebda02e96.mp3",
+    "id": "3753664",
+    "s": 44.48,
+    "e": 47.46
+   },
+   {
+    "text": "I want you to learn all you can about spying.",
+    "mp3": "https://voa-audio.voanews.eu/vle/2017/03/16/fdd6be45-f44e-4a0d-8231-e9cc9e710f44.mp3",
+    "id": "3763537",
+    "s": 48.28,
+    "e": 51.44
+   }
+  ]
+ }
+]

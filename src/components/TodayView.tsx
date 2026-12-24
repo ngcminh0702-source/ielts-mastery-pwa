@@ -14,6 +14,8 @@ import { dayInWeek, mockSkill, weekOf } from '../services/weekPlan';
 import { requestExam } from '../services/examTypes';
 import { unfinishedEssay } from '../services/outputTasks';
 import { ExtraListen } from './listening/ExtraListen';
+import { SoundSession } from './listening/SoundSession';
+import { soundLessonOf } from '../services/soundLessons';
 import { OutputLauncher } from './output/OutputLauncher';
 import { WeekPlan } from './WeekPlan';
 import { Button } from './ui';
@@ -22,7 +24,7 @@ import type { NavTab } from '../App';
 
 const DAY_NAMES = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
-const SHORT: Record<string, string> = { vocab: 'Từ vựng', listen: 'Luyện nghe', output: 'Viết hoặc nói', focus: 'Luyện dạng yếu', drill: 'Bài học', exam: 'Làm đề', fix: 'Chữa câu sai' };
+const SHORT: Record<string, string> = { vocab: 'Từ vựng', listen: 'Luyện nghe', sound: 'Nối âm', output: 'Viết hoặc nói', focus: 'Luyện dạng yếu', drill: 'Bài học', exam: 'Làm đề', fix: 'Chữa câu sai' };
 
 export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onNavigate }) => {
   const { progress, settings, todayActiveSeconds, completeCurrentLessonDay } = useApp();
@@ -41,6 +43,7 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
   const bank = ctx.bank;
   const plan0 = useMemo(() => planDays(ctx, lessonNumber, lessonNumber)[0], [ctx, lessonNumber]);
   const { kind, tasks, target, focus, clips } = plan0;
+  const [sound, setSound] = useState<number | null>(null);
   const [showWeek, setShowWeek] = useState(false);
   const firstOfWeek = (weekOf(lessonNumber) - 1) * 7 + 1;
   const weekDays = useMemo(() => (showWeek ? planDays(ctx, firstOfWeek, firstOfWeek + 5) : []), [ctx, showWeek, firstOfWeek]);
@@ -51,6 +54,7 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
   const start = (id: TaskId) => {
     if (id === 'vocab') onNavigate('vocab');
     else if (id === 'listen') { const again = clips[0] ? null : hardestClip(ctx.packs, ctx.clipProgress); if (clips[0]) requestClip(clips[0]); else if (again) requestClip(again, true); onNavigate('listen'); }
+    else if (id === 'sound') setSound(soundLessonOf(lessonNumber));
     else if (id === 'output' || (id === 'lesson' && mock === 'Writing')) { if (bank) setOutput({ lesson: lessonNumber, minutes: plan.output ?? plan.lesson ?? 20 }); }
     else if (id === 'focus') { requestExam(focus); onNavigate('exam'); }
     else if (kind === 'exam') { requestExam(target); onNavigate('exam'); }
@@ -150,6 +154,7 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
         <Button variant="secondary" onClick={() => onNavigate('roadmap')}>Lộ trình 36 tuần</Button>
       </section>
 
+      {sound && <SoundSession n={sound} onClose={() => setSound(null)} />}
       {output && bank && <OutputLauncher lessonNumber={output.lesson} today={lessonNumber} minutes={output.minutes} bank={bank} onClose={() => setOutput(null)} />}
       {running && <SessionPlayer key={`${running.mode}-${running.lesson}`} lesson={getDuolingoLesson(running.lesson)} mode={running.mode} onClose={() => setRunning(null)} />}
     </div>

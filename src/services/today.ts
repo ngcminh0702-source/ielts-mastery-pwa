@@ -1,5 +1,6 @@
 import type { ExamAttempt, SrsItem } from '../types';
 import type { StudyDay, TaskId } from './studyLog';
+import { SOUND_MINUTES, SOUND_TITLES, soundLessonOf } from './soundLessons';
 import { isDueToday } from './srs';
 import { dayInWeek, EXAM_PHASE_FROM_WEEK, getDayKind, mockSkill, outputSlot, weekOf, type DayKind, type StudyMinutes } from './weekPlan';
 
@@ -60,7 +61,9 @@ export function planDay(lessonNumber: number, minutes: StudyMinutes): Partial<Re
   const listen = Math.min(base.listen, Math.round(rest * 0.35));
   const left = rest - vocab - listen;
   const focus = kind === 'drill' && weekOf(lessonNumber) >= EXAM_PHASE_FROM_WEEK && left >= 45 ? FOCUS_MINUTES : 0;
-  return { vocab, listen, lesson: left - focus, ...(output && { output }), ...(focus && { focus }) };
+  // Bài nối âm lấy giờ từ phần nghe. Buổi 30 phút thì hôm đó chỉ học bài nối âm.
+  const sound = soundLessonOf(lessonNumber) ? (listen - SOUND_MINUTES >= 10 ? SOUND_MINUTES : listen) : 0;
+  return { vocab, ...(listen > sound && { listen: listen - sound }), ...(sound && { sound }), lesson: left - focus, ...(output && { output }), ...(focus && { focus }) };
 }
 
 /** Mỗi đoạn nghe đủ các bước mất khoảng 12 phút. */
@@ -119,6 +122,7 @@ export function buildToday(input: {
   const all: (Omit<TodayTask, 'minutes' | 'done'> | null)[] = [
     { id: 'vocab', title: vocabTitle[0].toUpperCase() + vocabTitle.slice(1), detail: '' },
     { id: 'listen', title: input.clip ? `Nghe ${input.clip.title}` : input.hasListeningPack ? 'Nghe lại đoạn khó nhất' : 'Luyện nghe bằng audio thật', detail: !input.hasListeningPack ? 'Bấm vào để nhập gói audio trước' : [goal > 1 ? (heard && heard < goal ? `Còn ${goal - heard}/${goal} đoạn` : `${goal} đoạn`) : '', input.clip?.detail ?? ''].filter(Boolean).join('. '), blocked: !input.hasListeningPack },
+    { id: 'sound', title: `Nối âm: ${SOUND_TITLES[(soundLessonOf(input.lessonNumber) ?? 1) - 1]}`, detail: '' },
     { id: 'lesson', ...lesson[kind] },
     slot && { id: 'output', title: `${mock === 'Speaking' ? 'Thi thử Nói' : slot.skill === 'Writing' ? 'Viết' : 'Nói'}${input.outputTitle ? `: ${input.outputTitle}` : ''}`, detail: '' },
     { id: 'focus', title: input.focusTitle ? `Luyện dạng yếu: ${input.focusTitle}` : 'Luyện dạng yếu', detail: input.hasExamPack ? input.focusHint ?? '' : 'Cần nhập gói đề trước', blocked: !input.hasExamPack },
