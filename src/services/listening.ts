@@ -53,7 +53,13 @@ export function dueRelisten(packs: ListeningPack[], progress: Record<string, Cli
 /** Chọn vài câu vừa sức để chép: 4 đến 14 từ, máy nhận dạng chắc chắn, rải đều trong đoạn. */
 export function pickDictation(sentences: PackSentence[], max = 5): PackSentence[] {
   const prob = (s: PackSentence) => s.words.reduce((a, w) => a + w.p, 0) / s.words.length;
-  const fit = sentences.filter((s) => isSpeech(s) && s.words.length <= 14 && !isInstruction(s.text) && prob(s) >= 0.7);
+  const speech = sentences.filter((s) => isSpeech(s) && !isInstruction(s.text));
+  const fit = speech.filter((s) => s.words.length <= 14 && prob(s) >= 0.7);
+  // Đoạn toàn câu dài: vẫn phải có câu để chép, lấy 3 câu ngắn nhất.
+  if (!fit.length) {
+    const shortest = [...speech].sort((a, b) => a.words.length - b.words.length).slice(0, 3);
+    return speech.filter((s) => shortest.includes(s));
+  }
   if (fit.length <= max) return fit;
   const step = (fit.length - 1) / (max - 1);
   return Array.from({ length: max }, (_, i) => fit[Math.round(i * step)]);

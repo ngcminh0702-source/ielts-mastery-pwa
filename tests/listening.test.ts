@@ -60,6 +60,8 @@ describe('đoạn nghe', () => {
   it('chọn câu chép không quá dài, không quá 5 câu', () => {
     const many = Array.from({ length: 12 }, (_, i) => sentence(i, 'this is a short sentence'));
     expect(pickDictation([...many, sentence(13, Array(18).fill('word').join(' '))])).toHaveLength(5);
+    const long = [20, 16, 25, 18].map((n, i) => sentence(i, Array(n).fill('word').join(' ')));
+    expect(pickDictation(long).map((s) => s.id)).toEqual([0, 1, 3]);
   });
 });
 
