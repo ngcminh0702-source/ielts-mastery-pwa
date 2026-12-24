@@ -1,0 +1,16 @@
+/work/
+/output/
+/out/
+**/raw/
+**/transcripts/
+**/encoded/
+*.ieltspack
+*.ieltspack.tmp
+*.mp3
+*.m4a
+*.wma
+*.wav
+*.rar
+*.zip
+.venv/
+__pycache__/
