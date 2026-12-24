@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compareDictation } from '../src/services/dictation';
-import { gistWords, isInstruction, listClips, pickDictation } from '../src/services/listening';
+import { gistWords, isInstruction, listClips, pickDictation, trackName } from '../src/services/listening';
 import { parsePackManifest, type ListeningPack, type PackSentence } from '../src/services/packTypes';
 import { readZipBlob, readZipEntries } from '../src/services/zipReader';
 import { zipSync, strToU8 } from 'fflate';
@@ -56,6 +56,9 @@ describe('đoạn nghe', () => {
     const text = ref.track.sentences.map((s) => s.text.toLowerCase()).join(' ');
     expect(words).toHaveLength(8);
     for (const w of words) expect(text.includes(w.word)).toBe(w.inClip);
+  });
+  it('tên bài dễ đọc', () => {
+    expect(['IELTS11_Test1_Section2', 'ELT_IELTS17_t4_audio3', '04', 'Unit 5'].map(trackName)).toEqual(['Test 1, phần 2', 'Test 4, phần 3', 'Bài 4', 'Bài Unit 5']);
   });
   it('chọn câu chép không quá dài, không quá 5 câu', () => {
     const many = Array.from({ length: 12 }, (_, i) => sentence(i, 'this is a short sentence'));

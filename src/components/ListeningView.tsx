@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Headphones } from 'lucide-react';
 import { deletePack, useListeningPacks } from '../services/packStore';
-import { dueRelisten, isExamAudio, listClips, nextClip, readClipProgress, type ClipRef } from '../services/listening';
+import { dueRelisten, isExamAudio, listClips, nextClip, readClipProgress, type ClipRef, trackName } from '../services/listening';
 import { getTodayISO } from '../services/srs';
 import type { ListeningPack } from '../services/packTypes';
 import { ClipSession } from './listening/ClipSession';
@@ -50,7 +50,7 @@ export const ListeningView: React.FC = () => {
         <p className="text-muted">{pack.title}</p>
         {next ? (
           <>
-            <p className="mt-1 text-xl font-semibold">Bài {next.track.title.replace(/^0+(?=\d)/, '')}, đoạn {next.track.clips.indexOf(next.clip) + 1}</p>
+            <p className="mt-1 text-xl font-semibold">{trackName(next.track.title)}, đoạn {next.track.clips.indexOf(next.clip) + 1}</p>
             <p className="mt-1 text-muted">{Math.round(next.clip.end - next.clip.start)} giây audio, làm khoảng 12 phút</p>
             <Button size="lg" className="mt-5 w-full sm:w-auto sm:px-8" onClick={() => setActive({ ref: next, relisten: false })}><Headphones className="size-5" /> Nghe đoạn này</Button>
           </>
@@ -89,8 +89,8 @@ const PackRow: React.FC<{ pack: ListeningPack; current: boolean; progress: Retur
           {pack.tracks.map((t) => {
             const list = clips.filter((c) => c.track.id === t.id);
             return list.length ? (
-              <div key={t.id} className="flex flex-wrap items-center gap-1.5"><span className="w-28 shrink-0 truncate text-sm text-muted" title={t.title}>Bài {t.title.replace(/^0+(?=\d)/, '')}</span>
-                {list.map((c, i) => <button key={c.key} type="button" aria-label={`Bài ${t.title} đoạn ${i + 1}`} onClick={() => onOpen(c)} className={`size-10 rounded-md border text-sm font-semibold ${progress[c.key]?.done ? 'border-transparent bg-ok-soft text-ok' : 'border-line hover:border-brand'}`}>{i + 1}</button>)}
+              <div key={t.id} className="flex flex-wrap items-center gap-1.5"><span className="w-28 shrink-0 truncate text-sm text-muted" title={t.title}>{trackName(t.title)}</span>
+                {list.map((c, i) => <button key={c.key} type="button" aria-label={`${trackName(t.title)}, đoạn ${i + 1}`} onClick={() => onOpen(c)} className={`size-10 rounded-md border text-sm font-semibold ${progress[c.key]?.done ? 'border-transparent bg-ok-soft text-ok' : 'border-line hover:border-brand'}`}>{i + 1}</button>)}
               </div>) : null;
           })}
         </div>

@@ -40,6 +40,12 @@ export function listClips(pack: ListeningPack): ClipRef[] {
 /** Audio của đề Cambridge: nghe luyện trước là lộ đề, nên xếp sau cùng. */
 export const isExamAudio = (pack: ListeningPack): boolean => pack.id.startsWith('cam');
 
+/** Tên bài cho người đọc: "IELTS11_Test1_Section2" thành "Test 1, phần 2", "04" thành "Bài 4". */
+export function trackName(title: string): string {
+  const exam = title.match(/(?:^|[_\s])t(?:est)?\s*(\d+)[_\s]+(?:section|audio|part)\s*(\d+)/i);
+  return exam ? `Test ${exam[1]}, phần ${exam[2]}` : `Bài ${title.replace(/^0+(?=\d)/, '')}`;
+}
+
 export function nextClip(pack: ListeningPack, progress: Record<string, ClipProgress>): ClipRef | null {
   return listClips(pack).find((c) => !progress[c.key]?.done) ?? null;
 }
