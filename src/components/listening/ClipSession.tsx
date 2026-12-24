@@ -2,8 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Mic, Pause, Play, RotateCcw, Square, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { compareDictation, normalizeWord, type DictationResult } from '../../services/dictation';
-import { clipSentences, gistWords, isContentWord, pickDictation, saveClipProgress, wordsPerMinute, type ClipRef } from '../../services/listening';
-import type { PackSentence } from '../../services/packTypes';
+import { clipQuestions, clipSentences, gistWords, isContentWord, pickDictation, saveClipProgress, wordsPerMinute, type ClipRef } from '../../services/listening';
+import { isTypedAnswerCorrect } from '../../services/exercise';
+import type { PackQuestion, PackSentence } from '../../services/packTypes';
 import { addDaysISO, getTodayISO } from '../../services/srs';
 import { addToLog, markTask } from '../../services/studyLog';
 import { lookupMeaning } from '../../services/deck';
@@ -20,6 +21,7 @@ export const ClipSession: React.FC<{ target: ClipRef; relisten?: boolean; onClos
   const player = useClipPlayer(pack.id, track.file);
   const sentences = useMemo(() => clipSentences(track, clip), [track, clip]);
   const dictation = useMemo(() => pickDictation(sentences), [sentences]);
+  const questions = useMemo(() => clipQuestions(track, clip), [track, clip]);
   const [step, setStep] = useState(0);
   const [results, setResults] = useState<Record<number, DictationResult>>({});
   const [finished, setFinished] = useState(false);
@@ -75,7 +77,8 @@ export const ClipSession: React.FC<{ target: ClipRef; relisten?: boolean; onClos
           </div>
         ) : (
           <div className="rounded-xl border border-line bg-surface px-4 pb-5 pt-5 sm:px-8 sm:pt-7">
-            {step === 0 && <Gist target={target} player={player} relisten={relisten} onDone={() => (relisten ? finish() : setStep(dictation.length ? 1 : 2))} />}
+            {step === 0 && questions.length > 0 && !relisten && <Questions list={questions} target={target} player={player} onDone={() => setStep(dictation.length ? 1 : 2)} />}
+            {step === 0 && (questions.length === 0 || relisten) && <Gist target={target} player={player} relisten={relisten} onDone={() => (relisten ? finish() : setStep(dictation.length ? 1 : 2))} />}
             {step === 1 && <Dictation sentences={dictation} player={player} onDone={(r) => { setResults(r); setStep(2); }} />}
             {step === 2 && <Reveal target={target} sentences={sentences} results={results} player={player} onDone={() => setStep(3)} />}
             {step === 3 && <Shadow sentences={dictation.length ? dictation.slice(0, 3) : sentences.slice(0, 3)} player={player} onDone={finish} />}
@@ -128,6 +131,57 @@ const Gist: React.FC<{ target: ClipRef; player: ClipPlayer; relisten: boolean; o
           </div>
         </>
       )}
+    </div>
+  );
+};
+
+/** Nghe hai lượt rồi trả lời câu hỏi, giống cách làm bài IELTS: đọc câu hỏi trước, nghe sau. */
+const Questions: React.FC<{ list: PackQuestion[]; target: ClipRef; player: ClipPlayer; onDone: () => void }> = ({ list, target, player, onDone }) => {
+  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [checked, setChecked] = useState(false);
+  const isRight = (q: PackQuestion, i: number) => (q.kind === 'choice' ? answers[i] === q.answer : isTypedAnswerCorrect(answers[i] ?? '', [q.answer, ...(q.accepted ?? [])]));
+  const right = list.filter(isRight).length;
+  const set = (i: number, v: string) => setAnswers((p) => ({ ...p, [i]: v }));
+  return (
+    <div className="space-y-6">
+      <div><h2 className="text-2xl font-bold text-balance">Đọc câu hỏi rồi nghe</h2><p className="mt-2 max-w-prose leading-relaxed text-muted">Lướt qua {list.length} câu dưới đây trước, sau đó mới bấm nghe. Không cần hiểu hết cả đoạn.</p></div>
+      <PlayRange player={player} start={target.clip.start} end={target.clip.end} label="Nghe" />
+      <ol className="space-y-6">
+        {list.map((q, i) => {
+          const ok = isRight(q, i);
+          const [before, after] = q.q.split('___');
+          return (
+            <li key={i}>
+              {q.kind === 'choice' ? (
+                <fieldset disabled={checked}>
+                  <legend className="font-semibold">{i + 1}. {q.q}</legend>
+                  <div className="mt-2 grid gap-2">
+                    {(q.options ?? []).map((o) => {
+                      const on = answers[i] === o;
+                      const cls = checked ? (o === q.answer ? 'border-ok bg-ok-soft' : on ? 'border-pen bg-pen-soft' : 'border-line') : on ? 'border-brand bg-brand-soft' : 'border-line hover:border-brand';
+                      return <button key={o} type="button" aria-pressed={on} onClick={() => set(i, o)} className={`min-h-12 rounded-lg border-2 px-4 py-2 text-left ${cls}`}>{o}</button>;
+                    })}
+                  </div>
+                </fieldset>
+              ) : (
+                <label className="block font-semibold leading-loose">{i + 1}. {before}
+                  <input value={answers[i] ?? ''} disabled={checked} onChange={(e) => set(i, e.target.value)} aria-label={`Câu ${i + 1}`} autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} className={`mx-1 h-11 w-40 max-w-full rounded-lg border-2 bg-surface px-3 font-normal focus:border-brand focus:outline-none ${checked ? (ok ? 'border-ok bg-ok-soft' : 'border-pen bg-pen-soft') : 'border-line'}`} />{after}
+                </label>
+              )}
+              {checked && (
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <p className="min-w-0 flex-1 basis-60 text-sm"><span className={`font-semibold ${ok ? 'text-ok' : 'text-pen'}`}>{ok ? 'Đúng.' : `Đáp án: ${q.answer}.`}</span> {q.vi}</p>
+                  <Button size="sm" variant="secondary" disabled={player.status !== 'ready'} onClick={() => { const s = target.track.sentences[q.sentence]; void player.play(Math.max(0, s.start - 0.12), s.end + 0.15); }}><Play className="size-4" /> Nghe chỗ này</Button>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p aria-live="polite" className="font-medium">{checked ? `Đúng ${right}/${list.length}` : ''}</p>
+        {checked ? <Button size="lg" onClick={onDone}>Sang bước chép câu</Button> : <Button size="lg" onClick={() => { player.stop(); setChecked(true); }}>Kiểm tra</Button>}
+      </div>
     </div>
   );
 };

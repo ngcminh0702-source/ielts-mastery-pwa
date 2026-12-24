@@ -26,8 +26,8 @@ describe('dạng câu hỏi', () => {
     expect(Object.keys(p2)).toHaveLength(13);
   });
   it('tên dạng câu của đề gõ sẵn', () => {
-    expect(['T/F/NG', 'Y/N/NG', 'Matching Headings', 'Multiple Choice', 'Form Completion', 'Map', 'Matching Features', '???'].map(typeFromName))
-      .toEqual(['tfng', 'ynng', 'heading', 'choice', 'gap', 'map', 'matching', 'other']);
+    expect(['T/F/NG', 'Y/N/NG', 'Matching Headings', 'Multiple Choice', 'Form Completion', 'Map', 'Matching Features', 'Sentence Endings', '???'].map(typeFromName))
+      .toEqual(['tfng', 'ynng', 'heading', 'choice', 'gap', 'map', 'matching', 'matching', 'other']);
   });
 });
 

@@ -40,7 +40,7 @@ try {
           }
           return name;
         });
-        const part = { skill: p.skill, part: p.part, from: p.from, to: p.to, pages };
+        const part = { skill: p.skill, part: p.part, from: p.from, to: p.to, pages, ...(p.types ? { types: p.types } : {}) };
         if (p.skill === 'Listening') {
           const src = join(base, p.audio);
           check(existsSync(src), `Thiếu audio ${src}`);

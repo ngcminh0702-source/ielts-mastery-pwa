@@ -6,6 +6,7 @@ import { fetchAvailableGeminiModels, RECOMMENDED_GEMINI_MODELS } from '../servic
 import { downloadIcsFile, generateStudyIcs } from '../services/icsExport';
 import { deletePack, useListeningPacks } from '../services/packStore';
 import { PackImport } from './listening/PackImport';
+import { PlacementTest } from './PlacementTest';
 import { Button, Dialog } from './ui';
 
 const field = 'mt-1 h-11 w-full rounded-lg border-2 border-line bg-surface px-3 text-base font-normal focus:border-brand focus:outline-none';
@@ -27,6 +28,7 @@ export const SettingsView: React.FC = () => {
   const [restoreError, setRestoreError] = useState('');
   const [models, setModels] = useState<string[]>([]);
   const [modelNote, setModelNote] = useState('');
+  const [placement, setPlacement] = useState(false);
 
   const restore = () => {
     if (!pending) return;
@@ -55,10 +57,12 @@ export const SettingsView: React.FC = () => {
   return (
     <div className="mx-auto max-w-3xl">
       <h1 className="text-3xl font-bold">Cài đặt</h1>
+      {placement && <PlacementTest onClose={() => setPlacement(false)} />}
       <Group title="Học">
         <Row label="Mỗi ngày học bao lâu" hint="Đổi số câu, số từ mới và số phút nghe">
           <div className="flex flex-wrap gap-1" role="group" aria-label="Số phút mỗi ngày"><Button size="sm" variant={settings.autoMinutes ? 'primary' : 'secondary'} aria-pressed={!!settings.autoMinutes} onClick={() => updateSettings({ autoMinutes: true })}>Theo lộ trình</Button>{STUDY_MINUTES.map((m) => <Button key={m} size="sm" variant={!settings.autoMinutes && settings.dailyMinutes === m ? 'primary' : 'secondary'} aria-pressed={!settings.autoMinutes && settings.dailyMinutes === m} onClick={() => updateSettings({ dailyMinutes: m })}>{m} phút</Button>)}</div>
         </Row>
+        <Row label="Kiểm tra đầu vào" hint="Khoảng 30 phút, ra tuần nên bắt đầu. Dừng giữa chừng được"><Button variant="secondary" onClick={() => setPlacement(true)}>Mở bài kiểm tra</Button></Row>
         <Row label="Hiện sẵn nghĩa tiếng Việt" hint="Nên tắt: phải bấm mới thấy nghĩa thì đỡ quen dịch trong đầu"><Switch label="Hiện sẵn nghĩa tiếng Việt" on={settings.showVietnamese} onChange={(v) => updateSettings({ showVietnamese: v })} /></Row>
         <Row label="Nền tối"><Switch label="Nền tối" on={settings.darkMode} onChange={(v) => updateSettings({ darkMode: v })} /></Row>
         <Row label="Giờ học" hint="Tải file lịch rồi mở bằng Google Calendar hoặc lịch iPhone để được nhắc">

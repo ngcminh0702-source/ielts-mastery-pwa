@@ -4,7 +4,9 @@ import type { ExamPaper } from '../types';
 export interface PackWord { w: string; s: number; e: number; p: number }
 export interface PackSentence { id: number; start: number; end: number; text: string; words: PackWord[] }
 export interface PackClip { id: string; start: number; end: number; sentenceIds: number[] }
-export interface PackTrack { id: string; title: string; file: string; durationSec: number; avgProb: number; sentences: PackSentence[]; clips: PackClip[] }
+/** Câu hỏi nghe hiểu của một bài. sentence là câu thoại chứa đáp án. */
+export interface PackQuestion { kind: 'choice' | 'gap'; q: string; options?: string[]; answer: string; accepted?: string[]; sentence: number; vi: string }
+export interface PackTrack { id: string; title: string; file: string; durationSec: number; avgProb: number; sentences: PackSentence[]; clips: PackClip[]; questions?: PackQuestion[] }
 export interface ListeningPack {
   format: 'ielts-listening-pack';
   version: 1;

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getDuolingoLesson } from '../data/duolingoPath';
@@ -9,11 +9,14 @@ import { buildToday, lessonForToday, planDay } from '../services/today';
 import { dayInWeek, mockSkill, outputSlot, weekOf } from '../services/weekPlan';
 import { focusExam, mockTarget, nextExam, requestExam, typeStats, TYPE_LABEL, weakestType } from '../services/examTypes';
 import { findSpeaking, findWriting, loadOutputBank, type OutputBank } from '../services/outputTasks';
+import { readPlacement } from '../services/placement';
 import { OutputLauncher } from './output/OutputLauncher';
 import { useListeningPacks } from '../services/packStore';
 import { Button } from './ui';
 import { SessionPlayer, type SessionMode } from './lesson/SessionPlayer';
 import type { NavTab } from '../App';
+
+const PlacementTest = lazy(() => import('./PlacementTest').then((m) => ({ default: m.PlacementTest })));
 
 const DAY_NAMES = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
@@ -23,6 +26,7 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
   const { packs, exams } = useListeningPacks();
   const [running, setRunning] = useState<{ mode: SessionMode; lesson: number } | null>(null);
   const [output, setOutput] = useState(false);
+  const [placement, setPlacement] = useState(false);
   const [bank, setBank] = useState<OutputBank | null>(null);
   useEffect(() => { loadOutputBank().then(setBank, () => undefined); }, []);
 
@@ -67,6 +71,10 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
       day,
     });
   }, [lessonNumber, lesson, minutes, progress.currentLessonDay, srsItems, packs.length, day, running, output, focus, outputTitle, examHint, focusHint]);
+
+  // Chỉ mời khi còn ở tuần đầu, hoặc khi đang làm dở. Làm xong rồi thì vào lại từ Cài đặt.
+  const testState = useMemo(readPlacement, [placement]);
+  const invite = testState ? !testState.doneAt : lessonNumber <= 7;
 
   const start = (id: TaskId) => {
     if (id === 'vocab') onNavigate('vocab');
@@ -120,6 +128,13 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
         </div>
       </section>
 
+      {invite && (
+        <section className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border border-line bg-surface px-4 py-4 sm:px-5">
+          <div className="min-w-0 flex-1 basis-64"><h2 className="font-semibold">{testState ? 'Bài kiểm tra đầu vào còn dở' : 'Chưa chắc nên học từ tuần nào?'}</h2><p className="text-sm text-muted">{testState ? 'Mở ra là làm tiếp câu đang dừng.' : 'Làm bài kiểm tra 30 phút, web gợi ý tuần bắt đầu.'}</p></div>
+          <Button variant="secondary" onClick={() => setPlacement(true)}>{testState ? 'Làm tiếp' : 'Làm thử'}</Button>
+        </section>
+      )}
+
       {tasks.length > 0 && (
         <ul className="mt-6 divide-y divide-line rounded-xl border border-line bg-surface">
           {tasks.map((t) => (
@@ -154,6 +169,7 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
         <Button variant="secondary" onClick={() => onNavigate('roadmap')}>Lộ trình 36 tuần</Button>
       </section>
 
+      {placement && <Suspense fallback={null}><PlacementTest onClose={() => setPlacement(false)} /></Suspense>}
       {output && bank && <OutputLauncher lessonNumber={lessonNumber} minutes={plan.output ?? plan.lesson ?? 20} bank={bank} onClose={() => setOutput(false)} />}
       {running && <SessionPlayer key={`${running.mode}-${running.lesson}`} lesson={getDuolingoLesson(running.lesson)} mode={running.mode} onClose={() => setRunning(null)} />}
     </div>

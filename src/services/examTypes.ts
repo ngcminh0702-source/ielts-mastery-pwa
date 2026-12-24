@@ -47,7 +47,7 @@ export function typeFromName(name: string): QuestionType {
   if (/y\s*\/\s*n|yes/.test(s)) return 'ynng';
   if (/t\s*\/\s*f|true/.test(s)) return 'tfng';
   if (/map|plan|diagram label/.test(s)) return 'map';
-  if (/match|classif/.test(s)) return 'matching';
+  if (/match|classif|ending/.test(s)) return 'matching';
   if (/multiple|choice|mcq/.test(s)) return 'choice';
   if (/complet|gap|fill|short answer|note|form|summary|table|sentence/.test(s)) return 'gap';
   return 'other';

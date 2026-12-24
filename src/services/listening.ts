@@ -1,4 +1,4 @@
-import type { ListeningPack, PackClip, PackSentence, PackTrack } from './packTypes';
+import type { ListeningPack, PackClip, PackQuestion, PackSentence, PackTrack } from './packTypes';
 import { hashString } from './exercise';
 import { normalizeWord, splitWords } from './dictation';
 
@@ -20,6 +20,10 @@ export function saveClipProgress(key: string, patch: ClipProgress): void {
 }
 
 export const clipSentences = (track: PackTrack, clip: PackClip): PackSentence[] => clip.sentenceIds.map((id) => track.sentences[id]);
+
+/** Câu hỏi có đáp án nằm trong đúng đoạn này, tối đa 5 câu, theo thứ tự nghe. */
+export const clipQuestions = (track: PackTrack, clip: PackClip, max = 5): PackQuestion[] =>
+  (track.questions ?? []).filter((q) => clip.sentenceIds.includes(q.sentence)).slice(0, max);
 
 /** Câu dặn dò của băng đề và đoạn quá ít lời thì không đem ra luyện. */
 const INSTRUCTION = /you will hear|questions? \d+|now listen|check your answers|end of (section|part)|some time to (look|read)|turn to (section|part)|answer sheet|all rights reserved|copyright|^(now )?(listen (to|and|again)|look at|write (down|the)|repeat|complete|choose) |^(unit|exercise|activity|section|part|track|chapter|test) (\d|one|two|three|four|five|six|seven|eight|nine|ten)/i;

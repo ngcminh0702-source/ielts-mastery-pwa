@@ -93,6 +93,8 @@ interface AppContextValue {
   toggleDayCompleted: (dateISO?: string) => void;
   toggleDocCompleted: (docId: string) => void;
   completeCurrentLessonDay: (minutesLogged?: number) => void;
+  /** Nhảy tới một bài trong lộ trình. Bài đã học, thẻ từ và sổ lỗi giữ nguyên. */
+  startAtLesson: (lessonNumber: number) => void;
   logPomodoro: (minutes: number, mode: PomodoroMode) => void;
   srsItems: SrsItem[];
   addSrsItem: (item: Omit<SrsItem, 'id' | 'stepIndex' | 'nextReviewDate' | 'createdAt' | 'updatedAt'> & Partial<Pick<SrsItem, 'stepIndex' | 'nextReviewDate'>>) => void;
@@ -400,6 +402,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
+  const startAtLesson = (lessonNumber: number) => {
+    const day = Math.min(252, Math.max(1, Math.round(lessonNumber)));
+    setProgress((prev) => {
+      const next: StudyProgress = { ...prev, currentLessonDay: day, currentStage: day <= 56 ? 1 : day <= 140 ? 2 : day <= 224 ? 3 : 4, updatedAt: new Date().toISOString() };
+      syncProgress(next);
+      return next;
+    });
+  };
+
   const logPomodoro = (minutes: number, mode: PomodoroMode) => {
     setProgress((prev) => {
       const today = getTodayISO();
@@ -592,6 +603,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toggleDayCompleted,
         toggleDocCompleted,
         completeCurrentLessonDay,
+        startAtLesson,
         logPomodoro,
         srsItems,
         addSrsItem,
