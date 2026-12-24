@@ -2,11 +2,11 @@ import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getDuolingoLesson } from '../data/duolingoPath';
-import { cleanTitle, getSession, getStatus, getWrongItems, setCompleted } from '../services/lessonStore';
+import { cleanTitle, getFixSet, getSession, getStatus, getWrongItems, setCompleted } from '../services/lessonStore';
 import { addDaysISO, getTodayISO } from '../services/srs';
 import { isStudied, markTask, useStudyLog, type TaskId } from '../services/studyLog';
 import { buildToday, lessonForToday, planDay } from '../services/today';
-import { dayInWeek, mockSkill, outputSlot, weekOf } from '../services/weekPlan';
+import { dayInWeek, getDayKind, mockSkill, outputSlot, weekOf } from '../services/weekPlan';
 import { focusExam, mockTarget, nextExam, requestExam, typeStats, TYPE_LABEL, weakestType } from '../services/examTypes';
 import { findSpeaking, findWriting, loadOutputBank, type OutputBank } from '../services/outputTasks';
 import { readPlacement } from '../services/placement';
@@ -61,6 +61,7 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
       coreCount: getSession(lessonNumber, minutes).core.length,
       answeredCount: status.answered,
       wrongCount: getWrongItems().length,
+      fillCount: getDayKind(lessonNumber) === 'fix' ? getFixSet(lessonNumber, minutes).fill.length : 0,
       minutes: minutes,
       srsItems,
       hasListeningPack: packs.length > 0,

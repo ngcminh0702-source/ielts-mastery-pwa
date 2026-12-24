@@ -20,7 +20,7 @@ type Item =
 const GROUP: Record<Item['kind'] | 'reading', string> = { word: 'Nghe từ, chọn nghĩa', choice: 'Ngữ pháp', dictation: 'Nghe và chép câu', reading: 'Đọc hiểu' };
 const dictId = (r: DictationRef) => `d:${r.packId}/${r.trackId}/${r.sentence}`;
 const percent = (n: number) => `${n}%`;
-const bandText = (n: number) => n.toFixed(1).replace('.', ',');
+const bandText = (n: number) => n.toFixed(1);
 
 export const PlacementTest: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const { packs, ready } = useListeningPacks();

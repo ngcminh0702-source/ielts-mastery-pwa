@@ -75,6 +75,8 @@ export function buildToday(input: {
   coreCount: number;
   answeredCount: number;
   wrongCount: number;
+  /** Ngày chữa lỗi: số câu lấy thêm cho đủ buổi. */
+  fillCount?: number;
   minutes: StudyMinutes;
   srsItems: SrsItem[];
   hasListeningPack: boolean;
@@ -98,7 +100,7 @@ export function buildToday(input: {
   const lesson: Record<Exclude<DayKind, 'rest'>, Pick<TodayTask, 'title' | 'detail'>> = {
     drill: { title: input.lessonTitle, detail: input.answeredCount > 0 && left > 0 ? `Còn ${left}/${input.coreCount} câu` : `${input.coreCount} câu` },
     exam: mock ? { title: `Thi thử: ${mockName[mock]}`, detail: input.examHint ?? 'Làm một mạch, không dừng' } : { title: 'Làm một đề', detail: input.examHint ?? 'Chọn một phần Nghe hoặc Đọc trong Thi thử' },
-    fix: { title: 'Chữa câu sai', detail: input.wrongCount ? `${input.wrongCount} câu đang chờ chữa` : 'Không còn câu sai nào' },
+    fix: { title: 'Chữa câu sai', detail: [input.wrongCount ? `${input.wrongCount} câu đang chờ chữa` : '', input.fillCount ? `${input.fillCount} câu chưa làm trong tuần` : ''].filter(Boolean).join(', ') || 'Không còn câu sai nào' },
   };
   const goal = clipGoal(plan.listen ?? 0);
   const heard = Math.min(goal, input.day?.clips ?? 0);

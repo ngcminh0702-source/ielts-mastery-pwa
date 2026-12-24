@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, X } from 'lucide-react';
 import { getResolvedTheoryCard, type DuolingoExercise, type DuolingoLessonNode } from '../../data/duolingoPath';
 import { exerciseSignature } from '../../services/exercise';
-import { cleanTitle, getSession, getWrongItems, isCompleted, markFixed, readSaved, saveAnswer, setCompleted, skillLabel } from '../../services/lessonStore';
+import { cleanTitle, getFixSet, getSession, getWrongItems, isCompleted, markFixed, readSaved, saveAnswer, setCompleted, skillLabel } from '../../services/lessonStore';
 import { getDayKind, type StudyMinutes } from '../../services/weekPlan';
 import { addToLog, markTask } from '../../services/studyLog';
 import { useApp } from '../../context/AppContext';
@@ -19,7 +19,6 @@ type Step =
   | { type: 'output'; id: string; secIdx: number };
 
 const WARMUP_COUNT = 4;
-const FIX_COUNT = 20;
 const EXTRA_COUNT = 20;
 
 function buildSteps(lesson: DuolingoLessonNode, mode: SessionMode, minutes: StudyMinutes, currentDay: number): Step[] {
@@ -28,7 +27,10 @@ function buildSteps(lesson: DuolingoLessonNode, mode: SessionMode, minutes: Stud
       .filter((w) => mode === 'fix' || w.lessonNumber !== lesson.lessonNumber)
       .slice(0, n)
       .map((w) => ({ type: 'exercise', id: `w-${w.lessonNumber}-${w.key}`, source: 'wrong', lessonNumber: w.lessonNumber, secIdx: w.secIdx, key: w.key, exercise: w.exercise }));
-  if (mode === 'fix') return wrong(FIX_COUNT);
+  if (mode === 'fix') {
+    const set = getFixSet(lesson.lessonNumber, minutes);
+    return [...wrong(set.wrong.length), ...set.fill.map((f): Step => ({ type: 'exercise', id: `f-${f.lessonNumber}-${f.key}`, source: 'main', ...f }))];
+  }
 
   const session = getSession(lesson.lessonNumber, minutes);
   const answered = readSaved(lesson.lessonNumber)?.answeredMap ?? {};
