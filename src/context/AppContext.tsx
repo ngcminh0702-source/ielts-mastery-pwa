@@ -11,6 +11,12 @@ import {
 import { STARTER_SRS_ITEMS } from '../data/roadmapData';
 import { advanceSrsItem, getTodayISO, resetSrsItem } from '../services/srs';
 import {
+  BACKUP_VERSION,
+  collectLocalStudyData,
+  parseBackup,
+  restoreLocalStudyData,
+} from '../services/backup';
+import {
   deleteErrorLogFromSupabase,
   deleteSrsItemFromSupabase,
   formatSupabaseError,
@@ -496,13 +502,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const exportBackupJson = () => {
     const payload = {
-      version: 2,
+      version: BACKUP_VERSION,
       exportedAt: new Date().toISOString(),
       progress,
       srsItems,
       translationCache,
       errorLogs,
       examHistory,
+      local: collectLocalStudyData(localStorage),
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -514,12 +521,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const importBackupJson = (jsonStr: string) => {
-    const data = JSON.parse(jsonStr);
-    if (data.progress) setProgress(data.progress);
-    if (Array.isArray(data.srsItems)) setSrsItems(data.srsItems);
-    if (data.translationCache) setTranslationCache(data.translationCache);
-    if (Array.isArray(data.errorLogs)) setErrorLogs(data.errorLogs);
-    if (Array.isArray(data.examHistory)) setExamHistory(data.examHistory);
+    const data = parseBackup(jsonStr);
+    restoreLocalStudyData(localStorage, data.local);
+    if (data.progress) setProgress({ ...DEFAULT_PROGRESS, ...(data.progress as Partial<StudyProgress>) });
+    if (Array.isArray(data.srsItems)) setSrsItems(data.srsItems as SrsItem[]);
+    if (data.translationCache) {
+      setTranslationCache(data.translationCache as Record<string, TranslationEntry>);
+    }
+    if (Array.isArray(data.errorLogs)) setErrorLogs(data.errorLogs as ErrorLogItem[]);
+    if (Array.isArray(data.examHistory)) setExamHistory(data.examHistory as ExamAttempt[]);
   };
 
   return (

@@ -6,10 +6,14 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run",
+    "check:content": "vitest run tests/content.check.ts"
   },
   "dependencies": {
+    "@fontsource/be-vietnam-pro": "^5.3.1",
     "@supabase/supabase-js": "^2.120.0",
+    "fflate": "^0.8.4",
     "lucide-react": "^1.89.0",
     "papaparse": "^5.7.1",
     "react": "^19.0.0",
@@ -24,6 +28,7 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^5.7.2",
     "vite": "^6.0.0",
-    "vite-plugin-pwa": "^2.0.0"
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
   }
 }

@@ -5,3 +5,7 @@ dist-ssr
 .env
 .env.*
 .DS_Store
+
+# Audio, lời thoại và đề sách: chỉ nằm trên máy, không bao giờ đưa lên Git
+local-packs/
+*.ieltspack
