@@ -50,6 +50,43 @@ export function trackName(title: string): string {
   return exam ? `Test ${exam[1]}, phần ${exam[2]}` : `Bài ${title.replace(/^0+(?=\d)/, '')}`;
 }
 
+/** Đoạn thuộc đề nào, ví dụ cam12-t5. Gói luyện thường thì không có. */
+export function clipTest(ref: ClipRef): string | null {
+  if (!isExamAudio(ref.pack)) return null;
+  const n = /Test (\d+)/.exec(trackName(ref.track.title))?.[1];
+  return n ? `${ref.pack.id}-t${n}` : ref.pack.id;
+}
+/** Đã làm phần Nghe của đề này trong Thi thử chưa, cả đề hay từng phần. */
+export const testHeard = (testId: string, history: { examId?: string }[]): boolean => history.some((a) => a.examId === `${testId}-Listening` || !!a.examId?.startsWith(`${testId}-Listening-p`));
+
+/** Các đoạn chưa nghe, xếp theo thứ tự nên học: gói đang chọn, gói luyện thường, rồi audio đề. */
+export function clipQueue(packs: ListeningPack[], progress: Record<string, ClipProgress>, chosen = ''): ClipRef[] {
+  const rank = (p: ListeningPack) => (p.id === chosen ? 0 : isExamAudio(p) ? 2 : 1);
+  return [...packs].sort((a, b) => rank(a) - rank(b) || a.id.localeCompare(b.id, 'en', { numeric: true })).flatMap(listClips).filter((c) => !progress[c.key]?.done);
+}
+/** Lấy vài đoạn đầu hàng. Audio của đề chưa làm thì bỏ qua để khỏi lộ đề, trừ khi người học tự chọn gói đó. */
+export function takeClips(queue: ClipRef[], history: { examId?: string }[], count: number, chosen = ''): ClipRef[] {
+  const out: ClipRef[] = [];
+  for (const c of queue) {
+    if (out.length >= count) break;
+    const test = clipTest(c);
+    if (!test || c.pack.id === chosen || testHeard(test, history)) out.push(c);
+  }
+  return out;
+}
+
+/** Đoạn đã nghe mà bắt được ít từ nhất, để nghe lại khi hết đoạn mới. */
+export function hardestClip(packs: ListeningPack[], progress: Record<string, ClipProgress>): ClipRef | null {
+  const done = packs.flatMap(listClips).filter((c) => progress[c.key]?.done);
+  return done.sort((a, b) => (progress[a.key].heardPct ?? 100) - (progress[b.key].heardPct ?? 100))[0] ?? null;
+}
+
+export const CHOSEN_KEY = 'ielts_v2_listen_pack';
+let pending: { ref: ClipRef; relisten: boolean } | null = null;
+/** Màn Hôm nay nhờ màn Luyện nghe mở thẳng một đoạn. */
+export const requestClip = (ref: ClipRef, relisten = false): void => { pending = { ref, relisten }; };
+export const takeRequestedClip = (): { ref: ClipRef; relisten: boolean } | null => { const p = pending; pending = null; return p; };
+
 export function nextClip(pack: ListeningPack, progress: Record<string, ClipProgress>): ClipRef | null {
   return listClips(pack).find((c) => !progress[c.key]?.done) ?? null;
 }

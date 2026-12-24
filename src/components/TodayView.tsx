@@ -1,89 +1,56 @@
-import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getDuolingoLesson } from '../data/duolingoPath';
-import { cleanTitle, getFixSet, getSession, getStatus, getWrongItems, setCompleted } from '../services/lessonStore';
+import { isCompleted, setCompleted } from '../services/lessonStore';
 import { addDaysISO, getTodayISO } from '../services/srs';
 import { isStudied, markTask, useStudyLog, type TaskId } from '../services/studyLog';
-import { buildToday, lessonForToday, outputMinutes, planDay } from '../services/today';
-import { dayInWeek, getDayKind, mockSkill, outputSlot, weekOf } from '../services/weekPlan';
-import { focusExam, fullExam, mockTarget, nextExam, requestExam, typeStats, TYPE_LABEL, weakestType } from '../services/examTypes';
-import { findSpeaking, findWriting, loadOutputBank, unfinishedEssay, type OutputBank } from '../services/outputTasks';
-import { readPlacement } from '../services/placement';
+import { bookOfWeek } from '../data/weekGuide';
+import { planDays } from '../services/dayPlan';
+import { hardestClip, requestClip } from '../services/listening';
+import { usePlanContext } from '../services/usePlanContext';
+import { lessonForToday, outputMinutes, planDay } from '../services/today';
+import { dayInWeek, mockSkill, weekOf } from '../services/weekPlan';
+import { requestExam } from '../services/examTypes';
+import { unfinishedEssay } from '../services/outputTasks';
 import { ExtraListen } from './listening/ExtraListen';
 import { OutputLauncher } from './output/OutputLauncher';
-import { useListeningPacks } from '../services/packStore';
+import { WeekPlan } from './WeekPlan';
 import { Button } from './ui';
 import { SessionPlayer, type SessionMode } from './lesson/SessionPlayer';
 import type { NavTab } from '../App';
 
-const PlacementTest = lazy(() => import('./PlacementTest').then((m) => ({ default: m.PlacementTest })));
-
 const DAY_NAMES = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
+const SHORT: Record<string, string> = { vocab: 'Từ vựng', listen: 'Luyện nghe', output: 'Viết hoặc nói', focus: 'Luyện dạng yếu', drill: 'Bài học', exam: 'Làm đề', fix: 'Chữa câu sai' };
+
 export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onNavigate }) => {
-  const { progress, settings, srsItems, todayActiveSeconds, completeCurrentLessonDay, examHistory } = useApp();
+  const { progress, settings, todayActiveSeconds, completeCurrentLessonDay } = useApp();
   const log = useStudyLog();
-  const { packs, exams } = useListeningPacks();
   const [running, setRunning] = useState<{ mode: SessionMode; lesson: number } | null>(null);
   // Giữ số bài và số phút lúc mở, để qua nửa đêm màn đang viết hoặc nói không bị đổi hay đóng mất.
   const [output, setOutput] = useState<{ lesson: number; minutes: number } | null>(null);
-  const [placement, setPlacement] = useState(false);
-  const [bank, setBank] = useState<OutputBank | null>(null);
-  useEffect(() => { loadOutputBank().then(setBank, () => undefined); }, []);
 
   const today = getTodayISO();
   const day = log[today];
   const lessonNumber = lessonForToday(progress.currentLessonDay || 1, day);
-  const lesson = getDuolingoLesson(lessonNumber);
   const minutes = settings.dailyMinutes;
   const plan = planDay(lessonNumber, minutes);
   const mock = mockSkill(lessonNumber);
-  const slot = outputSlot(lessonNumber);
-  const outputTitle = !bank || !slot ? '' : mock === 'Speaking' ? 'Đủ ba phần, khoảng 15 phút' : slot.skill === 'Writing' ? findWriting(bank, slot)?.topic : findSpeaking(bank, slot)?.topic;
-  // Đề của ngày làm đề và phần đề luyện dạng yếu, lấy theo lịch sử làm bài.
-  const examSkill = dayInWeek(lessonNumber) === 2 ? 'Listening' as const : 'Reading' as const;
-  const { target, focus, weak } = useMemo(() => {
-    const weakest = weakestType(typeStats(examHistory));
-    return {
-      target: mock === 'Listening' || mock === 'Reading' ? mockTarget(weekOf(lessonNumber), mock, exams) ?? fullExam(exams, examHistory, mock) : nextExam(exams, examHistory, examSkill, plan.lesson ?? 0),
-      weak: weakest,
-      focus: focusExam(exams, examHistory, weakest?.skill ?? (lessonNumber % 2 ? 'Listening' : 'Reading'), weakest?.type),
-    };
-  }, [examHistory, exams, lessonNumber, mock, examSkill, plan.lesson]);
-  const examHint = mock === 'Writing' ? 'Task 1 và Task 2, 60 phút' : target ? target.label : undefined;
-  const focusHint = !focus ? undefined : weak ? `${TYPE_LABEL[weak.type]} đang đúng ${weak.pct}%. ${focus.label}` : focus.label;
-
-  // running nằm trong danh sách để số liệu tính lại ngay khi đóng buổi học.
-  const { kind, tasks } = useMemo(() => {
-    const status = getStatus(lessonNumber, minutes, progress.currentLessonDay || 1);
-    return buildToday({
-      lessonNumber,
-      lessonTitle: cleanTitle(lesson),
-      coreCount: getSession(lessonNumber, minutes).core.length,
-      answeredCount: status.answered,
-      wrongCount: getWrongItems().length,
-      fillCount: getDayKind(lessonNumber) === 'fix' ? getFixSet(lessonNumber, minutes).fill.length : 0,
-      minutes: minutes,
-      srsItems,
-      hasListeningPack: packs.length > 0,
-      hasExamPack: !!focus,
-      outputTitle,
-      examHint,
-      focusHint,
-      day,
-    });
-  }, [lessonNumber, lesson, minutes, progress.currentLessonDay, srsItems, packs.length, day, running, output, focus, outputTitle, examHint, focusHint]);
-
-  // Chỉ mời khi còn ở tuần đầu, hoặc khi đang làm dở. Làm xong rồi thì vào lại từ Cài đặt.
-  const testState = useMemo(readPlacement, [placement]);
-  const invite = testState ? !testState.doneAt : lessonNumber <= 7;
+  const ctx = usePlanContext(running ?? output);
+  const bank = ctx.bank;
+  const plan0 = useMemo(() => planDays(ctx, lessonNumber, lessonNumber)[0], [ctx, lessonNumber]);
+  const { kind, tasks, target, focus, clips } = plan0;
+  const [showWeek, setShowWeek] = useState(false);
+  const firstOfWeek = (weekOf(lessonNumber) - 1) * 7 + 1;
+  const weekDays = useMemo(() => (showWeek ? planDays(ctx, firstOfWeek, firstOfWeek + 5) : []), [ctx, showWeek, firstOfWeek]);
+  const book = bookOfWeek(weekOf(lessonNumber));
 
   const leftover = useMemo(() => unfinishedEssay(lessonNumber), [lessonNumber, output]);
 
   const start = (id: TaskId) => {
     if (id === 'vocab') onNavigate('vocab');
-    else if (id === 'listen') onNavigate('listen');
+    else if (id === 'listen') { const again = clips[0] ? null : hardestClip(ctx.packs, ctx.clipProgress); if (clips[0]) requestClip(clips[0]); else if (again) requestClip(again, true); onNavigate('listen'); }
     else if (id === 'output' || (id === 'lesson' && mock === 'Writing')) { if (bank) setOutput({ lesson: lessonNumber, minutes: plan.output ?? plan.lesson ?? 20 }); }
     else if (id === 'focus') { requestExam(focus); onNavigate('exam'); }
     else if (kind === 'exam') { requestExam(target); onNavigate('exam'); }
@@ -117,7 +84,7 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
             <>
               <h1 className="mt-1 text-3xl font-bold text-balance sm:text-4xl">{startedAny ? `Còn khoảng ${minutesLeft} phút nữa` : `Hôm nay học ${minutesLeft} phút`}</h1>
               <Button size="lg" className="mt-6 w-full sm:w-auto sm:px-8" onClick={() => start(next.id)}>
-                {startedAny ? 'Học tiếp' : 'Bắt đầu'}: {next.id === 'lesson' && kind === 'drill' ? 'Bài học' : next.title} <ArrowRight className="size-5" />
+                {startedAny ? 'Học tiếp' : 'Bắt đầu'}: {SHORT[next.id === 'lesson' ? kind : next.id]} <ArrowRight className="size-5" />
               </Button>
             </>
           ) : (
@@ -132,13 +99,6 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
           )}
         </div>
       </section>
-
-      {invite && (
-        <section className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border border-line bg-surface px-4 py-4 sm:px-5">
-          <div className="min-w-0 flex-1 basis-64"><h2 className="font-semibold">{testState ? 'Bài kiểm tra đầu vào còn dở' : 'Chưa chắc nên học từ tuần nào?'}</h2><p className="text-sm text-muted">{testState ? 'Mở ra là làm tiếp câu đang dừng.' : 'Làm bài kiểm tra 30 phút, web gợi ý tuần bắt đầu.'}</p></div>
-          <Button variant="secondary" onClick={() => setPlacement(true)}>{testState ? 'Làm tiếp' : 'Làm thử'}</Button>
-        </section>
-      )}
 
       {leftover !== null && (
         <section className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border border-line bg-surface px-4 py-4 sm:px-5">
@@ -155,7 +115,7 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
                 <span className={`grid size-7 shrink-0 place-items-center rounded-md border-2 ${t.done ? 'border-ok bg-ok text-surface' : 'border-line'}`}>{t.done && <Check className="size-4" strokeWidth={3} />}</span>
                 <span className="min-w-0 flex-1">
                   <span className={`block font-semibold ${t.done ? 'text-muted' : ''}`}>{t.title}</span>
-                  <span className="block text-sm text-muted">{t.done ? 'Đã xong' : t.detail}</span>
+                  {t.done ? <span className="block text-sm text-muted">Đã xong</span> : <>{t.detail && <span className="block text-sm">{t.detail}</span>}{t.how && <span className="block text-sm text-muted">{t.how}</span>}</>}
                 </span>
                 <span className="shrink-0 text-sm text-muted tabular-nums">{t.minutes} phút</span>
               </button>
@@ -165,6 +125,13 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
       )}
 
       {kind !== 'rest' && <ExtraListen lesson={lessonNumber} done={!!day?.tasks.extra} />}
+
+      {kind !== 'rest' && book && <p className="mt-4 text-sm text-muted">Còn sức thì mở sách <span className="font-medium text-ink">{book.book}</span>: {book.part}. Mỗi tuần một unit, không bắt buộc.</p>}
+
+      <section className="mt-6">
+        <Button variant="secondary" aria-expanded={showWeek} onClick={() => setShowWeek((v) => !v)}>{showWeek ? 'Ẩn kế hoạch tuần' : 'Xem trước cả tuần'}</Button>
+        {showWeek && <WeekPlan days={weekDays} current={lessonNumber} isDone={(l) => l < (progress.currentLessonDay || 1) || isCompleted(l)} />}
+      </section>
 
       <section className="mt-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div>
@@ -183,7 +150,6 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
         <Button variant="secondary" onClick={() => onNavigate('roadmap')}>Lộ trình 36 tuần</Button>
       </section>
 
-      {placement && <Suspense fallback={null}><PlacementTest onClose={() => setPlacement(false)} /></Suspense>}
       {output && bank && <OutputLauncher lessonNumber={output.lesson} today={lessonNumber} minutes={output.minutes} bank={bank} onClose={() => setOutput(null)} />}
       {running && <SessionPlayer key={`${running.mode}-${running.lesson}`} lesson={getDuolingoLesson(running.lesson)} mode={running.mode} onClose={() => setRunning(null)} />}
     </div>

@@ -7,6 +7,8 @@ export interface TodayTask {
   id: TaskId;
   title: string;
   detail: string;
+  /** Một dòng cách làm. */
+  how?: string;
   minutes: number;
   done: boolean;
   /** Chưa làm được vì thiếu gói audio, không tính vào số phút còn lại. */
@@ -82,11 +84,16 @@ export function buildToday(input: {
   srsItems: SrsItem[];
   hasListeningPack: boolean;
   hasExamPack?: boolean;
+  /** Số từ mới thật sự còn để học, bỏ trống thì lấy theo mức phút. */
+  newWords?: number;
   /** Tên đề viết hoặc nói của hôm nay. */
   outputTitle?: string;
-  /** Đề nào nên làm hôm nay, dạng câu nào đang yếu. */
-  examHint?: string;
+  /** Đề làm hôm nay, đề luyện dạng yếu, dạng nào đang yếu. */
+  examTitle?: string;
+  focusTitle?: string;
   focusHint?: string;
+  /** Đoạn nghe kế tiếp. */
+  clip?: { title: string; detail: string };
   day?: StudyDay;
 }): { kind: DayKind; tasks: TodayTask[] } {
   const kind = getDayKind(input.lessonNumber);
@@ -100,17 +107,21 @@ export function buildToday(input: {
   const mockName = { Listening: 'Nghe', Reading: 'Đọc', Writing: 'Viết', Speaking: 'Nói' };
   const lesson: Record<Exclude<DayKind, 'rest'>, Pick<TodayTask, 'title' | 'detail'>> = {
     drill: { title: input.lessonTitle, detail: input.answeredCount > 0 && left > 0 ? `Còn ${left}/${input.coreCount} câu` : `${input.coreCount} câu` },
-    exam: mock ? { title: `Thi thử: ${mockName[mock]}`, detail: input.examHint ?? 'Làm một mạch, không dừng' } : { title: 'Làm một đề', detail: input.examHint ?? 'Chọn một phần Nghe hoặc Đọc trong Thi thử' },
-    fix: { title: 'Chữa câu sai', detail: [input.wrongCount ? `${input.wrongCount} câu đang chờ chữa` : '', input.fillCount ? `${input.fillCount} câu chưa làm trong tuần` : ''].filter(Boolean).join(', ') || 'Không còn câu sai nào' },
+    exam: mock === 'Writing' ? { title: 'Thi thử Viết: Task 1 và Task 2', detail: 'Bấm giờ 60 phút' }
+      : input.examTitle ? { title: `${mock ? `Thi thử ${mockName[mock]}` : 'Làm đề'}: ${input.examTitle}`, detail: mock ? 'Đủ 40 câu' : '' }
+        : { title: `${mock ? `Thi thử ${mockName[mock]}` : `Làm một đề ${dayInWeek(input.lessonNumber) === 2 ? 'Nghe' : 'Đọc'}`}`, detail: 'Chưa có gói đề trên máy này. Mở Thi thử để nhập gói hoặc chọn đề có sẵn' },
+    fix: { title: 'Chữa câu sai trong tuần', detail: [input.wrongCount ? `${input.wrongCount} câu đang chờ chữa` : '', input.fillCount ? `${input.fillCount} câu chưa làm trong tuần` : ''].filter(Boolean).join(', ') || 'Không còn câu sai nào' },
   };
   const goal = clipGoal(plan.listen ?? 0);
   const heard = Math.min(goal, input.day?.clips ?? 0);
+  const words = input.newWords ?? NEW_WORDS[input.minutes];
+  const vocabTitle = [words ? `học ${words} từ mới` : '', due || !words ? `ôn ${due ? `${due} ` : ''}từ đến hạn` : ''].filter(Boolean).join(', ');
   const all: (Omit<TodayTask, 'minutes' | 'done'> | null)[] = [
-    { id: 'vocab', title: 'Từ vựng', detail: `${due ? `${due} từ cần ôn, ` : ''}${NEW_WORDS[input.minutes]} từ mới` },
-    { id: 'listen', title: 'Luyện nghe', detail: input.hasListeningPack ? (goal === 1 ? 'Một đoạn audio thật' : heard ? `Còn ${goal - heard}/${goal} đoạn` : `${goal} đoạn audio thật`) : 'Cần nhập gói audio trước', blocked: !input.hasListeningPack },
+    { id: 'vocab', title: vocabTitle[0].toUpperCase() + vocabTitle.slice(1), detail: '' },
+    { id: 'listen', title: input.clip ? `Nghe ${input.clip.title}` : input.hasListeningPack ? 'Nghe lại đoạn khó nhất' : 'Luyện nghe bằng audio thật', detail: !input.hasListeningPack ? 'Bấm vào để nhập gói audio trước' : [goal > 1 ? (heard && heard < goal ? `Còn ${goal - heard}/${goal} đoạn` : `${goal} đoạn`) : '', input.clip?.detail ?? ''].filter(Boolean).join('. '), blocked: !input.hasListeningPack },
     { id: 'lesson', ...lesson[kind] },
-    slot && { id: 'output', title: mock === 'Speaking' ? 'Thi thử: Nói' : slot.skill === 'Writing' ? 'Viết' : 'Nói', detail: input.outputTitle ?? '' },
-    { id: 'focus', title: 'Luyện dạng yếu', detail: input.focusHint ?? 'Một phần đề, 20 phút', blocked: !input.hasExamPack },
+    slot && { id: 'output', title: `${mock === 'Speaking' ? 'Thi thử Nói' : slot.skill === 'Writing' ? 'Viết' : 'Nói'}${input.outputTitle ? `: ${input.outputTitle}` : ''}`, detail: '' },
+    { id: 'focus', title: input.focusTitle ? `Luyện dạng yếu: ${input.focusTitle}` : 'Luyện dạng yếu', detail: input.hasExamPack ? input.focusHint ?? '' : 'Cần nhập gói đề trước', blocked: !input.hasExamPack },
   ];
   return { kind, tasks: all.flatMap((t) => (t && plan[t.id] ? [{ ...t, minutes: plan[t.id]!, done: !!done[t.id] && (t.id !== 'listen' || heard >= goal) }] : [])) };
 }

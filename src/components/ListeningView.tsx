@@ -1,24 +1,25 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Headphones } from 'lucide-react';
+import { useApp } from '../context/AppContext';
 import { deletePack, useListeningPacks } from '../services/packStore';
-import { dueRelisten, isExamAudio, listClips, nextClip, readClipProgress, type ClipRef, trackName } from '../services/listening';
+import { CHOSEN_KEY, clipQueue, dueRelisten, isExamAudio, listClips, nextClip, readClipProgress, takeClips, takeRequestedClip, type ClipRef, trackName } from '../services/listening';
 import { getTodayISO } from '../services/srs';
 import type { ListeningPack } from '../services/packTypes';
 import { ClipSession } from './listening/ClipSession';
 import { PackImport } from './listening/PackImport';
 import { Button, Card, Meter } from './ui';
 
-const CHOSEN_KEY = 'ielts_v2_listen_pack';
-
 export const ListeningView: React.FC = () => {
   const { ready, packs } = useListeningPacks();
-  const [active, setActive] = useState<{ ref: ClipRef; relisten: boolean } | null>(null);
+  const [active, setActive] = useState<{ ref: ClipRef; relisten: boolean } | null>(takeRequestedClip);
+  const { examHistory } = useApp();
   const [chosen, setChosen] = useState(() => localStorage.getItem(CHOSEN_KEY) ?? '');
   const progress = useMemo(readClipProgress, [active, packs]);
   const inOrder = useMemo(() => [...packs].sort((a, b) => Number(isExamAudio(a)) - Number(isExamAudio(b))), [packs]);
-  const pack = packs.find((p) => p.id === chosen) ?? inOrder.find((p) => nextClip(p, progress)) ?? inOrder[0];
+  const upcoming = useMemo(() => takeClips(clipQueue(packs, progress, chosen), examHistory, 1, chosen)[0], [packs, progress, chosen, examHistory]);
+  const pack = packs.find((p) => p.id === chosen) ?? upcoming?.pack ?? inOrder[0];
   const due = useMemo(() => dueRelisten(packs, progress, getTodayISO()), [packs, progress]);
-  const next = pack ? nextClip(pack, progress) : null;
+  const next = !pack ? null : upcoming?.pack.id === pack.id ? upcoming : nextClip(pack, progress);
 
   if (!ready) return <p className="py-10 text-center text-muted">Đang mở các gói audio…</p>;
   if (!pack) {
@@ -67,7 +68,7 @@ export const ListeningView: React.FC = () => {
 
       {active && (
         <ClipSession key={`${active.ref.key}-${active.relisten}`} target={active.ref} relisten={active.relisten} onClose={() => setActive(null)}
-          onNext={() => { const fresh = readClipProgress(); const again = dueRelisten(packs, fresh, getTodayISO())[0]; const n = nextClip(pack, fresh); setActive(active.relisten && again ? { ref: again, relisten: true } : n ? { ref: n, relisten: false } : null); }} />
+          onNext={() => { const fresh = readClipProgress(); const again = dueRelisten(packs, fresh, getTodayISO())[0]; const n = takeClips(clipQueue(packs, fresh, chosen), examHistory, 1, chosen)[0]; setActive(active.relisten && again ? { ref: again, relisten: true } : n ? { ref: n, relisten: false } : null); }} />
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+import { lessonName } from '../data/weekGuide';
 import { DUOLINGO_LESSONS, type DuolingoLessonNode } from '../data/duolingoPath';
 import { exerciseSignature } from './exercise';
 import { coreSize } from './today';
@@ -103,5 +104,4 @@ export const skillLabel = (s: string): string => SKILL_VI[s] ?? s;
 
 /** "LESSON 01: Be Simple Present, … (~100 câu)" → "Be Simple Present, …" */
 export const cleanTitle = (lesson: DuolingoLessonNode): string =>
-  lesson.title.replace(/^LESSON\s+\d+:\s*/i, '').replace(/\s*\(?~?\s*\d+\s*câu\)?\s*\)?\s*$/i, (m) => (m.includes('(') ? '' : m.trim().endsWith(')') ? ')' : '')).trim();
-export const cleanUnit = (lesson: DuolingoLessonNode): string => lesson.unitTitle.replace(/^(Tuần\s+\d+|Tháng[^—]*)\s*—\s*/i, '').trim();
+  lessonName(lesson.lessonNumber) || lesson.title.replace(/^LESSON\s+\d+:\s*/i, '').replace(/\s*\(?~?\s*\d+\s*câu\)?\s*\)?\s*$/i, (m) => (m.includes('(') ? '' : m.trim().endsWith(')') ? ')' : '')).trim();

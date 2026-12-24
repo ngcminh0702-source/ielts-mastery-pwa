@@ -1,0 +1,130 @@
+import { dayInWeek, weekOf } from '../services/weekPlan';
+
+/** Tên từng buổi luyện câu, tuần 1 đến 16 đủ 6 ngày, từ tuần 17 chỉ có ngày 1, 3, 5. */
+const NAMES: string[][] = [
+  ['Động từ be và hiện tại đơn', 'Hiện tại đơn với động từ thường', 'Hiện tại tiếp diễn', 'Quá khứ đơn, động từ bất quy tắc', 'Hiện tại hoàn thành và quá khứ đơn', 'Câu bị động khi tả quy trình'],
+  ['Will và be going to', 'Must, have to, should, might', 'Tương lai tiếp diễn và tương lai hoàn thành', 'Đoán chuyện đã qua: must have, can\'t have', 'Đáng lẽ nên làm: should have, had better', 'Sắp sửa: be about to, mệnh đề thời gian'],
+  ['Danh từ đếm được và không đếm được', 'A, an, the và khi nào bỏ trống', 'Much, many, some, any, few, little', 'One, another, other và ôn go, bring', 'Hòa hợp chủ ngữ với động từ', 'In, on, at cho nơi chốn và thời gian'],
+  ['Câu điều kiện loại 0 và 1, unless', 'Câu điều kiện loại 2 và 3', 'Đảo ngữ trong câu điều kiện', 'I wish, if only và điều kiện trộn', 'Provided, as long as, in case', 'Tìm lỗi sai trong câu điều kiện'],
+  ['Mệnh đề quan hệ who, which, that, whose', 'Where, when, why và giới từ + which', 'Rút gọn mệnh đề quan hệ', 'Dùng which để nói về cả câu trước', 'Phân biệt what với which, that', 'Mệnh đề phân từ chỉ thời gian, lý do'],
+  ['So sánh hơn và so sánh nhất', 'As...as và càng... càng...', 'Although, even though và despite', 'Whereas, while, however khi so sánh', 'So...that, such...that, too, enough', 'Tính từ và trạng từ, hard và hardly'],
+  ['Động từ thêm -ing sau những từ nào', 'To + động từ', 'Cùng từ mà -ing với to khác nghĩa', 'Used to và be used to', 'Luyện trộn -ing và to', 'Nói về một nơi đã đến'],
+  ['Ôn các thì và câu bị động', 'Ôn modal, điều kiện, quan hệ', 'Ôn so sánh, nhượng bộ, -ing và to', 'Bài nghe ngắn kiểm tra cuối chặng', 'Đọc hiểu và cách viết lại câu', 'Ôn nền tảng Viết và Nói'],
+  ['Mệnh đề danh từ that, whether, what', 'Mệnh đề danh từ làm chủ ngữ, tân ngữ', 'Tường thuật lời người khác', 'Hòa hợp chủ vị trong câu dài', 'Cấu trúc song song', 'Cụm từ về giáo dục mầm non'],
+  ['Người ta cho rằng: It is believed that', 'Bị động tường thuật ở quá khứ', 'Nhờ ai làm: have, get something done', 'Từ tả xu hướng trên biểu đồ', 'Gấp đôi, nhiều hơn hẳn: twice as, far more', 'Nói giảm cho chắc: may, tend to, seem'],
+  ['Mệnh đề quan hệ có dấu phẩy', 'Giới từ + which, whom', 'Rút gọn mệnh đề quan hệ, nâng cao', 'Will be doing và will have done', 'Most of which, some of whom', 'Từ nối trang trọng trong bài viết'],
+  ['Ôn mệnh đề danh từ, chủ đề giáo dục', 'Ôn bị động tường thuật và Task 1', 'Ôn mệnh đề quan hệ, chủ đề công nghệ', 'Cách làm ba dạng đọc hay gặp', 'Bẫy trong Nghe phần 2 và 3', 'Một bài Task 1 và Nói phần 2, 3'],
+  ['Đảo ngữ và bẫy all, some, only', 'Tả bản đồ thay đổi qua thời gian', 'Nói đúng nguyên nhân và kết quả', 'Thiếu nước và giải pháp nông nghiệp', 'Kinh tế tuần hoàn, giảm rác nhựa', 'Thiên tai khí hậu và hợp tác quốc tế'],
+  ['Mệnh đề phân từ, chủ đề quảng cáo', 'Biến động từ thành danh từ', 'Giải trí truyền thống và giải trí số', 'Người nổi tiếng và giới trẻ', 'Podcast và làm nhiều việc một lúc', 'Kiểm duyệt và tự do ngôn luận'],
+  ['Câu nhấn mạnh It is... that', 'Đảo ngữ phủ định, chủ đề giá cả', 'Tuần làm việc bốn ngày', 'Thanh niên thất nghiệp và chuẩn bị nghề', 'Toàn cầu hóa và cửa hàng địa phương', 'Tiền bạc, hạnh phúc và cơ hội'],
+  ['Tổng ôn ngữ pháp tháng 3 và 4', 'Đọc: đúng sai, tiêu đề đoạn', 'Nghe phần 3, 4 và điền ghi chú', 'Tổng ôn Task 1: biểu đồ, bản đồ, quy trình', 'Nói phần 2 và 3 cho trôi', 'Dàn ý năm kiểu bài Task 2'],
+  ['Biểu đồ đường: một và hai xu hướng', '', 'Biểu đồ cột có thay đổi theo thời gian', '', 'Biểu đồ đường kèm cột'],
+  ['Biểu đồ tròn: tả phần và tỉ lệ', '', 'Bảng số liệu: cao nhất, thấp nhất', '', 'Biểu đồ tròn kèm cột'],
+  ['Quy trình sản xuất: làm gạch', '', 'Quy trình tự nhiên: vòng tuần hoàn nước', '', 'Bản đồ xưa và nay'],
+  ['Ôn biểu đồ đường, có bấm giờ', '', 'Ôn biểu đồ tròn và tỉ lệ', '', ''],
+  ['Môi trường: việc của cá nhân hay nhà nước', '', 'Giáo dục: đại học có nên miễn phí', '', 'Tội phạm: phạt tù hay cải tạo'],
+  ['Thành phố lớn hay nông thôn', '', 'Sức khỏe: thuế đồ ngọt', '', 'Công nghệ: điện thoại và các mối quan hệ'],
+  ['Gia đình nhỏ hay nhiều thế hệ', '', 'Văn hóa: ngôn ngữ chung và bản sắc', '', 'Giao thông công cộng hay ô tô riêng'],
+  ['Việc làm: máy thay người', '', 'Truyền thông: tin thật và tin giả', '', ''],
+  ['Có nên chi tiền cho vũ trụ', '', 'Du lịch và di sản địa phương', '', 'Quảng cáo nhắm vào trẻ em'],
+  ['Tiền công cho nghệ thuật', '', 'Lương của vận động viên đỉnh cao', '', 'Tiếng Anh toàn cầu và giọng địa phương'],
+  ['Dân số già', '', 'Bình đẳng nam nữ ở chỗ làm', '', 'Khủng hoảng nhà ở'],
+  ['Lãng phí thức ăn và nông sản địa phương', '', 'Khoa học và đạo đức', '', ''],
+  ['Đọc hiểu: quần áo cũ được dùng lại', '', 'Đọc hiểu: hồi sinh một dòng sông', '', 'Đọc hiểu: làm từng việc một'],
+  ['Đọc hiểu: thời mỗi thị trấn một giờ riêng', '', 'Đọc hiểu: thức ăn đi đâu', '', 'Đọc hiểu: học nhạc cụ khi đã lớn'],
+  ['Đọc hiểu: nhà chịu được động đất', '', 'Đọc hiểu: cà phê đi khắp thế giới', '', 'Đọc hiểu: bộ lọc nước của tự nhiên'],
+  ['Đọc hiểu: viết tay hay gõ phím', '', 'Đọc hiểu: chim di cư tìm đường', '', ''],
+  ['Đọc hiểu: ngân hàng hạt giống', '', 'Đọc hiểu: có nên giữ sở thú', '', 'Đọc hiểu: vì sao có thói quen bền'],
+  ['Đọc hiểu: sống dưới lòng phố', '', 'Đọc hiểu: tàu điện quay lại', '', 'Đọc hiểu: mạng lưới ngầm trong rừng'],
+  ['Đọc hiểu: chỗ để sáng tạo', '', 'Đọc hiểu: giá của muối', '', ''],
+  ['Đọc hiểu: cái gì còn lại khi dịch', '', 'Đọc hiểu: chia nhau mẻ cá', '', 'Đọc hiểu: đồ dùng cho người già'],
+];
+export const lessonName = (lessonNumber: number): string => NAMES[weekOf(lessonNumber) - 1]?.[dayInWeek(lessonNumber) - 1] ?? '';
+
+/** Chủ đề và mục tiêu của tuần: học xong thì làm được gì. */
+export const WEEK_GOALS: [string, string][] = [
+  ['Các thì cơ bản', 'Nói được mình là ai, hôm nay làm gì, hôm qua đã làm gì.'],
+  ['Nói về tương lai và phỏng đoán', 'Nói được kế hoạch, điều nên làm và điều có thể xảy ra.'],
+  ['Danh từ, mạo từ, giới từ', 'Bớt quên a, an, the và s số nhiều khi viết.'],
+  ['Câu điều kiện', 'Viết được câu "nếu... thì..." cho chuyện thật và chuyện tưởng tượng.'],
+  ['Mệnh đề quan hệ', 'Ghép hai câu ngắn thành một câu dài mà vẫn đúng.'],
+  ['So sánh và nhượng bộ', 'So sánh hai thứ và nêu được ý trái ngược.'],
+  ['-ing hay to', 'Chọn đúng dạng động từ, kể được một chuyến đi.'],
+  ['Ôn cuối chặng 1', 'Làm lại được các dạng ngữ pháp của 7 tuần đầu mà ít phải nghĩ.'],
+  ['Giáo dục', 'Thuật lại ý người khác, đọc lướt để chọn tiêu đề đoạn.'],
+  ['Sức khỏe', 'Tả được số liệu tăng giảm và dùng câu bị động trang trọng.'],
+  ['Công nghệ', 'Hiểu câu dài có mệnh đề quan hệ khi đọc và nghe.'],
+  ['Ôn tháng 3', 'Nối được ngữ pháp với đủ bốn kỹ năng.'],
+  ['Môi trường', 'Tránh bẫy TRUE, FALSE, NOT GIVEN và tả được bản đồ.'],
+  ['Truyền thông', 'Nghe bài giảng phần 4 mà không lạc.'],
+  ['Việc làm và kinh tế', 'Phân biệt ý người viết với sự thật trong bài.'],
+  ['Ôn cuối tháng 4', 'Dựng được dàn ý cho cả năm kiểu bài Task 2.'],
+  ['Biểu đồ đường và cột', 'Viết được mở bài và nhận xét chung của Task 1.'],
+  ['Biểu đồ tròn và bảng', 'Chọn đúng số liệu đáng nói, không liệt kê hết.'],
+  ['Quy trình và bản đồ', 'Tả từng bước theo thứ tự và chỗ đã đổi trên bản đồ.'],
+  ['Thi thử lần 1', 'Biết mình đang ở band nào và dạng câu nào yếu nhất.'],
+  ['Môi trường, giáo dục, tội phạm', 'Có sẵn hai ý mỗi bên cho ba chủ đề Task 2.'],
+  ['Thành phố, sức khỏe, công nghệ', 'Viết thân bài có ý, lý do và ví dụ.'],
+  ['Gia đình, văn hóa, giao thông', 'Viết được bài nêu lợi và hại.'],
+  ['Thi thử lần 2', 'So với lần 1 xem kỹ năng nào lên, kỹ năng nào đứng yên.'],
+  ['Vũ trụ, du lịch, quảng cáo', 'Dùng câu phức mà không sai ngữ pháp.'],
+  ['Nghệ thuật, thể thao, ngôn ngữ', 'Trả lời Nói phần 3 từ ba câu trở lên.'],
+  ['Dân số, bình đẳng, nhà ở', 'Viết Task 2 xong trong 40 phút.'],
+  ['Thi thử lần 3', 'Chữa hết lỗi của đề thi thử trong tuần.'],
+  ['Tăng tốc đọc', 'Đọc xong một bài và trả lời trong 20 phút.'],
+  ['Tăng tốc nghe', 'Nghe một lượt, không dừng, sót câu nào bỏ câu đó.'],
+  ['Giữ nhịp dài', 'Ngồi làm trọn một đề mà không mất tập trung.'],
+  ['Thi thử lần 4', 'Đạt mức tối thiểu để vào chặng cuối.'],
+  ['Vá chỗ yếu', 'Dồn sức cho dạng câu sai nhiều nhất.'],
+  ['Vá chỗ yếu, tiếp', 'Dạng yếu nhất đúng từ 70%.'],
+  ['Thi thử lần cuối', 'Làm đủ bốn kỹ năng như ngày thi.'],
+  ['Giữ phong độ', 'Ôn nhẹ, ngủ đủ, không học thứ mới.'],
+];
+
+/** Điều kiện qua chặng. Điểm quy đổi band là ước lượng, bảng thật thay đổi theo từng đề. */
+export const STAGE_PASS: { to: number; text: string }[] = [
+  { to: 8, text: 'Qua chặng khi: học đủ 5 buổi mỗi tuần, bài học đúng từ 75%, chép câu nghe được từ 60% số từ.' },
+  { to: 20, text: 'Qua chặng khi: đề thi thử tuần 20 đúng từ 18/40 phần Nghe và 19/40 phần Đọc, khoảng band 5.5.' },
+  { to: 32, text: 'Qua chặng khi: đề thi thử tuần 32 đúng từ 26/40 phần Nghe và 27/40 phần Đọc, khoảng band 6.5.' },
+  { to: 36, text: 'Đích: đúng từ 30/40 cả Nghe và Đọc, khoảng band 7.0. Chưa tới thì lùi ngày thi, đừng thi vội.' },
+];
+export const passOfWeek = (week: number): string => (STAGE_PASS.find((s) => week <= s.to) ?? STAGE_PASS[STAGE_PASS.length - 1]).text;
+
+/** Sách kèm theo tuần, không bắt buộc. Số trang đã tra trong bản OCR. */
+const BOOKS: Record<number, [string, string]> = {
+  9: ['Collins Listening for IELTS', 'Unit 5 Starting university, trang 40'],
+  10: ['Collins Listening for IELTS', 'Unit 9 At the gym, trang 72'],
+  11: ['Collins Listening for IELTS', 'Unit 7 Alternative energy, trang 56'],
+  12: ['Collins Listening for IELTS', 'Unit 1 On the move, trang 8'],
+  13: ['Collins Listening for IELTS', 'Unit 3 Climate, trang 24'],
+  14: ['Collins Listening for IELTS', 'Unit 6 Fame, trang 48'],
+  15: ['Collins Listening for IELTS', 'Unit 10 At the office, trang 80'],
+  16: ['Collins Listening for IELTS', 'Unit 2 Being young, trang 16'],
+  17: ['Collins Writing for IELTS', 'Unit 2 Diet and nutrition, tả biểu đồ đường, trang 16'],
+  18: ['Collins Writing for IELTS', 'Unit 6 The Internet, đọc bảng số liệu, trang 48'],
+  19: ['Collins Writing for IELTS', 'Unit 4 Biodiversity, tả quy trình, trang 32'],
+  20: ['Collins Writing for IELTS', 'Unit 7 Consumer spending, hai hình một bài, trang 56'],
+  21: ['Collins Reading for IELTS', 'Unit 4 Water, trang 34'],
+  22: ['Collins Reading for IELTS', 'Unit 2 Healthcare, trang 16'],
+  23: ['Collins Writing for IELTS', 'Unit 8 Children and parents, trang 64'],
+  24: ['Collins Reading for IELTS', 'Unit 7 The job market, trang 60'],
+  25: ['Collins Reading for IELTS', 'Unit 10 On the move, trang 86'],
+  26: ['Collins Writing for IELTS', 'Unit 5 Global English, trang 40'],
+  27: ['Collins Writing for IELTS', 'Unit 9 An ageing population, trang 72'],
+  28: ['Collins Reading for IELTS', 'Unit 6 Scientists at work, trang 50'],
+  29: ['Collins Reading for IELTS', 'Unit 8 Twenty-somethings, dạng TRUE, FALSE, NOT GIVEN, trang 68'],
+  30: ['Collins Listening for IELTS', 'Unit 11 Local languages, trang 88'],
+  31: ['Collins Writing for IELTS', 'Unit 10 Fame, tránh lặp từ, trang 80'],
+  32: ['Collins Writing for IELTS', 'Unit 11 The car, tự soát lỗi, trang 88'],
+  33: ['Collins Reading for IELTS', 'Unit 12 Practice test, trang 102'],
+  34: ['Collins Writing for IELTS', 'Unit 12 Practice test, trang 96'],
+};
+export const bookOfWeek = (week: number): { book: string; part: string } | null => (BOOKS[week] ? { book: BOOKS[week][0], part: BOOKS[week][1] } : null);
+
+/** Số bài mp3 in cạnh từng trang của Basic IELTS Listening. Bài nào OCR đọc không ra thì để trống. */
+const BASIC_PAGE: Record<number, number> = {
+  2: 10, 3: 10, 4: 11, 5: 12, 6: 13, 7: 13, 8: 15, 9: 16, 10: 16, 11: 18, 13: 20, 14: 20, 15: 20, 16: 21, 17: 21, 18: 22, 21: 23, 22: 24, 23: 24, 24: 24, 25: 25,
+  26: 25, 27: 26, 30: 28, 31: 28, 32: 29, 33: 29, 46: 38, 47: 38, 49: 39, 50: 40, 51: 42, 52: 42, 53: 47, 54: 47, 55: 47, 57: 49, 58: 50, 59: 50, 60: 51, 61: 51, 63: 53,
+  67: 56, 68: 58, 69: 58, 70: 59, 72: 60, 74: 62, 75: 62, 76: 63, 77: 63, 79: 65, 80: 65, 82: 66, 83: 67, 87: 74, 88: 74, 90: 75, 91: 76, 92: 77, 94: 78, 95: 79, 96: 79, 97: 81, 98: 82,
+};
+export const basicPage = (packId: string, trackTitle: string): number | null => (packId.startsWith('basic') ? BASIC_PAGE[Number(trackTitle)] ?? null : null);
