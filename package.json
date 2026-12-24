@@ -8,7 +8,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "check:content": "vitest run tests/content.check.ts"
+    "check:content": "vitest run tests/content.check.ts tests/deck.check.ts"
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^5.3.1",

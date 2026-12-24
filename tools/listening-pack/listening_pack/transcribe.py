@@ -1,4 +1,4 @@
-﻿import time
+import time
 
 from .common import digest, media_command, probe, read_json, temporary_file, tracks, write_json
 from .timing import timed_words, word_fields
@@ -61,8 +61,9 @@ def transcribe(work, model, device, compute_type, only, force, engine_factory=cr
                                   "-c:a", "pcm_s16le", decoded)
                     segments, _ = engine.transcribe(str(decoded), word_timestamps=True, vad_filter=True)
                     words = [
-                        {"w": word.word, "s": word.start, "e": word.end, "p": word.probability}
-                        for segment in segments for word in segment.words
+                        # faster-whisper trả về số của numpy, JSON và phần kiểm tra cần float thường.
+                        {"w": word.word, "s": float(word.start), "e": float(word.end), "p": float(word.probability)}
+                        for segment in segments for word in segment.words if word.word.strip()
                     ]
                 timed_words(words, duration)
                 write_json(destination, {"sourceSha256": fingerprint, "words": words})

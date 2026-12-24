@@ -1,0 +1,257 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Mic, Pause, Play, RotateCcw, Square, X } from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { compareDictation, normalizeWord, type DictationResult } from '../../services/dictation';
+import { clipSentences, gistWords, isContentWord, pickDictation, saveClipProgress, wordsPerMinute, type ClipRef } from '../../services/listening';
+import type { PackSentence } from '../../services/packTypes';
+import { addDaysISO, getTodayISO } from '../../services/srs';
+import { addToLog, markTask } from '../../services/studyLog';
+import { lookupMeaning } from '../../services/deck';
+import { useRecorder } from '../lesson/OutputPanels';
+import { Button, Meter } from '../ui';
+import { useClipPlayer, type ClipPlayer } from './useClipPlayer';
+
+const STEPS = ['Bắt ý', 'Chép câu', 'Xem chữ', 'Nói theo'];
+const RATES = [0.75, 0.9, 1];
+type MissReason = 'word' | 'link';
+
+export const ClipSession: React.FC<{ target: ClipRef; relisten?: boolean; onClose: () => void; onNext?: () => void }> = ({ target, relisten = false, onClose, onNext }) => {
+  const { pack, track, clip } = target;
+  const player = useClipPlayer(pack.id, track.file);
+  const sentences = useMemo(() => clipSentences(track, clip), [track, clip]);
+  const dictation = useMemo(() => pickDictation(sentences), [sentences]);
+  const [step, setStep] = useState(0);
+  const [results, setResults] = useState<Record<number, DictationResult>>({});
+  const [finished, setFinished] = useState(false);
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => { player.stop(); top.current?.scrollIntoView({ block: 'start' }); }, [step, finished]);
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, []);
+
+  const total = Object.values(results).reduce((a, r) => a + r.total, 0);
+  const heard = Object.values(results).reduce((a, r) => a + r.heard, 0);
+
+  const finish = () => {
+    const today = getTodayISO();
+    if (relisten) saveClipProgress(target.key, { relistened: today });
+    else saveClipProgress(target.key, { done: today, relistenOn: addDaysISO(today, 1), wpm: wordsPerMinute(sentences), ...(total ? { heardPct: Math.round((heard / total) * 100) } : {}) });
+    addToLog({ clips: 1 });
+    markTask('listen');
+    setFinished(true);
+  };
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`Luyện nghe ${pack.title}`} className="fixed inset-0 z-50 overflow-y-auto bg-paper">
+      <div ref={top} />
+      <header className="sticky top-0 z-10 border-b border-line bg-surface pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex h-16 max-w-3xl items-center gap-3 px-4">
+          <button type="button" onClick={onClose} aria-label="Đóng" className="grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-brand-soft"><X className="size-5" /></button>
+          {relisten ? <p className="font-semibold">Nghe lại đoạn hôm trước</p> : (
+            <ol className="flex flex-1 gap-1.5">
+              {STEPS.map((s, i) => (
+                <li key={s} aria-current={i === step && !finished ? 'step' : undefined} className="flex-1">
+                  <span className={`block h-1.5 rounded-full ${finished || i <= step ? 'bg-brand' : 'bg-line'}`} />
+                  <span className={`mt-1 block text-xs sm:text-sm ${i === step && !finished ? 'font-semibold' : 'text-muted'}`}>{s}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      </header>
+      <main className="mx-auto max-w-3xl px-3 py-5 sm:px-4 sm:py-8">
+        {player.status === 'missing' ? (
+          <div className="rounded-xl border border-line bg-surface p-6"><h2 className="text-xl font-bold">Không mở được audio của đoạn này</h2><p className="mt-2 text-muted">Trình duyệt có thể đã dọn bộ nhớ. Nhập lại gói {pack.title} là nghe tiếp được, tiến độ vẫn còn.</p><Button className="mt-5" onClick={onClose}>Quay lại</Button></div>
+        ) : finished ? (
+          <div className="notebook rounded-xl border border-line px-6 py-10 sm:px-12">
+            <h2 className="text-3xl font-bold text-balance">{relisten ? 'Nghe lại xong' : `Nghe được ${total ? Math.round((heard / total) * 100) : 0}% số từ`}</h2>
+            <p className="mt-3 max-w-prose text-lg leading-relaxed">{relisten ? 'Lần này thấy dễ hơn hôm trước là não đang bắt nhịp được rồi.' : 'Mai web sẽ mở lại đúng đoạn này để nghe thêm một lần.'}</p>
+            <div className="mt-7 flex flex-wrap gap-2">
+              {onNext && <Button size="lg" onClick={onNext}>Đoạn tiếp theo</Button>}
+              <Button size="lg" variant={onNext ? 'secondary' : 'primary'} onClick={onClose}>Nghỉ ở đây</Button>
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-line bg-surface px-4 pb-5 pt-5 sm:px-8 sm:pt-7">
+            {step === 0 && <Gist target={target} player={player} relisten={relisten} onDone={() => (relisten ? finish() : setStep(dictation.length ? 1 : 2))} />}
+            {step === 1 && <Dictation sentences={dictation} player={player} onDone={(r) => { setResults(r); setStep(2); }} />}
+            {step === 2 && <Reveal target={target} sentences={sentences} results={results} player={player} onDone={() => setStep(3)} />}
+            {step === 3 && <Shadow sentences={dictation.length ? dictation.slice(0, 3) : sentences.slice(0, 3)} player={player} onDone={finish} />}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+};
+
+const Speed: React.FC<{ player: ClipPlayer }> = ({ player }) => (
+  <div className="flex items-center" role="group" aria-label="Tốc độ">
+    {RATES.map((r) => <Button key={r} size="sm" variant={player.rate === r ? 'secondary' : 'quiet'} aria-pressed={player.rate === r} onClick={() => player.setRate(r)}>{String(r).replace('.', ',')}x</Button>)}
+  </div>
+);
+
+const PlayRange: React.FC<{ player: ClipPlayer; start: number; end: number; label: string; onEnd?: () => void }> = ({ player, start, end, label, onEnd }) => (
+  <div className="flex flex-wrap items-center gap-3">
+    <Button size="lg" disabled={player.status !== 'ready'} onClick={() => (player.playing ? player.stop() : player.play(start, end, onEnd))}>
+      {player.playing ? <Pause className="size-5" /> : <Play className="size-5" />} {player.status === 'loading' ? 'Đang mở audio' : player.playing ? 'Dừng' : label}
+    </Button>
+    <Speed player={player} />
+    <Meter value={player.position * 100} label="Vị trí đang nghe" className="w-full" />
+  </div>
+);
+
+const Gist: React.FC<{ target: ClipRef; player: ClipPlayer; relisten: boolean; onDone: () => void }> = ({ target, player, relisten, onDone }) => {
+  const words = useMemo(() => gistWords(target), [target]);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [plays, setPlays] = useState(0);
+  const [checked, setChecked] = useState(false);
+  const right = words.filter((w) => w.inClip === picked.has(w.word)).length;
+  const toggle = (w: string) => setPicked((p) => { const n = new Set(p); if (!n.delete(w)) n.add(w); return n; });
+  return (
+    <div className="space-y-6">
+      <div><h2 className="text-2xl font-bold text-balance">Nghe cả đoạn, đừng dịch</h2><p className="mt-2 max-w-prose leading-relaxed text-muted">Nhắm mắt nghe một lượt, sót cũng kệ. Sau đó chọn những từ có trong đoạn.</p></div>
+      <PlayRange player={player} start={target.clip.start} end={target.clip.end} label={plays ? 'Nghe lại' : 'Nghe'} onEnd={() => setPlays((n) => n + 1)} />
+      {plays > 0 && (
+        <>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {words.map((w) => {
+              const on = picked.has(w.word);
+              const cls = checked ? (w.inClip ? 'border-ok bg-ok-soft' : on ? 'border-pen bg-pen-soft' : 'border-line') : on ? 'border-brand bg-brand-soft' : 'border-line hover:border-brand';
+              return <button key={w.word} type="button" aria-pressed={on} disabled={checked} onClick={() => toggle(w.word)} className={`min-h-13 rounded-lg border-2 px-2 font-medium ${cls}`}>{w.word}</button>;
+            })}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p aria-live="polite" className="font-medium">{checked ? `Đúng ${right}/${words.length}. Từ có trong đoạn được tô xanh.` : ''}</p>
+            {checked ? <Button size="lg" onClick={onDone}>{relisten ? 'Xong' : 'Sang bước chép câu'}</Button> : <Button size="lg" onClick={() => setChecked(true)}>Kiểm tra</Button>}
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
+const Marks: React.FC<{ result: DictationResult }> = ({ result }) => (
+  <p className="text-xl leading-loose">
+    {result.marks.map((m, i) => (
+      <React.Fragment key={i}><span className={m.mark === 'missed' ? 'rounded bg-pen-soft px-1 font-semibold text-pen underline decoration-2 underline-offset-4' : m.mark === 'near' ? 'rounded bg-marker px-1 text-marker-ink' : ''}>{m.word}</span> </React.Fragment>
+    ))}
+  </p>
+);
+
+export const Dictation: React.FC<{ sentences: PackSentence[]; player: ClipPlayer; onDone: (r: Record<number, DictationResult>) => void; doneLabel?: string }> = ({ sentences, player, onDone, doneLabel = 'Xem lời thoại' }) => {
+  const [i, setI] = useState(0);
+  const [text, setText] = useState('');
+  const [results, setResults] = useState<Record<number, DictationResult>>({});
+  const input = useRef<HTMLInputElement>(null);
+  const s = sentences[i];
+  const result = results[s.id];
+  const play = () => player.play(Math.max(0, s.start - 0.12), s.end + 0.15);
+  const { status } = player;
+  useEffect(() => { if (status === 'ready') void play(); if (window.matchMedia('(min-width: 768px)').matches) input.current?.focus(); }, [i, status]);
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (result) return;
+    const r = compareDictation(s.text, text);
+    addToLog({ dictWords: r.total, dictFirstTry: r.heard });
+    setResults((p) => ({ ...p, [s.id]: r }));
+  };
+  const next = () => { if (i + 1 < sentences.length) { setI(i + 1); setText(''); } else onDone(results); };
+  return (
+    <div className="space-y-6">
+      <div><h2 className="text-2xl font-bold">Chép lại câu vừa nghe</h2><p className="mt-2 text-muted">Câu {i + 1}/{sentences.length}. Nghe mấy lần cũng được, chỗ nào không ra thì bỏ trống.</p></div>
+      <PlayRange player={player} start={Math.max(0, s.start - 0.12)} end={s.end + 0.15} label="Nghe câu này" />
+      <form onSubmit={submit} className="space-y-4">
+        <input ref={input} value={text} onChange={(e) => setText(e.target.value)} disabled={!!result} aria-label="Câu bạn nghe được" placeholder="Gõ những gì nghe được" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} className="min-h-13 w-full rounded-lg border-2 border-line bg-surface px-4 text-lg focus:border-brand focus:outline-none" />
+        <div aria-live="polite">{result && <div className="space-y-1"><Marks result={result} /><p className="text-sm text-muted">Nghe được {result.heard}/{result.total} từ{result.marks.some((m) => m.mark === 'near') ? '. Từ tô vàng là nghe đúng, gõ sai một chữ' : ''}</p></div>}</div>
+        <div className="flex justify-end">{result ? <Button size="lg" onClick={next} autoFocus>{i + 1 < sentences.length ? 'Câu tiếp' : doneLabel}</Button> : <Button size="lg" type="submit">So với bản gốc</Button>}</div>
+      </form>
+    </div>
+  );
+};
+
+const Reveal: React.FC<{ target: ClipRef; sentences: PackSentence[]; results: Record<number, DictationResult>; player: ClipPlayer; onDone: () => void }> = ({ target, sentences, results, player, onDone }) => {
+  const { srsItems, addSrsItem } = useApp();
+  const missed = useMemo(() => {
+    const out = new Map<string, { word: string; sentence: PackSentence }>();
+    for (const s of sentences) for (const m of results[s.id]?.marks ?? []) {
+      const key = normalizeWord(m.word);
+      if (m.mark === 'missed' && key && !out.has(key)) out.set(key, { word: m.word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''), sentence: s });
+    }
+    return [...out.entries()].map(([key, v]) => ({ key, ...v })).sort((a, b) => Number(isContentWord(b.key)) - Number(isContentWord(a.key))).slice(0, 12);
+  }, [sentences, results]);
+  const [reasons, setReasons] = useState<Record<string, MissReason>>({});
+  const [meanings, setMeanings] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let alive = true;
+    Promise.all(missed.map(async (m) => [m.key, await lookupMeaning(m.key)] as const)).then((list) => alive && setMeanings(Object.fromEntries(list.filter(([, v]) => v)) as Record<string, string>));
+    return () => { alive = false; };
+  }, [missed]);
+  const known = useMemo(() => new Set(srsItems.map((i) => i.front.toLowerCase())), [srsItems]);
+  const unknown = missed.filter((m) => reasons[m.key] === 'word');
+  const finish = () => {
+    for (const m of unknown) {
+      const back = meanings[m.key]?.trim();
+      if (!back || known.has(m.key)) continue;
+      addSrsItem({ type: 'vocab', front: m.key, back, example: m.sentence.text, audio: { packId: target.pack.id, file: target.track.file, start: Math.max(0, m.sentence.start - 0.12), end: m.sentence.end + 0.15 } });
+    }
+    onDone();
+  };
+  return (
+    <div className="space-y-7">
+      <div><h2 className="text-2xl font-bold">Lời thoại</h2><p className="mt-2 text-muted">Bấm vào câu để nghe lại. Tốc độ người nói: {wordsPerMinute(sentences)} từ mỗi phút.</p></div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="secondary" disabled={player.status !== 'ready'} onClick={() => (player.playing ? player.stop() : player.play(target.clip.start, target.clip.end))}>{player.playing ? <Pause className="size-4" /> : <Play className="size-4" />}{player.playing ? 'Dừng' : 'Nghe cả đoạn'}</Button>
+        <Speed player={player} />
+      </div>
+      <div className="space-y-0.5 text-lg leading-relaxed">
+        {sentences.map((s) => (
+          <button key={s.id} type="button" onClick={() => player.play(Math.max(0, s.start - 0.12), s.end + 0.15)} className="block min-h-11 w-full rounded-lg px-2 py-1.5 text-left hover:bg-brand-soft">
+            {results[s.id] ? results[s.id].marks.map((m, i) => <React.Fragment key={i}><span className={m.mark === 'missed' ? 'font-semibold text-pen underline underline-offset-4' : ''}>{m.word}</span> </React.Fragment>) : s.text}
+          </button>
+        ))}
+      </div>
+      {missed.length > 0 && (
+        <div>
+          <h3 className="text-lg font-semibold">Vì sao sót?</h3>
+          <p className="mt-1 text-sm text-muted">Từ chưa biết sẽ vào phần ôn, kèm đúng câu audio này.</p>
+          <ul className="mt-3 divide-y divide-line border-y border-line">
+            {missed.map((m) => (
+              <li key={m.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+                <strong className="min-w-24 flex-1 text-lg font-semibold">{m.word}</strong>
+                {([['word', 'Không biết từ'], ['link', 'Biết mà nghe không ra']] as const).map(([id, label]) => (
+                  <Button key={id} size="sm" variant={reasons[m.key] === id ? 'primary' : 'secondary'} aria-pressed={reasons[m.key] === id} onClick={() => setReasons((r) => ({ ...r, [m.key]: id }))}>{label}</Button>
+                ))}
+                {reasons[m.key] === 'word' && <input value={meanings[m.key] ?? ''} onChange={(e) => setMeanings((p) => ({ ...p, [m.key]: e.target.value }))} aria-label={`Nghĩa của ${m.word}`} placeholder={known.has(m.key) ? 'Đã có trong phần ôn' : 'Gõ nghĩa tiếng Việt để lưu'} disabled={known.has(m.key)} className="min-h-11 w-full rounded-lg border border-line bg-surface px-3 focus:border-brand focus:outline-none" />}
+                {reasons[m.key] === 'link' && <p className="w-full text-sm text-muted">Bấm câu đó nghe ở 0,75x, chú ý âm cuối dính sang từ sau, rồi nghe lại 1x.</p>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="flex justify-end"><Button size="lg" onClick={finish}>Sang bước nói theo</Button></div>
+    </div>
+  );
+};
+
+const Shadow: React.FC<{ sentences: PackSentence[]; player: ClipPlayer; onDone: () => void }> = ({ sentences, player, onDone }) => {
+  const [i, setI] = useState(0);
+  const rec = useRecorder();
+  const s = sentences[i];
+  const start = () => { player.stop(); void rec.start(); };
+  const stop = () => { rec.stop(); addToLog({ shadowed: 1 }); };
+  return (
+    <div className="space-y-6">
+      <div><h2 className="text-2xl font-bold">Nói theo cho giống</h2><p className="mt-2 text-muted">Câu {i + 1}/{sentences.length}. Nghe, rồi nói lại ngay theo đúng nhịp. Miệng nói được thì tai dễ nghe ra.</p></div>
+      <p className="text-xl leading-relaxed">{s.text}</p>
+      <PlayRange player={player} start={Math.max(0, s.start - 0.12)} end={s.end + 0.15} label="Nghe mẫu" />
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="secondary" size="lg" onClick={rec.recording ? stop : start}>{rec.recording ? <Square className="size-4" /> : rec.url ? <RotateCcw className="size-4" /> : <Mic className="size-4" />}{rec.recording ? 'Dừng thu' : rec.url ? 'Thu lại' : 'Thu giọng mình'}</Button>
+        {rec.url && !rec.recording && <audio key={rec.url} src={rec.url} controls className="h-11 max-w-full" />}
+      </div>
+      {rec.error && <p className="text-sm text-pen">{rec.error}</p>}
+      <div className="flex justify-end"><Button size="lg" disabled={rec.recording} onClick={() => (i + 1 < sentences.length ? setI(i + 1) : onDone())}>{i + 1 < sentences.length ? 'Câu tiếp' : 'Xong đoạn này'}</Button></div>
+    </div>
+  );
+};

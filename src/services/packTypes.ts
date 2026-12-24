@@ -1,0 +1,46 @@
+/** Phải khớp với tools/listening-pack/listening_pack/pack.py. */
+export interface PackWord { w: string; s: number; e: number; p: number }
+export interface PackSentence { id: number; start: number; end: number; text: string; words: PackWord[] }
+export interface PackClip { id: string; start: number; end: number; sentenceIds: number[] }
+export interface PackTrack { id: string; title: string; file: string; durationSec: number; avgProb: number; sentences: PackSentence[]; clips: PackClip[] }
+export interface ListeningPack {
+  format: 'ielts-listening-pack';
+  version: 1;
+  id: string;
+  title: string;
+  level: string;
+  createdAt: string;
+  tracks: PackTrack[];
+}
+
+export interface ExamPackPart { skill: 'Listening' | 'Reading'; part: number; file?: string; durationSec?: number; from: number; to: number; pages: [number, number] }
+export interface ExamPackTest {
+  id: string;
+  title: string;
+  parts: ExamPackPart[];
+  /** Mỗi câu là danh sách cách viết được chấp nhận. "ANY:23,24" gom các câu đổi chỗ được. */
+  answers: { Listening: Record<string, string[]>; Reading: Record<string, string[]> };
+  /** Nhóm câu mà đáp án viết theo thứ tự nào cũng được. */
+  swaps?: { Listening?: number[][]; Reading?: number[][] };
+}
+export interface ExamPack {
+  format: 'ielts-exam-pack';
+  version: 1;
+  id: string;
+  title: string;
+  createdAt: string;
+  pdf: string;
+  tests: ExamPackTest[];
+}
+export type AnyPack = ListeningPack | ExamPack;
+
+export function parsePackManifest(value: unknown): AnyPack {
+  const m = value as (Partial<Omit<ListeningPack, 'format'>> & Partial<Omit<ExamPack, 'format'>> & { format?: string }) | null;
+  if (!m || typeof m !== 'object') throw new Error('File này không phải gói học.');
+  if (m.format !== 'ielts-listening-pack' && m.format !== 'ielts-exam-pack') throw new Error('File này không phải gói học của web.');
+  if (m.version !== 1) throw new Error('Gói này được tạo bởi phiên bản mới hơn. Hãy tải lại trang rồi nhập lại.');
+  if (typeof m.id !== 'string' || typeof m.title !== 'string') throw new Error('Gói thiếu tên hoặc mã.');
+  const list = m.format === 'ielts-listening-pack' ? m.tracks : m.tests;
+  if (!Array.isArray(list) || list.length === 0) throw new Error('Gói này không có nội dung.');
+  return value as AnyPack;
+}

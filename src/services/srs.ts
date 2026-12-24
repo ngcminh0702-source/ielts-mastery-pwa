@@ -42,6 +42,16 @@ export function advanceSrsItem(item: SrsItem): SrsItem {
   };
 }
 
+export const FAST_MS = 3000;
+export type SrsGrade = 'fast' | 'slow' | 'wrong';
+
+/** Đúng nhanh thì giãn ra. Đúng mà chậm thì giữ nguyên mốc, mai ôn lại: thi nghe không có thời gian để dịch. */
+export function gradeSrsItem(item: SrsItem, grade: SrsGrade, ms?: number): SrsItem {
+  if (grade === 'wrong') return { ...resetSrsItem(item), lastMs: undefined };
+  if (grade === 'fast') return { ...advanceSrsItem(item), lastMs: ms };
+  return { ...item, stepIndex: Math.min(item.stepIndex, SRS_INTERVALS.length - 1), nextReviewDate: addDaysISO(getTodayISO(), 1), updatedAt: new Date().toISOString(), lastMs: ms };
+}
+
 /** Bấm 'Quên' -> reset về mốc 1 ngày */
 export function resetSrsItem(item: SrsItem): SrsItem {
   const today = getTodayISO();

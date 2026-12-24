@@ -15,11 +15,11 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'tai-lieu-drive.csv'],
       manifest: {
-        name: 'IELTS Mastery 6.5 — Logic Lab',
-        short_name: 'IELTS 6.5',
-        description: 'Ứng dụng học tiếng Anh cá nhân từ Aptis B1 lên IELTS 6.5 (không kỹ năng < 6.0) trong 9 tháng cho người tư duy logic khối A.',
-        theme_color: '#f8fafc',
-        background_color: '#f8fafc',
+        name: 'IELTS Mastery',
+        short_name: 'IELTS',
+        description: 'Tự học IELTS mỗi ngày một buổi: từ vựng, nghe audio thật, bài học và đề thi.',
+        theme_color: '#eef3f7',
+        background_color: '#eef3f7',
         display: 'standalone',
         orientation: 'any',
         start_url: '.',
@@ -38,6 +38,8 @@ export default defineConfig({
       },
     }),
   ],
+  // Thư mục audio trên máy có hàng nghìn file, không cần theo dõi.
+  server: { watch: { ignored: ['**/local-packs/**'] } },
   build: {
     rollupOptions: {
       output: {

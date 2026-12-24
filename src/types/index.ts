@@ -11,6 +11,11 @@ export interface SrsItem {
   nextReviewDate: string; // YYYY-MM-DD
   createdAt: string;
   updatedAt: string;
+  /** Câu audio thật nơi gặp từ này, nằm trong gói nghe trên máy. */
+  audio?: { packId: string; file: string; start: number; end: number };
+  pos?: string;
+  /** Lần gần nhất chọn đúng nghĩa mất bao lâu, tính từ khi nghe xong. */
+  lastMs?: number;
 }
 
 export interface TranslationEntry {

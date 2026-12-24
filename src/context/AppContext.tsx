@@ -9,7 +9,7 @@ import {
   UserSettings,
 } from '../types';
 import { STARTER_SRS_ITEMS } from '../data/roadmapData';
-import { advanceSrsItem, getTodayISO, resetSrsItem } from '../services/srs';
+import { advanceSrsItem, getTodayISO, resetSrsItem, gradeSrsItem, type SrsGrade } from '../services/srs';
 import {
   BACKUP_VERSION,
   collectLocalStudyData,
@@ -85,7 +85,8 @@ interface AppContextValue {
   completeCurrentLessonDay: (minutesLogged?: number) => void;
   logPomodoro: (minutes: number, mode: PomodoroMode) => void;
   srsItems: SrsItem[];
-  addSrsItem: (item: Omit<SrsItem, 'id' | 'stepIndex' | 'nextReviewDate' | 'createdAt' | 'updatedAt'>) => void;
+  addSrsItem: (item: Omit<SrsItem, 'id' | 'stepIndex' | 'nextReviewDate' | 'createdAt' | 'updatedAt'> & Partial<Pick<SrsItem, 'stepIndex' | 'nextReviewDate'>>) => void;
+  gradeSrs: (id: string, grade: SrsGrade, ms?: number) => void;
   reviewSrsItem: (id: string, remembered: boolean) => void;
   deleteSrsItem: (id: string) => void;
   translationCache: Record<string, TranslationEntry>;
@@ -248,7 +249,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       remote.srsItems.forEach((r) => {
         const existing = srsMap.get(r.id);
         if (!existing || r.updatedAt > existing.updatedAt) {
-          srsMap.set(r.id, r);
+          // Bảng trên mạng chưa có cột audio và tốc độ, nên giữ phần đó từ bản trên máy.
+          srsMap.set(r.id, { ...r, audio: existing?.audio, pos: existing?.pos, lastMs: existing?.lastMs });
         }
       });
       const mergedSrs = Array.from(srsMap.values());
@@ -388,10 +390,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const addSrsItem: AppContextValue['addSrsItem'] = (item) => {
     const now = new Date().toISOString();
     const newItem: SrsItem = {
-      ...item,
-      id: `srs-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       stepIndex: 0,
       nextReviewDate: getTodayISO(),
+      ...item,
+      id: `srs-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       createdAt: now,
       updatedAt: now,
     };
@@ -404,11 +406,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const reviewSrsItem = (id: string, remembered: boolean) => {
+  const reviewSrsItem = (id: string, remembered: boolean) => updateSrs(id, (item) => (remembered ? advanceSrsItem(item) : resetSrsItem(item)));
+  const gradeSrs: AppContextValue['gradeSrs'] = (id, grade, ms) => updateSrs(id, (item) => gradeSrsItem(item, grade, ms));
+
+  const updateSrs = (id: string, change: (item: SrsItem) => SrsItem) => {
     setSrsItems((prev) =>
       prev.map((item) => {
         if (item.id !== id) return item;
-        const updated = remembered ? advanceSrsItem(item) : resetSrsItem(item);
+        const updated = change(item);
         const client = getClient();
         if (client) {
           upsertSrsItemToSupabase(client, settings.syncCode || 'default-learner', updated).catch(
@@ -549,6 +554,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         srsItems,
         addSrsItem,
         reviewSrsItem,
+        gradeSrs,
         deleteSrsItem,
         translationCache,
         saveTranslationCache,
