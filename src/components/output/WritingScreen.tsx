@@ -32,6 +32,8 @@ export const WritingScreen: React.FC<Props> = ({ id, title, parts, short, minute
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState<'write' | 'check' | 'done'>('write');
   const [picks, setPicks] = useState<Record<number, number>>({});
+  /** Điểm đã lưu, sửa gì sau đó cũng không đổi. */
+  const [saved, setSaved] = useState<number | null>(null);
   const sec = useSeconds(phase === 'write', initial.sec);
   const part = parts[index];
   const text = texts[index];
@@ -40,6 +42,16 @@ export const WritingScreen: React.FC<Props> = ({ id, title, parts, short, minute
   const need = short && part.kind === 'task2' ? 120 : short && part.kind === 'task1' ? 80 : rule.min;
   const limit = minutes * 60;
 
+  // Mở cùng một bài ở hai tab thì tab kia viết gì tab này theo nấy, để bản cũ không đè lên bản mới.
+  useEffect(() => {
+    const follow = (e: StorageEvent) => {
+      if (e.key !== essayKey(id) || !e.newValue) return;
+      const other = readEssay(id);
+      if (other) setTexts((t) => (t.some((x, i) => x !== (other.texts[i] ?? '')) ? t.map((_, i) => other.texts[i] ?? '') : t));
+    };
+    window.addEventListener('storage', follow);
+    return () => window.removeEventListener('storage', follow);
+  }, [id]);
   // Lưu theo từng chữ, đóng máy giữa chừng vẫn còn bài.
   useEffect(() => { if (texts.some((t) => t.trim())) setSaveFailed(!saveEssay(id, { texts, sec })); }, [texts, Math.floor(sec / 10), id]);
 
@@ -67,6 +79,7 @@ export const WritingScreen: React.FC<Props> = ({ id, title, parts, short, minute
   const finish = () => {
     saveOutput({ id, date: getTodayISO(), skill: 'Writing', title, words: texts.reduce((a, t) => a + countWords(t), 0), seconds: sec, band: band ?? undefined, by: aiBand !== null ? 'ai' : band !== null ? 'self' : undefined });
     onFinish(band ?? undefined, Math.max(1, Math.round(sec / 60)));
+    setSaved(band);
     setPhase('done');
   };
   const current = marks[index];
@@ -88,7 +101,7 @@ export const WritingScreen: React.FC<Props> = ({ id, title, parts, short, minute
                 {part.phrases && <p className="mt-3"><span className="font-semibold">Cụm từ nên dùng:</span> {part.phrases.join('; ')}</p>}
               </details>
             )}
-            <textarea value={text} readOnly={busy} onChange={(e) => setTexts((t) => t.map((x, i) => (i === index ? e.target.value : x)))} rows={part.kind === 'sentences' ? 8 : 14} lang="en" spellCheck={!mock} aria-label="Bài viết của bạn" placeholder="Viết bằng tiếng Anh ở đây" className="mt-4 w-full rounded-lg border-2 border-line bg-surface p-3 text-base leading-relaxed focus:border-brand focus:outline-none" />
+            <textarea value={text} readOnly={busy || phase === 'done'} onChange={(e) => setTexts((t) => t.map((x, i) => (i === index ? e.target.value : x)))} rows={part.kind === 'sentences' ? 8 : 14} lang="en" spellCheck={!mock} aria-label="Bài viết của bạn" placeholder="Viết bằng tiếng Anh ở đây" className="mt-4 w-full rounded-lg border-2 border-line bg-surface p-3 text-base leading-relaxed focus:border-brand focus:outline-none" />
             <p className="mt-1 text-sm tabular-nums"><span className={words >= need ? 'text-ok' : 'text-muted'}>{words}/{need} từ</span>{text && !saveFailed && <span className="text-muted">, đã tự lưu</span>}</p>
             {saveFailed && <p role="alert" className="mt-1 text-sm text-pen">Trình duyệt hết chỗ nên bài chưa được lưu. Hãy chép bài ra chỗ khác trước khi đóng.</p>}
             {phase === 'write' && <Button size="lg" className="mt-4" disabled={!enough} onClick={() => setPhase('check')}>Viết xong, xem lại bài</Button>}
@@ -99,7 +112,7 @@ export const WritingScreen: React.FC<Props> = ({ id, title, parts, short, minute
             <>
               {hasKey ? (
                 <div className="mt-4 rounded-lg border border-line bg-surface p-4">
-                  <Button disabled={busy || words < 20 || current?.text === text} onClick={mark}>{busy ? 'Đang chấm…' : current?.text === text ? 'Đã chấm' : parts.length > 1 ? `Nhờ AI chấm Task ${index + 1}` : 'Nhờ AI chấm'}</Button>
+                  <Button disabled={busy || phase === 'done' || words < 20 || current?.text === text} onClick={mark}>{busy ? 'Đang chấm…' : current?.text === text ? 'Đã chấm' : parts.length > 1 ? `Nhờ AI chấm Task ${index + 1}` : 'Nhờ AI chấm'}</Button>
                   <p className="mt-2 text-sm text-muted">Bài viết được gửi tới Google Gemini để chấm.</p>
                   {errors[index] && <p role="alert" className="mt-2 text-pen">{errors[index]}</p>}
                 </div>
@@ -108,9 +121,9 @@ export const WritingScreen: React.FC<Props> = ({ id, title, parts, short, minute
               {part.sample && (
                 <details className="mt-4 rounded-lg border border-line bg-surface p-4"><summary className="cursor-pointer font-semibold">Xem bài mẫu</summary><p className="mt-3 max-w-prose whitespace-pre-line leading-relaxed" lang="en">{part.sample}</p></details>
               )}
-              {aiBand === null && <SelfCheck items={WRITING_CHECK} picks={picks} onPick={(i, k) => setPicks((p) => ({ ...p, [i]: k }))} />}
+              {aiBand === null && phase !== 'done' && <SelfCheck items={WRITING_CHECK} picks={picks} onPick={(i, k) => setPicks((p) => ({ ...p, [i]: k }))} />}
               <div className="mt-5 flex flex-wrap items-center gap-3">
-                {phase === 'done' ? <><p className="font-semibold text-ok">Đã lưu buổi viết{band !== null ? `, band ${band.toFixed(1)}` : ''}</p><Button onClick={onClose}>Về trang Hôm nay</Button></> : <Button size="lg" disabled={mock && band === null} onClick={finish}>Lưu và kết thúc</Button>}
+                {phase === 'done' ? <><p className="font-semibold text-ok">Đã lưu buổi viết{saved !== null ? `, band ${saved.toFixed(1)}` : ''}</p><Button onClick={onClose}>Về trang Hôm nay</Button></> : <Button size="lg" disabled={busy || (mock && band === null)} onClick={finish}>Lưu và kết thúc</Button>}
               </div>
               {phase === 'check' && mock && band === null && <p className="mt-2 text-sm text-muted">Bài thi thử cần có điểm: nhờ AI chấm cả hai Task, hoặc tự chấm đủ bốn mục.</p>}
             </>

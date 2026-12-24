@@ -13,15 +13,17 @@ const SpeakingScreen = lazy(() => import('./SpeakingScreen').then((m) => ({ defa
 export const mockId = (week: number, skill: 'Writing' | 'Speaking') => mockExamId(week, skill);
 
 /** Mở đúng đề viết hoặc nói của một ngày, kể cả ngày thi thử. */
-export const OutputLauncher: React.FC<{ lessonNumber: number; minutes: number; bank: OutputBank; onClose: () => void }> = ({ lessonNumber, minutes, bank, onClose }) => {
+/** today là bài của hôm nay: làm nốt bài của hôm trước thì không tính vào việc hôm nay. */
+export const OutputLauncher: React.FC<{ lessonNumber: number; today: number; minutes: number; bank: OutputBank; onClose: () => void }> = ({ lessonNumber, today, minutes, bank, onClose }) => {
   const { recordExamAttempt } = useApp();
   const week = weekOf(lessonNumber);
   const mock = mockSkill(lessonNumber);
   const exam = bank.mocks.find((m) => m.week === week);
   const slot = outputSlot(lessonNumber);
+  const markDone = () => { if (lessonNumber === today) markTask('output', lessonNumber); };
   const saveMock = (skill: 'Writing' | 'Speaking') => (band: number | undefined, spent: number) => {
     if (band !== undefined) recordExamAttempt({ examId: mockId(week, skill), examTitle: `Thi thử tuần ${week}, ${skill === 'Writing' ? 'Viết' : 'Nói'}`, tier: 4, skill, estimatedBand: band, durationMinutes: spent });
-    if (skill === 'Speaking') markTask('output', lessonNumber);
+    if (skill === 'Speaking') markDone();
   };
   const body = () => {
     if (mock === 'Writing' && exam) return (
@@ -41,7 +43,7 @@ export const OutputLauncher: React.FC<{ lessonNumber: number; minutes: number; b
     if (slot.skill === 'Writing') {
       const t = findWriting(bank, slot);
       return t && <WritingScreen id={id} title={`Viết: ${t.topic}`} minutes={Math.min(minutes, WRITING_RULES[t.kind].minutes)} short={minutes < outputMinutes(lessonNumber)}
-        parts={[{ kind: t.kind, prompt: t.prompt, data: t.data, guide: t.guide, phrases: t.phrases, sample: t.sample }]} onFinish={() => markTask('output', lessonNumber)} onClose={onClose} />;
+        parts={[{ kind: t.kind, prompt: t.prompt, data: t.data, guide: t.guide, phrases: t.phrases, sample: t.sample }]} onFinish={markDone} onClose={onClose} />;
     }
     const t = findSpeaking(bank, slot);
     if (!t) return null;
@@ -49,7 +51,7 @@ export const OutputLauncher: React.FC<{ lessonNumber: number; minutes: number; b
     if (t.part1.length) parts.push({ label: 'Part 1', kind: 'questions', items: t.part1, talk: 180 });
     parts.push({ label: t.kind === 'minute' ? 'Nói một phút' : 'Part 2', kind: 'cue', heading: t.card, items: t.bullets, prep: t.kind === 'minute' ? 30 : 60, talk: t.kind === 'minute' ? 60 : 120 });
     if (t.part3.length) parts.push({ label: 'Part 3', kind: 'questions', items: t.part3, talk: 240 });
-    return <SpeakingScreen id={id} title={`Nói: ${t.topic}`} parts={parts} guide={t.guide} phrases={t.phrases} sample={t.sample} onFinish={() => markTask('output', lessonNumber)} onClose={onClose} />;
+    return <SpeakingScreen id={id} title={`Nói: ${t.topic}`} parts={parts} guide={t.guide} phrases={t.phrases} sample={t.sample} onFinish={markDone} onClose={onClose} />;
   };
   return <Suspense fallback={null}>{body()}</Suspense>;
 };

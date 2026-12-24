@@ -1,4 +1,4 @@
-import type { OutputSlot } from './weekPlan';
+import { mockSkill, outputSlot, weekOf, type OutputSlot } from './weekPlan';
 
 export type ChartRow = [string, ...number[]];
 export type TaskData =
@@ -80,6 +80,16 @@ export function readEssay(id: string): EssayDraft | null {
     const v = JSON.parse(localStorage.getItem(essayKey(id)) || 'null');
     return v && Array.isArray(v.texts) ? { texts: v.texts.map(String), sec: Number(v.sec) || 0 } : null;
   } catch { return null; }
+}
+/** Bài viết mấy hôm trước còn dở: có chữ mà chưa bấm lưu. Tìm ngược một tuần. */
+export function unfinishedEssay(currentLesson: number): number | null {
+  const saved = new Set(readOutputs().map((o) => o.id));
+  for (let n = currentLesson - 1; n >= Math.max(1, currentLesson - 7); n--) {
+    const slot = outputSlot(n);
+    const id = mockSkill(n) === 'Writing' ? `mock-w${weekOf(n)}-Writing` : slot?.skill === 'Writing' ? `w${slot.week}${slot.slot}` : null;
+    if (id && !saved.has(id) && readEssay(id)?.texts.some((t) => t.trim())) return n;
+  }
+  return null;
 }
 export function saveEssay(id: string, d: EssayDraft): boolean {
   try { localStorage.setItem(essayKey(id), JSON.stringify(d)); return true; } catch { return false; }

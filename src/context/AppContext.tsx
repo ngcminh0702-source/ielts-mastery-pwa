@@ -32,6 +32,7 @@ import {
   validateSupabaseConfig,
 } from '../services/supabaseSync';
 import { minutesForWeek, weekOf } from '../services/weekPlan';
+import { resetTodayLesson } from '../services/studyLog';
 import { mergeErrorLogs, mergeProgress, mergeSrs, NEVER } from '../services/syncMerge';
 
 const STORAGE_KEYS = {
@@ -404,8 +405,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const startAtLesson = (lessonNumber: number) => {
     const day = Math.min(252, Math.max(1, Math.round(lessonNumber)));
+    resetTodayLesson();
     setProgress((prev) => {
-      const next: StudyProgress = { ...prev, currentLessonDay: day, currentStage: day <= 56 ? 1 : day <= 140 ? 2 : day <= 224 ? 3 : 4, updatedAt: new Date().toISOString() };
+      const next: StudyProgress = { ...prev, resetAt: new Date().toISOString(), currentLessonDay: day, currentStage: day <= 56 ? 1 : day <= 140 ? 2 : day <= 224 ? 3 : 4, updatedAt: new Date().toISOString() };
       syncProgress(next);
       return next;
     });

@@ -21,7 +21,8 @@ export function parseMark(raw: string): AiMark {
   try { v = JSON.parse(body); } catch { throw new AiError('AI trả lời không đúng mẫu nên chưa đọc được điểm. Bài vẫn còn nguyên, bấm chấm lại.'); }
   const list = (x: unknown): Record<string, unknown>[] => (Array.isArray(x) ? x.filter((i) => i && typeof i === 'object') : []);
   const criteria = list(v.criteria).map((c) => ({ name: text(c.name), band: half(c.band), note: text(c.note) })).filter((c) => c.name && !Number.isNaN(c.band)).slice(0, 4);
-  const average = criteria.length ? half(criteria.reduce((a, c) => a + c.band, 0) / criteria.length) : NaN;
+  // Thiếu tiêu chí thì trung bình không còn là band cả bài, lúc đó chỉ tin điểm chung AI đưa ra.
+  const average = new Set(criteria.map((c) => c.name.toLowerCase())).size === 4 ? half(criteria.reduce((a, c) => a + c.band, 0) / criteria.length) : NaN;
   const overall = Number.isNaN(average) ? half(v.overall) : average;
   if (Number.isNaN(overall)) throw new AiError('AI chưa cho điểm được bài này. Bài vẫn còn nguyên, bấm chấm lại.');
   const fixes = list(v.fixes).map((f) => ({ original: text(f.original), better: text(f.better), why: text(f.why), tag: (ERROR_TAGS as readonly string[]).includes(text(f.tag)) ? text(f.tag) : 'Cấu trúc câu' })).filter((f) => f.original && f.better).slice(0, 3);

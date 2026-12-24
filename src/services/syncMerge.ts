@@ -5,12 +5,14 @@ const union = <T,>(a: T[] = [], b: T[] = []): T[] => [...new Set([...a, ...b])];
 
 /** Gộp tiến độ hai máy. Tiến độ chỉ có tăng, nên lấy phần xa hơn thay vì bản ghi sau cùng: máy mới tinh không đè được máy đã học lâu. */
 export function mergeProgress(local: StudyProgress, remote: StudyProgress): StudyProgress {
-  const ahead = (remote.currentLessonDay || 1) > (local.currentLessonDay || 1) ? remote : local;
+  // Vừa chủ động đổi tuần sau lần lưu trên mạng thì theo máy này, kể cả khi lùi lại.
+  const moved = !!local.resetAt && local.resetAt > (remote.updatedAt || NEVER);
+  const ahead = !moved && (remote.currentLessonDay || 1) > (local.currentLessonDay || 1) ? remote : local;
   const fresh = local.updatedAt === NEVER;
   const sessions = new Map([...(remote.pomodoroSessions ?? []), ...(local.pomodoroSessions ?? [])].map((s) => [s.id, s]));
   return {
     ...local,
-    currentLessonDay: Math.max(local.currentLessonDay || 1, remote.currentLessonDay || 1),
+    currentLessonDay: ahead.currentLessonDay || 1,
     currentStage: ahead.currentStage,
     startDate: fresh || (remote.startDate && remote.startDate < local.startDate) ? remote.startDate || local.startDate : local.startDate,
     completedDays: union(remote.completedDays, local.completedDays).sort(),

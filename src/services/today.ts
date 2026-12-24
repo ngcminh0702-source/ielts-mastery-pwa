@@ -1,7 +1,7 @@
 import type { ExamAttempt, SrsItem } from '../types';
 import type { StudyDay, TaskId } from './studyLog';
 import { isDueToday } from './srs';
-import { EXAM_PHASE_FROM_WEEK, getDayKind, mockSkill, outputSlot, weekOf, type DayKind, type StudyMinutes } from './weekPlan';
+import { dayInWeek, EXAM_PHASE_FROM_WEEK, getDayKind, mockSkill, outputSlot, weekOf, type DayKind, type StudyMinutes } from './weekPlan';
 
 export interface TodayTask {
   id: TaskId;
@@ -42,7 +42,8 @@ export function planDay(lessonNumber: number, minutes: StudyMinutes): Partial<Re
   const base = BASE[minutes];
   const mock = mockSkill(lessonNumber);
   if (kind === 'exam') {
-    const need = mock ? MOCK_MINUTES[mock] : 0;
+    // Đủ giờ thì làm cả đề, không thì một phần: bài đọc 20 phút, bài nghe khoảng 10 phút.
+    const need = mock ? MOCK_MINUTES[mock] : dayInWeek(lessonNumber) === 2 ? (minutes >= 60 ? 35 : 10) : minutes >= 90 ? 60 : 20;
     const spare = Math.max(0, minutes - need);
     const vocab = spare >= 8 ? Math.min(base.vocab, spare) : 0;
     let listen = Math.min(base.listen, spare - vocab);

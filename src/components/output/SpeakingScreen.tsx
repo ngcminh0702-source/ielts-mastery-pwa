@@ -20,7 +20,7 @@ interface Props {
 }
 const asText = (p: SpeakingPart) => `${p.label}. ${p.heading ?? ''}\n${p.items.map((x) => `- ${x}`).join('\n')}`;
 
-const PartPanel: React.FC<{ part: SpeakingPart; hidden: boolean; onRecorded: (b: Blob) => void }> = ({ part, hidden, onRecorded }) => {
+const PartPanel: React.FC<{ part: SpeakingPart; hidden: boolean; phase: 'talk' | 'check' | 'done'; onRecorded: (b: Blob) => void }> = ({ part, hidden, phase, onRecorded }) => {
   const rec = useRecorder();
   const [mode, setMode] = useState<'idle' | 'prep' | 'talk'>('idle');
   const [left, setLeft] = useState(0);
@@ -28,7 +28,8 @@ const PartPanel: React.FC<{ part: SpeakingPart; hidden: boolean; onRecorded: (b:
   useEffect(() => { if (rec.blob && rec.blob !== sent.current) { sent.current = rec.blob; onRecorded(rec.blob); } }, [rec.blob, onRecorded]);
   const beginTalk = () => { setMode('talk'); setLeft(part.talk); void rec.start(); };
   const stop = () => { rec.stop(); setMode('idle'); setLeft(0); };
-  useEffect(() => { if (hidden && mode !== 'idle') stop(); }, [hidden]);
+  // Chuyển phần hoặc sang bước xem lại thì dừng đếm giờ và thu âm, không thì hết giờ chuẩn bị micro sẽ tự bật.
+  useEffect(() => { if (mode !== 'idle') stop(); }, [hidden, phase]);
   useEffect(() => { if (rec.error) { setMode('idle'); setLeft(0); } }, [rec.error]);
   useEffect(() => {
     if (mode === 'idle') return;
@@ -47,7 +48,7 @@ const PartPanel: React.FC<{ part: SpeakingPart; hidden: boolean; onRecorded: (b:
         </li>)}
       </ul>
       <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-5">
-        {mode === 'idle' && <Button onClick={() => { if (part.prep) { setMode('prep'); setLeft(part.prep); } else beginTalk(); }}><Mic className="size-4" /> {rec.url ? 'Nói lại' : part.prep ? 'Bắt đầu chuẩn bị' : 'Bắt đầu nói'}</Button>}
+        {mode === 'idle' && phase !== 'done' && <Button onClick={() => { if (part.prep) { setMode('prep'); setLeft(part.prep); } else beginTalk(); }}><Mic className="size-4" /> {rec.url ? 'Nói lại' : part.prep ? 'Bắt đầu chuẩn bị' : 'Bắt đầu nói'}</Button>}
         {mode === 'prep' && <><p className="font-semibold tabular-nums">Chuẩn bị: còn {left} giây</p><Button variant="secondary" onClick={beginTalk}>Nói luôn</Button></>}
         {mode === 'talk' && <><Button variant="secondary" onClick={stop}><Square className="size-4" /> Dừng</Button><p className="font-semibold tabular-nums">{rec.recording ? 'Đang thu' : 'Đang mở micro'}, còn {formatClock(left)}</p></>}
         {rec.url && mode === 'idle' && <audio src={rec.url} controls className="h-11 max-w-full" />}
@@ -66,6 +67,8 @@ export const SpeakingScreen: React.FC<Props> = ({ id, title, parts, mock, guide,
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState<'talk' | 'check' | 'done'>('talk');
   const [picks, setPicks] = useState<Record<number, number>>({});
+  /** Điểm đã lưu, chọn lại sau đó cũng không đổi. */
+  const [saved, setSaved] = useState<number | null>(null);
   const sec = useSeconds(phase === 'talk');
   // Mỗi phần giữ một hàm cố định, để bản thu không bị báo lại nhiều lần.
   const [keep] = useState(() => parts.map((_, i) => (b: Blob) => setBlobs((s) => ({ ...s, [i]: b }))));
@@ -94,6 +97,7 @@ export const SpeakingScreen: React.FC<Props> = ({ id, title, parts, mock, guide,
   const finish = () => {
     saveOutput({ id, date: getTodayISO(), skill: 'Speaking', title, seconds: sec, band: band ?? undefined, by: aiBand !== null ? 'ai' : band !== null ? 'self' : undefined });
     onFinish(band ?? undefined, Math.max(1, Math.round(sec / 60)));
+    setSaved(band);
     setPhase('done');
   };
   const close = () => {
@@ -112,7 +116,7 @@ export const SpeakingScreen: React.FC<Props> = ({ id, title, parts, mock, guide,
               {phrases && <p className="mt-3"><span className="font-semibold">Cụm từ nên dùng:</span> {phrases.join('; ')}</p>}
             </details>
           )}
-          {parts.map((p, i) => <PartPanel key={p.label} part={p} hidden={i !== index} onRecorded={keep[i]} />)}
+          {parts.map((p, i) => <PartPanel key={p.label} part={p} hidden={i !== index} phase={phase} onRecorded={keep[i]} />)}
           {phase === 'talk' && (
             <div className="mt-4 flex flex-wrap gap-2">
               {index < parts.length - 1 && <Button variant="secondary" onClick={() => setIndex(index + 1)}>Sang {parts[index + 1].label}</Button>}
@@ -124,16 +128,16 @@ export const SpeakingScreen: React.FC<Props> = ({ id, title, parts, mock, guide,
               {hasKey ? (
                 <div className="mt-4 rounded-lg border border-line bg-surface p-4">
                   <p>Bấm chấm thì <b>bản thu giọng nói</b> của {parts.length > 1 ? parts[index].label : 'buổi này'} được gửi tới Google Gemini. Không bấm thì bản thu chỉ ở trên máy.</p>
-                  <Button className="mt-3" disabled={busy || !blobs[index] || !!fresh[index]} onClick={() => mark(index)}>{busy ? 'Đang chấm…' : fresh[index] ? 'Đã chấm' : 'Gửi bản thu và chấm'}</Button>
+                  <Button className="mt-3" disabled={busy || phase === 'done' || !blobs[index] || !!fresh[index]} onClick={() => mark(index)}>{busy ? 'Đang chấm…' : fresh[index] ? 'Đã chấm' : 'Gửi bản thu và chấm'}</Button>
                   {!blobs[index] && <p className="mt-2 text-sm text-muted">Phần này chưa có bản thu.</p>}
                   {errors[index] && <p role="alert" className="mt-2 text-pen">{errors[index]}</p>}
                 </div>
               ) : <p className="mt-4 text-sm text-muted">Muốn AI nghe và chấm thì nhập Gemini API key trong Cài đặt. Không có vẫn nghe lại và tự chấm được.</p>}
               {fresh[index] && <MarkCard mark={fresh[index]!} repeated={repeatedErrors(errorLogs, 'Speaking')} />}
               {sample && <details className="mt-4 rounded-lg border border-line bg-surface p-4"><summary className="cursor-pointer font-semibold">Xem bài mẫu</summary><p className="mt-3 max-w-prose leading-relaxed" lang="en">{sample}</p><Button size="sm" variant="secondary" className="mt-3" onClick={() => speak(sample, { rate: 0.95 })}><Volume2 className="size-4" /> Nghe bài mẫu</Button></details>}
-              {aiBand === null && <SelfCheck items={SPEAKING_CHECK} picks={picks} onPick={(i, k) => setPicks((p) => ({ ...p, [i]: k }))} />}
+              {aiBand === null && phase !== 'done' && <SelfCheck items={SPEAKING_CHECK} picks={picks} onPick={(i, k) => setPicks((p) => ({ ...p, [i]: k }))} />}
               <div className="mt-5 flex flex-wrap items-center gap-3">
-                {phase === 'done' ? <><p className="font-semibold text-ok">Đã lưu buổi nói{band !== null ? `, band ${band.toFixed(1)}` : ''}</p><Button onClick={onClose}>Về trang Hôm nay</Button></> : <Button size="lg" disabled={mock && band === null} onClick={finish}>Lưu và kết thúc</Button>}
+                {phase === 'done' ? <><p className="font-semibold text-ok">Đã lưu buổi nói{saved !== null ? `, band ${saved.toFixed(1)}` : ''}</p><Button onClick={onClose}>Về trang Hôm nay</Button></> : <Button size="lg" disabled={busy || (mock && band === null)} onClick={finish}>Lưu và kết thúc</Button>}
               </div>
               {phase === 'check' && mock && band === null && <p className="mt-2 text-sm text-muted">Bài thi thử cần có điểm: nhờ AI chấm Part 2, hoặc tự chấm đủ bốn mục.</p>}
             </>

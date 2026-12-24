@@ -121,6 +121,16 @@ export function nextExam(exams: ExamPack[], history: Pick<ExamAttempt, 'examId'>
   return null;
 }
 
+/** Ngày thi thử cần đủ 40 câu một mạch. Không có Cam 19, 20 thì lấy đề chưa đụng tới, hết nữa mới lấy đề đã làm vài phần. */
+export function fullExam(exams: ExamPack[], history: Pick<ExamAttempt, 'examId'>[], skill: 'Listening' | 'Reading'): ExamTarget | null {
+  const done = history.map((a) => a.examId ?? '');
+  const packs = exams.filter((p) => p.tests?.length && !isReserved(p.id)).sort((a, b) => packNo(a) - packNo(b));
+  const all = packs.flatMap((pack) => pack.tests.map((test) => ({ pack, test, id: `${test.id}-${skill}` })))
+    .filter(({ test, id }) => !done.includes(id) && test.parts.filter((p) => p.skill === skill).reduce((n, p) => n + p.to - p.from + 1, 0) >= 40);
+  const best = all.find(({ id }) => !done.some((d) => d.startsWith(`${id}-p`))) ?? all[0];
+  return best ? { packId: best.pack.id, testId: best.test.id, skill, scope: 0, label: label(best.pack, best.test, skill, 0), purpose: 'mock' } : null;
+}
+
 /** Một phần đề có nhiều câu thuộc dạng yếu. Lấy từ cuốn mới nhất lùi về, để không giẫm vào đề của ngày thi. */
 export function focusExam(exams: ExamPack[], history: ExamAttempt[], skill: 'Listening' | 'Reading', type?: QuestionType): ExamTarget | null {
   const done = new Set(history.map((a) => a.examId));

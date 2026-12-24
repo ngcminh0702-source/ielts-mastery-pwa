@@ -37,16 +37,18 @@ const readHash = (): NavTab => {
 /** Ngày làm đề: nộp một đề Nghe hoặc Đọc là xong bài hôm đó, đang mở trang nào cũng tính. */
 function useExamDay() {
   const { progress, examHistory, completeCurrentLessonDay } = useApp();
-  const { exams } = useListeningPacks();
+  const { exams, ready } = useListeningPacks();
   const current = progress.currentLessonDay || 1;
   useEffect(() => {
+    // Chưa đọc xong danh sách gói thì chưa biết hôm nay cần cả đề hay một phần, tính sớm là nhảy bài oan.
+    if (!ready) return;
     const today = getTodayISO();
     // Bài liền trước cũng vừa xong hôm nay thì để đề này cho hôm sau.
     if (getDayKind(current) !== 'exam' || readLog()[today]?.lessons.includes(current - 1) || !examDoneToday(examHistory, today, current, exams.length > 0)) return;
     setCompleted(current);
     markTask('lesson', current);
     completeCurrentLessonDay(0);
-  }, [examHistory, current, exams.length]);
+  }, [examHistory, current, exams.length, ready]);
 }
 
 const MainShell: React.FC = () => {

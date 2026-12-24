@@ -58,6 +58,8 @@ export interface StudyProgress {
   pomodoroSessions: PomodoroSessionLog[];
   totalMinutes: number;
   updatedAt: string;
+  /** Lần cuối người học chủ động đổi tuần, để đồng bộ không kéo về chỗ cũ. */
+  resetAt?: string;
 }
 
 export interface UserSettings {
@@ -140,6 +142,8 @@ export interface ExamAttempt {
   byType?: Record<string, [number, number]>;
   /** Bài luyện dạng yếu, không tính là đề của ngày làm đề. */
   focus?: boolean;
+  /** Tuần thi thử mà bài này được tính vào. */
+  mockWeek?: number;
   durationMinutes: number;
   note?: string;
   createdAt: string;

@@ -69,6 +69,11 @@ export function markTask(task: TaskId, lessonNumber?: number): void {
   }));
 }
 
+/** Đổi tuần bắt đầu: hôm nay chuyển sang bài mới, phần từ vựng và nghe đã làm vẫn tính. */
+export function resetTodayLesson(): void {
+  update((day) => ({ ...day, lessons: [], tasks: { vocab: day.tasks.vocab, listen: day.tasks.listen } }));
+}
+
 export function useStudyLog(): Log {
   return useSyncExternalStore((cb) => {
     listeners.add(cb);

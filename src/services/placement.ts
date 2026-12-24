@@ -19,6 +19,8 @@ export interface PlacementState {
   /** Chọn một lần lúc bắt đầu, để nhập thêm gói giữa chừng không làm đổi câu. null là chưa có gói nghe. */
   dictation: DictationRef[] | null;
   heard: Record<string, { heard: number; total: number }>;
+  /** Câu nghe chép đang gõ dở và số lần đã nghe. */
+  draft?: { id: string; text: string; plays: number };
   doneAt?: string;
   /** Bài đang học trước khi đổi tuần theo gợi ý, để quay lại được. */
   previousDay?: number;
@@ -83,7 +85,9 @@ export function scorePlacement(words: PlacementWord[], state: PlacementState, de
   const grammarPct = pct(grammar.reduce((a, g) => a + g.right, 0), grammar.reduce((a, g) => a + g.total, 0));
   const readingPct = pct(PLACEMENT_READING.items.filter((q) => state.answers[q.id] === q.answer).length, PLACEMENT_READING.items.length);
   const heard = Object.values(state.heard);
-  const listenPct = state.dictation?.length ? pct(heard.reduce((a, h) => a + h.heard, 0), heard.reduce((a, h) => a + h.total, 0)) : null;
+  // Bỏ qua hết vì mất gói nghe thì là chưa đo, không phải 0%.
+  const heardTotal = heard.reduce((a, h) => a + h.total, 0);
+  const listenPct = state.dictation?.length && heardTotal ? pct(heard.reduce((a, h) => a + h.heard, 0), heardTotal) : null;
 
   // Khối đầu tiên chưa đúng 4/5 là chỗ nên học lại từ đó. Từ vựng, nghe quá yếu thì kéo về sớm hơn.
   let week = grammar.find((g) => g.right < 4)?.fromWeek ?? 17;

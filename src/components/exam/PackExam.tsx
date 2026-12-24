@@ -4,14 +4,17 @@ import { useApp } from '../../context/AppContext';
 import { estimateIeltsBand } from '../../services/band';
 import { answerKinds, gradePart, guessErrorType, type AnswerKind, type ExamResult } from '../../services/examGrade';
 import { questionTypes, tallyTypes, TYPE_LABEL, type ExamTarget } from '../../services/examTypes';
-import { markTask } from '../../services/studyLog';
+import { getTodayISO } from '../../services/srs';
+import { markTask, readLog } from '../../services/studyLog';
+import { lessonForToday } from '../../services/today';
+import { mockSkill, weekOf } from '../../services/weekPlan';
 import { getPackFile } from '../../services/packStore';
 import type { ExamPack, ExamPackPart, ExamPackTest } from '../../services/packTypes';
 import { Button } from '../ui';
 import { ExamShell, formatClock, useSeconds } from './ExamShell';
 
 type Skill = 'Listening' | 'Reading';
-interface Draft { scope: number; answers: Record<number, string>; sec: number }
+interface Draft { scope: number; answers: Record<number, string>; sec: number; /** Mở từ việc Luyện dạng yếu. Phải nhớ, vì có thể thoát rồi vào làm tiếp từ Thi thử. */ focus?: boolean }
 /** Mỗi phần một bản nháp riêng, để làm thử phần 2 không xóa mất cả đề đang làm dở. */
 const draftKey = (testId: string, skill: Skill, scope: number) => `ielts_v2_exam_${testId}_${skill}${scope ? `_p${scope}` : ''}`;
 const countFilled = (d: Draft | null) => Object.values(d?.answers ?? {}).filter((a) => a.trim()).length;
@@ -77,7 +80,8 @@ export const PackExam: React.FC<Props> = (props) => {
 };
 
 const Running: React.FC<Props & { scope: number; real: boolean; draft: Draft | null }> = ({ pack, test, skill, scope, real, draft, target, onClose }) => {
-  const { recordExamAttempt, addErrorLog } = useApp();
+  const { recordExamAttempt, addErrorLog, progress } = useApp();
+  const focus = draft?.focus ?? target?.purpose === 'focus';
   const parts = useMemo(() => test.parts.filter((p) => p.skill === skill && (!scope || p.part === scope)), [test, skill, scope]);
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>(draft?.answers ?? {});
@@ -94,7 +98,7 @@ const Running: React.FC<Props & { scope: number; real: boolean; draft: Draft | n
 
   // Lưu nháp sau mỗi câu và mỗi 10 giây, lỡ tải lại trang thì không mất bài.
   useEffect(() => {
-    if (!result && Object.keys(answers).length) localStorage.setItem(draftKey(test.id, skill, scope), JSON.stringify({ scope, answers, sec } satisfies Draft));
+    if (!result && Object.keys(answers).length) localStorage.setItem(draftKey(test.id, skill, scope), JSON.stringify({ scope, answers, sec, focus } satisfies Draft));
   }, [answers, Math.floor(sec / 10), result]);
 
   const submit = () => {
@@ -104,13 +108,14 @@ const Running: React.FC<Props & { scope: number; real: boolean; draft: Draft | n
     const correct = Object.values(right).filter(Boolean).length;
     setResult({ right, correct, total });
     const name = `${pack.title} ${test.title}${scope ? `, ${PART_NAME[skill].toLowerCase()} ${scope}` : ''}`;
+    const lesson = lessonForToday(progress.currentLessonDay || 1, readLog()[getTodayISO()]);
     recordExamAttempt({
       examId: `${test.id}-${skill}${scope ? `-p${scope}` : ''}`, examTitle: name, tier: 4, skill,
       correctCount: correct, totalCount: total, estimatedBand: estimateIeltsBand(correct, total, skill), durationMinutes: Math.max(1, Math.round(sec / 60)),
       byType: tallyTypes(parts.flatMap((p) => Object.entries(questionTypes(test, p)).map(([n, type]) => ({ type, right: !!right[Number(n)] })))),
-      ...(target?.purpose === 'focus' ? { focus: true } : {}),
+      ...(focus ? { focus: true } : !scope && mockSkill(lesson) === skill ? { mockWeek: weekOf(lesson) } : {}),
     });
-    if (target?.purpose === 'focus') markTask('focus');
+    if (focus) markTask('focus');
     // Thấy điểm đã nằm trong bộ nhớ rồi mới xóa bản nháp, lỡ hết chỗ thì bài vẫn còn.
     const examId = `${test.id}-${skill}${scope ? `-p${scope}` : ''}`;
     const key0 = draftKey(test.id, skill, scope);

@@ -85,7 +85,7 @@ export const PlacementTest: React.FC<{ onClose: () => void }> = ({ onClose }) =>
             <div className="rounded-xl border border-line bg-surface px-4 pb-5 pt-5 sm:px-8 sm:pt-7">
               {item.kind === 'word' && <WordItem key={item.id} word={item.word} onAnswer={(v) => answer(item.id, v)} />}
               {item.kind === 'choice' && <ChoiceItem key={item.id} q={item.q} reading={item.reading} onAnswer={(v) => answer(item.id, v)} />}
-              {item.kind === 'dictation' && <DictationItem key={item.id} target={item.ref} packs={packs} onDone={(h) => update(h ? { ...state, heard: { ...state.heard, [item.id]: h } } : { ...state, answers: { ...state.answers, [item.id]: DONT_KNOW } })} />}
+              {item.kind === 'dictation' && <DictationItem key={item.id} target={item.ref} packs={packs} draft={state.draft?.id === item.id ? state.draft : undefined} onDraft={(d) => update({ ...state, draft: { ...d, id: item.id } })} onDone={(h) => { const { draft: _, ...rest } = state; update(h ? { ...rest, heard: { ...state.heard, [item.id]: h } } : { ...rest, answers: { ...state.answers, [item.id]: DONT_KNOW } }); }} />}
             </div>
           ) : <Result words={words} state={state} deckSize={deck.length} onUpdate={update} onRestart={begin} onClose={onClose} />}
       </main>
@@ -130,12 +130,12 @@ const ChoiceItem: React.FC<{ q: PlacementChoice; reading: boolean; onAnswer: (v:
   </div>
 );
 
-const DictationItem: React.FC<{ target: DictationRef; packs: ListeningPack[]; onDone: (h: { heard: number; total: number } | null) => void }> = ({ target, packs, onDone }) => {
+const DictationItem: React.FC<{ target: DictationRef; packs: ListeningPack[]; draft?: { text: string; plays: number }; onDraft: (d: { text: string; plays: number }) => void; onDone: (h: { heard: number; total: number } | null) => void }> = ({ target, packs, draft, onDraft, onDone }) => {
   const track = packs.find((p) => p.id === target.packId)?.tracks.find((t) => t.id === target.trackId);
   const s = track?.sentences[target.sentence];
   const player = useClipPlayer(target.packId, track?.file ?? '');
-  const [text, setText] = useState('');
-  const [plays, setPlays] = useState(0);
+  // Lưu cả chữ đang gõ và số lần đã nghe, để thoát ra vào lại không mất bài mà cũng không có thêm lượt.
+  const { text, plays } = draft ?? { text: '', plays: 0 };
   const MAX_PLAYS = 3;
   const missing = !s || player.status === 'missing';
   if (missing) return <div><h2 className="text-xl font-bold">Không mở được audio câu này</h2><p className="mt-2 text-muted">Gói nghe đã bị xóa khỏi trình duyệt. Bỏ qua câu này, web không tính là sai.</p><Button className="mt-5" onClick={() => onDone(null)}>Bỏ qua</Button></div>;
@@ -143,10 +143,10 @@ const DictationItem: React.FC<{ target: DictationRef; packs: ListeningPack[]; on
   return (
     <form onSubmit={submit} className="space-y-5">
       <div><h2 className="text-xl font-bold">Gõ lại câu nghe được</h2><p className="mt-1 text-muted">Nghe tối đa {MAX_PLAYS} lần. Chỗ nào không ra thì bỏ trống.</p></div>
-      <Button size="lg" variant="secondary" disabled={player.status !== 'ready' || player.playing || plays >= MAX_PLAYS} onClick={() => { setPlays((n) => n + 1); void player.play(Math.max(0, s.start - 0.12), s.end + 0.15); }}>
+      <Button size="lg" variant="secondary" disabled={player.status !== 'ready' || player.playing || plays >= MAX_PLAYS} onClick={() => { onDraft({ text, plays: plays + 1 }); void player.play(Math.max(0, s.start - 0.12), s.end + 0.15); }}>
         <Volume2 className="size-5" /> {player.status === 'loading' ? 'Đang mở audio' : plays >= MAX_PLAYS ? 'Hết lượt nghe' : plays ? `Nghe lại (còn ${MAX_PLAYS - plays})` : 'Nghe'}
       </Button>
-      <input value={text} onChange={(e) => setText(e.target.value)} aria-label="Câu bạn nghe được" placeholder="Gõ những gì nghe được" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} className="min-h-13 w-full rounded-lg border-2 border-line bg-surface px-4 text-lg focus:border-brand focus:outline-none" />
+      <input value={text} onChange={(e) => onDraft({ text: e.target.value, plays })} aria-label="Câu bạn nghe được" placeholder="Gõ những gì nghe được" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} className="min-h-13 w-full rounded-lg border-2 border-line bg-surface px-4 text-lg focus:border-brand focus:outline-none" />
       <div className="flex justify-end"><Button size="lg" type="submit" disabled={plays === 0}>Câu tiếp</Button></div>
     </form>
   );

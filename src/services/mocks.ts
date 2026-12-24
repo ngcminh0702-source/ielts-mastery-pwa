@@ -18,8 +18,8 @@ export function mockResults(history: ExamAttempt[]): MockResult[] {
   return MOCK_WEEKS.map((week) => {
     const bands: MockResult['bands'] = {};
     for (const skill of SKILLS) {
-      const mine = history.filter((a) => a.examId === mockExamId(week, skill) && Number.isFinite(a.estimatedBand));
-      const first = mine.sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
+      const mine = history.filter((a) => (a.mockWeek === undefined ? a.examId === mockExamId(week, skill) : a.mockWeek === week && a.skill === skill) && Number.isFinite(a.estimatedBand));
+      const first = mine.sort((a, b) => (a.createdAt ?? a.date).localeCompare(b.createdAt ?? b.date))[0];
       if (first) bands[skill] = first.estimatedBand;
     }
     return { week, bands, overall: overallBand(SKILLS.map((s) => bands[s])) };
