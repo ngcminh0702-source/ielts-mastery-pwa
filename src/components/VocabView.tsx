@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Trash2, Volume2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { buildChoices, loadDeck, pickNewWords, type DeckEntry } from '../services/deck';
+import { buildChoices, COMMON_WORDS, loadDeck, pickNewWords, type DeckEntry } from '../services/deck';
 import { normalizeWord } from '../services/dictation';
 import { useListeningPacks } from '../services/packStore';
 import { speak } from '../services/speech';
@@ -34,7 +34,7 @@ export const VocabView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
   const day = log[getTodayISO()];
   const due = useMemo(() => srsItems.filter(isDueToday), [srsItems]);
   const newLeft = Math.max(0, NEW_WORDS[settings.dailyMinutes] - (day?.wordsNew ?? 0));
-  const deckKnown = useMemo(() => { const f = new Set(srsItems.map((i) => i.front.toLowerCase())); return deck.filter((d) => f.has(d.w)).length; }, [deck, srsItems]);
+  const deckKnown = useMemo(() => { const f = new Set(srsItems.map((i) => i.front.toLowerCase())); return { common: deck.slice(0, COMMON_WORDS).filter((d) => f.has(d.w)).length, more: deck.slice(COMMON_WORDS).filter((d) => f.has(d.w)).length }; }, [deck, srsItems]);
   const fast = srsItems.filter((i) => i.lastMs !== undefined && i.lastMs <= FAST_MS).length;
 
   const begin = () => {
@@ -63,11 +63,12 @@ export const VocabView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
       </Card>
 
       <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5">
-        <div><dt className="text-sm text-muted">1.000 từ hay gặp nhất</dt><dd className="mt-1 text-2xl font-bold tabular-nums">{deckKnown}<span className="text-base font-medium text-muted"> / 1.000</span></dd><Meter value={deckKnown / 10} label="Đã học trong 1.000 từ" className="mt-2" /></div>
+        <div><dt className="text-sm text-muted">1.000 từ hay gặp nhất</dt><dd className="mt-1 text-2xl font-bold tabular-nums">{deckKnown.common}<span className="text-base font-medium text-muted"> / 1.000</span></dd><Meter value={deckKnown.common / 10} label="Đã học trong 1.000 từ" className="mt-2" /></div>
+        {deck.length > COMMON_WORDS && <div><dt className="text-sm text-muted">Từ mở rộng và học thuật</dt><dd className="mt-1 text-2xl font-bold tabular-nums">{deckKnown.more}<span className="text-base font-medium text-muted"> / {(deck.length - COMMON_WORDS).toLocaleString('vi-VN')}</span></dd><Meter value={(deckKnown.more / (deck.length - COMMON_WORDS)) * 100} label="Đã học trong phần mở rộng" className="mt-2" /></div>}
         <div><dt className="text-sm text-muted">Phản xạ dưới 3 giây</dt><dd className="mt-1 text-2xl font-bold tabular-nums">{fast}<span className="text-base font-medium text-muted"> từ</span></dd></div>
       </dl>
       <CardList />
-      <p className="mt-8 text-sm text-muted">Danh sách từ: New General Service List 1.2 (Browne, Culligan & Phillips), giấy phép CC BY-SA 4.0. Nghĩa và câu ví dụ do web này soạn, dùng cùng giấy phép.</p>
+      <p className="mt-8 text-sm text-muted">Danh sách từ: New General Service List 1.2 và New Academic Word List 1.2 (Browne, Culligan & Phillips), giấy phép CC BY-SA 4.0. Nghĩa và câu ví dụ do web này soạn, dùng cùng giấy phép.</p>
     </div>
   );
 };

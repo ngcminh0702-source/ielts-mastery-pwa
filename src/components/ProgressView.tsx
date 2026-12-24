@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { checkupDue, readCheckups, saveCheckup, summarizeWeeks, type Checkup } from '../services/checkup';
 import { recentBand } from '../services/band';
-import { buildChoices, loadDeck, type DeckEntry } from '../services/deck';
+import { buildChoices, COMMON_WORDS, loadDeck, type DeckEntry } from '../services/deck';
 import type { DictationResult } from '../services/dictation';
 import { isExamAudio, listClips, pickDictation, clipSentences, readClipProgress, type ClipRef } from '../services/listening';
 import { useListeningPacks } from '../services/packStore';
@@ -104,7 +104,7 @@ const CheckupSession: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     const fresh = packs.flatMap(listClips).filter((c) => !progress[c.key]?.done && pickDictation(clipSentences(c.track, c.clip)).length >= 4);
     return sample(fresh, 1)[0] ?? null;
   }, [packs]);
-  useEffect(() => { loadDeck().then((deck) => setWords(sample(deck, 15).map((d) => ({ d, choices: buildChoices({ front: d.w, back: d.m, pos: d.p }, deck) }))), () => setFailed(true)); }, []);
+  useEffect(() => { loadDeck().then((deck) => setWords(sample(deck.slice(0, COMMON_WORDS), 15).map((d) => ({ d, choices: buildChoices({ front: d.w, back: d.m, pos: d.p }, deck) }))), () => setFailed(true)); }, []);
 
   const save = (heard: Record<number, DictationResult> | null) => {
     const r = Object.values(heard ?? {});

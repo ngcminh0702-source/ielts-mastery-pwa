@@ -2,10 +2,14 @@ import type { SrsItem } from '../types';
 
 export interface DeckEntry { w: string; p: string; m: string; e: string }
 let deck: Promise<DeckEntry[]> | null = null;
+/** 1.000 từ hay gặp nhất đứng đầu, sau đó là phần mở rộng gồm từ thông dụng và từ học thuật. */
 export const loadDeck = (): Promise<DeckEntry[]> => {
-  deck ??= import('../data/ngslDeck.json').then((m) => m.default as DeckEntry[]).catch((err) => { deck = null; throw err; });
+  deck ??= Promise.all([import('../data/ngslDeck.json'), import('../data/wordDeck2.json')])
+    .then(([a, b]) => [...(a.default as DeckEntry[]), ...(b.default as DeckEntry[])])
+    .catch((err) => { deck = null; throw err; });
   return deck;
 };
+export const COMMON_WORDS = 1000;
 
 /** Tra nghĩa trong bộ từ có sẵn, thử cả khi bỏ đuôi s/ed/ing. */
 export async function lookupMeaning(word: string): Promise<string | undefined> {
