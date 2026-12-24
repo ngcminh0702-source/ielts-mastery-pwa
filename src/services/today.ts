@@ -89,6 +89,8 @@ export function buildToday(input: {
   hasExamPack?: boolean;
   /** Số từ mới thật sự còn để học, bỏ trống thì lấy theo mức phút. */
   newWords?: number;
+  /** Số cụm từ mới hôm nay, tuần 5 đến 32. */
+  newPhrases?: number;
   /** Tên đề viết hoặc nói của hôm nay. */
   outputTitle?: string;
   /** Đề làm hôm nay, đề luyện dạng yếu, dạng nào đang yếu. */
@@ -118,7 +120,7 @@ export function buildToday(input: {
   const goal = clipGoal(plan.listen ?? 0);
   const heard = Math.min(goal, input.day?.clips ?? 0);
   const words = input.newWords ?? NEW_WORDS[input.minutes];
-  const vocabTitle = [words ? `học ${words} từ mới` : '', due || !words ? `ôn ${due ? `${due} ` : ''}từ đến hạn` : ''].filter(Boolean).join(', ');
+  const vocabTitle = [words ? `học ${words} từ mới${input.newPhrases ? ` và ${input.newPhrases} cụm từ` : ''}` : input.newPhrases ? `học ${input.newPhrases} cụm từ` : '', due || (!words && !input.newPhrases) ? `ôn ${due ? `${due} ` : ''}từ đến hạn` : ''].filter(Boolean).join(', ');
   const all: (Omit<TodayTask, 'minutes' | 'done'> | null)[] = [
     { id: 'vocab', title: vocabTitle[0].toUpperCase() + vocabTitle.slice(1), detail: '' },
     { id: 'listen', title: input.clip ? `Nghe ${input.clip.title}` : input.hasListeningPack ? 'Nghe lại đoạn khó nhất' : 'Luyện nghe bằng audio thật', detail: !input.hasListeningPack ? 'Bấm vào để nhập gói audio trước' : [goal > 1 ? (heard && heard < goal ? `Còn ${goal - heard}/${goal} đoạn` : `${goal} đoạn`) : '', input.clip?.detail ?? ''].filter(Boolean).join('. '), blocked: !input.hasListeningPack },

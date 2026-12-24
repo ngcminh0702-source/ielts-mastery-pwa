@@ -4,16 +4,19 @@ import { useApp } from '../context/AppContext';
 import { buildChoices, COMMON_WORDS, loadDeck, pickNewWords, type DeckEntry } from '../services/deck';
 import { normalizeWord } from '../services/dictation';
 import { useListeningPacks } from '../services/packStore';
+import { canReverse, isPhrase, learnedWords, loadPhrases, phraseCard, PHRASES_PER_DAY, pickPhrases, reverseQuota, type Phrase } from '../services/phrases';
 import { speak } from '../services/speech';
 import { addDaysISO, FAST_MS, getTodayISO, isDueToday, SRS_INTERVALS, type SrsGrade } from '../services/srs';
 import { addToLog, markTask, useStudyLog } from '../services/studyLog';
-import { NEW_WORDS } from '../services/today';
+import { lessonForToday, NEW_WORDS } from '../services/today';
+import { weekOf } from '../services/weekPlan';
 import type { SrsItem, SrsType } from '../types';
 import type { NavTab } from '../App';
 import { Button, Card, Meter } from './ui';
+import { PhraseIntro, RecallCard } from './vocab/RecallCard';
 import { WordQuiz, type QuizWord } from './vocab/WordQuiz';
 
-interface QueueItem { id: string; word: QuizWord; choices: string[]; srsId?: string; deck?: DeckEntry; again?: boolean; flip?: boolean }
+interface QueueItem { id: string; word: QuizWord; choices: string[]; srsId?: string; deck?: DeckEntry; again?: boolean; flip?: boolean; mode?: 'intro' | 'type' | 'reverse'; phrase?: Phrase }
 
 const MAX_REVIEW = 40;
 /** Từ đã biết sẵn được cho qua, nên phải quét nhiều hơn số từ mới cần học. */
@@ -23,42 +26,50 @@ const toQuizWord = (i: SrsItem): QuizWord => ({ front: i.front, back: i.back, ex
 const intervalLabel = (i: SrsItem) => (i.stepIndex >= SRS_INTERVALS.length ? 'Đã thuộc' : i.nextReviewDate <= getTodayISO() ? 'Ôn hôm nay' : `Ôn ngày ${Number(i.nextReviewDate.slice(8))}/${Number(i.nextReviewDate.slice(5, 7))}`);
 
 export const VocabView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onNavigate }) => {
-  const { srsItems, settings } = useApp();
+  const { srsItems, settings, progress } = useApp();
   const log = useStudyLog();
   const { packs } = useListeningPacks();
   const [deck, setDeck] = useState<DeckEntry[]>([]);
+  const [phrases, setPhrases] = useState<Phrase[]>([]);
   const [deckError, setDeckError] = useState(false);
   const [queue, setQueue] = useState<QueueItem[] | null>(null);
-  useEffect(() => { loadDeck().then(setDeck, () => setDeckError(true)); }, []);
+  useEffect(() => { loadDeck().then(setDeck, () => setDeckError(true)); loadPhrases().then(setPhrases, () => setDeckError(true)); }, []);
 
   const day = log[getTodayISO()];
   const due = useMemo(() => srsItems.filter(isDueToday), [srsItems]);
   const newLeft = Math.max(0, NEW_WORDS[settings.dailyMinutes] - (day?.wordsNew ?? 0));
+  const week = weekOf(lessonForToday(progress.currentLessonDay || 1, day));
+  const newPhrases = useMemo(() => pickPhrases(phrases, week, srsItems, PHRASES_PER_DAY - (day?.phrasesNew ?? 0)), [phrases, week, srsItems, day]);
+  const phrasesKnown = srsItems.filter(isPhrase).length;
   const deckKnown = useMemo(() => { const f = new Set(srsItems.map((i) => i.front.toLowerCase())); return { common: deck.slice(0, COMMON_WORDS).filter((d) => f.has(d.w)).length, more: deck.slice(COMMON_WORDS).filter((d) => f.has(d.w)).length }; }, [deck, srsItems]);
   const fast = srsItems.filter((i) => i.lastMs !== undefined && i.lastMs <= FAST_MS).length;
 
   const begin = () => {
     const heard = new Set(packs.flatMap((p) => p.tracks.flatMap((t) => t.sentences.flatMap((s) => s.words.map((w) => normalizeWord(w.w))))));
+    let reverse = reverseQuota(learnedWords(srsItems));
     const reviews: QueueItem[] = due.slice(0, MAX_REVIEW).map((i) => ({
-      id: i.id, srsId: i.id, word: toQuizWord(i), flip: i.type === 'grammar' || deck.length === 0,
+      id: i.id, srsId: i.id, word: toQuizWord(i), mode: isPhrase(i) ? 'type' as const : canReverse(i) && reverse-- > 0 ? 'reverse' as const : undefined, flip: i.type === 'grammar' || deck.length === 0,
       choices: buildChoices({ front: i.front, back: i.back, pos: i.pos ?? (i.type === 'phrasal' ? 'v' : undefined) }, deck),
     }));
     const fresh: QueueItem[] = pickNewWords(deck, srsItems, newLeft * SCREEN_FACTOR, heard).map((d) => ({
       id: `new-${d.w}`, deck: d, word: { front: d.w, back: d.m, example: d.e }, choices: buildChoices({ front: d.w, back: d.m, pos: d.p }, deck),
     }));
-    setQueue([...reviews, ...fresh]);
+    const meet: QueueItem[] = newPhrases.map((p) => ({ id: `meet-${p.text}`, word: phraseCard(p), choices: [], mode: 'intro' }));
+    const recall: QueueItem[] = newPhrases.map((p) => ({ id: `new-${p.text}`, word: phraseCard(p), choices: [], mode: 'type', phrase: p }));
+    setQueue([...reviews, ...meet, ...fresh, ...recall]);
   };
 
   if (queue) return <VocabSession initial={queue} newLimit={newLeft} onExit={() => { setQueue(null); }} onHome={() => onNavigate('today')} />;
 
-  const nothing = due.length === 0 && newLeft === 0;
+  const nothing = due.length === 0 && newLeft === 0 && newPhrases.length === 0;
+  const parts = [due.length ? `${due.length} từ cần ôn` : '', newLeft ? `${newLeft} từ mới` : '', newPhrases.length ? `${newPhrases.length} cụm từ mới` : ''].filter(Boolean);
   return (
     <div className="mx-auto max-w-3xl">
       <h1 className="text-3xl font-bold">Từ vựng</h1>
       <Card className="mt-5 p-5 sm:p-7">
-        <p className="text-xl font-semibold text-balance">{nothing ? 'Hôm nay ôn đủ rồi' : `${due.length ? `${due.length} từ cần ôn` : ''}${due.length && newLeft ? ' và ' : ''}${newLeft ? `${newLeft} từ mới` : ''}`}</p>
-        <p className="mt-2 max-w-prose leading-relaxed text-muted">Nghe từ, chọn nghĩa trong 3 giây. Đúng mà chậm thì vẫn phải ôn lại, vì lúc thi nghe không có thời gian để dịch.</p>
-        <Button size="lg" className="mt-5 w-full sm:w-auto" disabled={nothing || (deck.length === 0 && due.length === 0)} onClick={begin}>Bắt đầu</Button>
+        <p className="text-xl font-semibold text-balance">{nothing ? 'Hôm nay ôn đủ rồi' : [parts.slice(0, -1).join(', '), parts[parts.length - 1]].filter(Boolean).join(' và ')}</p>
+        <p className="mt-2 max-w-prose leading-relaxed text-muted">Nghe từ, chọn nghĩa trong 3 giây. Đúng mà chậm thì vẫn phải ôn lại, vì lúc thi nghe không có thời gian để dịch.{(newPhrases.length > 0 || phrasesKnown > 0) && ' Cụm từ thì phải tự gõ ra, để lúc viết và nói nhớ được mà dùng.'}</p>
+        <Button size="lg" className="mt-5 w-full sm:w-auto" disabled={nothing || (deck.length === 0 && due.length === 0 && newPhrases.length === 0)} onClick={begin}>Bắt đầu</Button>
         {deckError && <p className="mt-3 text-sm text-pen">Chưa tải được bộ từ mới. Kiểm tra mạng rồi mở lại trang này, từ cũ vẫn ôn được.</p>}
       </Card>
 
@@ -66,6 +77,7 @@ export const VocabView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
         <div><dt className="text-sm text-muted">1.000 từ hay gặp nhất</dt><dd className="mt-1 text-2xl font-bold tabular-nums">{deckKnown.common}<span className="text-base font-medium text-muted"> / 1.000</span></dd><Meter value={deckKnown.common / 10} label="Đã học trong 1.000 từ" className="mt-2" /></div>
         {deck.length > COMMON_WORDS && <div><dt className="text-sm text-muted">Từ mở rộng và học thuật</dt><dd className="mt-1 text-2xl font-bold tabular-nums">{deckKnown.more}<span className="text-base font-medium text-muted"> / {(deck.length - COMMON_WORDS).toLocaleString('vi-VN')}</span></dd><Meter value={(deckKnown.more / (deck.length - COMMON_WORDS)) * 100} label="Đã học trong phần mở rộng" className="mt-2" /></div>}
         <div><dt className="text-sm text-muted">Phản xạ dưới 3 giây</dt><dd className="mt-1 text-2xl font-bold tabular-nums">{fast}<span className="text-base font-medium text-muted"> từ</span></dd></div>
+        {phrases.length > 0 && (phrasesKnown > 0 || newPhrases.length > 0) && <div><dt className="text-sm text-muted">Cụm từ</dt><dd className="mt-1 text-2xl font-bold tabular-nums">{phrasesKnown}<span className="text-base font-medium text-muted"> / {phrases.length}</span></dd><Meter value={(phrasesKnown / phrases.length) * 100} label="Đã học trong bộ cụm từ" className="mt-2" /></div>}
       </dl>
       <CardList />
       <p className="mt-8 text-sm text-muted">Danh sách từ: New General Service List 1.2 và New Academic Word List 1.2 (Browne, Culligan & Phillips), giấy phép CC BY-SA 4.0. Nghĩa và câu ví dụ do web này soạn, dùng cùng giấy phép.</p>
@@ -74,7 +86,7 @@ export const VocabView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
 };
 
 const VocabSession: React.FC<{ initial: QueueItem[]; newLimit: number; onExit: () => void; onHome: () => void }> = ({ initial, newLimit, onExit, onHome }) => {
-  const { gradeSrs, addSrsItem, reviewSrsItem } = useApp();
+  const { srsItems, gradeSrs, addSrsItem, reviewSrsItem } = useApp();
   const [queue, setQueue] = useState(initial);
   const [index, setIndex] = useState(0);
   const [stats, setStats] = useState({ fast: 0, slow: 0, wrong: 0, learned: 0, knew: 0 });
@@ -96,9 +108,16 @@ const VocabSession: React.FC<{ initial: QueueItem[]; newLimit: number; onExit: (
   const grade = (g: SrsGrade, ms: number) => {
     if (!item.again) {
       setStats((s) => ({ ...s, [g]: s[g] + 1 }));
-      if (item.srsId) {
-        gradeSrs(item.srsId, g, ms);
-        addToLog({ wordsReviewed: 1, wordsFast: g === 'fast' ? 1 : 0 });
+      if (item.mode === 'reverse') {
+        // Nghe vẫn nhận ra, chỉ là chưa tự nhớ được: mai hỏi lại chứ không quay về từ đầu.
+        gradeSrs(item.srsId!, g === 'fast' ? 'fast' : 'slow', ms);
+        addToLog({ wordsReviewed: 1 });
+      } else if (item.phrase) {
+        addSrsItem({ ...phraseCard(item.phrase), nextReviewDate: addDaysISO(getTodayISO(), 1) });
+        addToLog({ wordsReviewed: 1, phrasesNew: 1 });
+      } else if (item.srsId) {
+        gradeSrs(item.srsId, g, item.mode === 'type' ? undefined : ms);
+        addToLog({ wordsReviewed: 1, wordsFast: g === 'fast' && !item.mode ? 1 : 0 });
       } else if (item.deck) {
         const d = item.deck;
         const knew = g === 'fast';
@@ -116,7 +135,7 @@ const VocabSession: React.FC<{ initial: QueueItem[]; newLimit: number; onExit: (
       <div className="notebook mx-auto max-w-3xl rounded-xl border border-line px-6 py-10 sm:px-12">
         <h1 className="text-3xl font-bold">Xong phần từ vựng</h1>
         <p className="mt-3 max-w-prose text-lg leading-relaxed">
-          Phản xạ nhanh {stats.fast} từ, đúng mà chậm {stats.slow}, sai {stats.wrong}.
+          Nhớ ngay {stats.fast} từ, đúng mà chậm {stats.slow}, sai {stats.wrong}.
           {stats.learned > 0 && ` Thêm ${stats.learned} từ mới, mai gặp lại.`}
           {stats.knew > 0 && ` ${stats.knew} từ đã biết sẵn nên hai tuần nữa mới hỏi lại.`}
         </p>
@@ -128,8 +147,10 @@ const VocabSession: React.FC<{ initial: QueueItem[]; newLimit: number; onExit: (
     <div className="mx-auto max-w-3xl">
       <div className="flex items-center gap-4"><Meter value={(index / queue.length) * 100} label="Tiến độ ôn từ" className="flex-1" /><Button size="sm" variant="quiet" onClick={onExit}>Dừng</Button></div>
       <Card className="mt-4 p-5 sm:p-8">
-        <p className="text-sm font-medium text-muted">{item.again ? 'Hỏi lại' : item.deck ? 'Từ mới' : 'Ôn lại'}</p>
-        {item.flip ? (
+        <p className="text-sm font-medium text-muted">{item.again ? 'Hỏi lại' : item.mode === 'intro' ? 'Cụm từ mới' : item.phrase ? 'Cụm vừa học' : item.deck ? 'Từ mới' : 'Ôn lại'}</p>
+        {item.mode === 'intro' ? <PhraseIntro key={item.id} word={item.word} onNext={next} />
+          : item.mode ? <RecallCard key={item.id} word={item.word} hintFirst={item.mode === 'reverse'} onGrade={(g) => grade(g, srsItems.find((i) => i.id === item.srsId)?.lastMs ?? 0)} onNext={next} />
+          : item.flip ? (
           <div className="py-4 text-center">
             <p className="text-2xl font-bold">{item.word.front}</p>
             {shown ? <div className="mt-4 space-y-2"><p className="text-lg">{item.word.back}</p>{item.word.note && <p className="text-muted">{item.word.note}</p>}{item.word.example && <p>{item.word.example}</p>}</div> : <Button className="mt-6" variant="secondary" onClick={() => setShown(true)}>Xem đáp án</Button>}

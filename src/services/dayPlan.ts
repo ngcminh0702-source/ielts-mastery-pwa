@@ -7,6 +7,7 @@ import { clipQueue, takeClips, trackName, type ClipProgress, type ClipRef } from
 import { findSpeaking, findWriting, type OutputBank } from './outputTasks';
 import type { ExamPack, ListeningPack } from './packTypes';
 import type { StudyDay, TaskId } from './studyLog';
+import { isPhrase, phrasesLeft, PHRASES_PER_DAY } from './phrases';
 import { buildToday, clipGoal, NEW_WORDS, planDay, type TodayTask } from './today';
 import { dayInWeek, getDayKind, minutesForWeek, mockSkill, outputSlot, weekOf, type DayKind, type StudyMinutes } from './weekPlan';
 
@@ -63,6 +64,8 @@ export function planDays(ctx: PlanContext, from: number, to: number): DayPlan[] 
   const chosen = ctx.chosenPack ?? '';
   let queue = clipQueue(ctx.packs, ctx.clipProgress, chosen);
   let deckLeft = ctx.deckLeft;
+  // Cụm học trong hôm nay đã thành thẻ, trừ ra để tên việc không đổi giữa buổi.
+  let phrases = ctx.srsItems.filter(isPhrase).length - (ctx.day?.phrasesNew ?? 0);
   const wrong = getWrongItems().length;
   for (let lesson = Math.min(from, ctx.currentLesson); lesson <= to; lesson++) {
     const isToday = lesson === ctx.currentLesson;
@@ -82,6 +85,8 @@ export function planDays(ctx: PlanContext, from: number, to: number): DayPlan[] 
     const focus = plan.focus && !past ? focusExam(ctx.exams, history as ExamAttempt[], weak?.skill ?? (lesson % 2 ? 'Listening' : 'Reading'), weak?.type) : null;
     const newWords = deckLeft === undefined ? undefined : Math.min(deckLeft, NEW_WORDS[minutes]);
     if (deckLeft !== undefined && !past && kind !== 'rest') deckLeft -= newWords ?? 0;
+    const newPhrases = past || kind === 'rest' ? 0 : Math.min(PHRASES_PER_DAY, phrasesLeft(weekOf(lesson), phrases));
+    phrases += newPhrases;
 
     if (lesson >= from) {
       const topic = !ctx.bank || !slot ? undefined : slot.skill === 'Writing' ? findWriting(ctx.bank, slot)?.topic : findSpeaking(ctx.bank, slot)?.topic;
@@ -95,6 +100,7 @@ export function planDays(ctx: PlanContext, from: number, to: number): DayPlan[] 
         minutes,
         srsItems: isToday ? ctx.srsItems : [],
         newWords,
+        newPhrases,
         hasListeningPack: ctx.packs.length > 0,
         hasExamPack: !!focus,
         outputTitle: mock === 'Speaking' ? 'đủ ba phần' : topic,
@@ -105,6 +111,7 @@ export function planDays(ctx: PlanContext, from: number, to: number): DayPlan[] 
         day,
       });
       const how = (id: TaskId): string => {
+        if (id === 'vocab' && newPhrases) return 'Từ thì nghe rồi chọn nghĩa trong 3 giây. Cụm thì xem một lần, cuối buổi tự gõ lại.';
         if (id === 'output') return slot ? OUTPUT_HOW[slot.skill] : '';
         if (id === 'focus') return weak ? TYPE_TIP[weak.type] : 'Làm bấm giờ, sai câu nào tìm lại đúng chỗ có đáp án trong bài.';
         if (id !== 'lesson') return HOW[id];

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { fixesToLog, markWriting, repeatedErrors, writingPrompt, type AiMark } from '../../services/aiMark';
 import { countWords, dataAsText, essayKey, readEssay, saveEssay, saveOutput, selfBand, WRITING_CHECK, WRITING_RULES, type TaskData, type WritingKind } from '../../services/outputTasks';
+import { gapOf, recentPhrases } from '../../services/phrases';
 import { getTodayISO } from '../../services/srs';
 import { ExamShell, formatClock, useSeconds } from '../exam/ExamShell';
 import { Button } from '../ui';
@@ -22,7 +23,8 @@ interface Props {
 }
 
 export const WritingScreen: React.FC<Props> = ({ id, title, parts, short, minutes, mock, onFinish, onClose }) => {
-  const { settings, errorLogs, addErrorLog } = useApp();
+  const { settings, errorLogs, addErrorLog, srsItems } = useApp();
+  const [learned] = useState(() => recentPhrases(srsItems));
   const [initial] = useState(() => readEssay(id) ?? { texts: [], sec: 0 });
   const [texts, setTexts] = useState<string[]>(() => parts.map((_, i) => initial.texts[i] ?? ''));
   const [index, setIndex] = useState(0);
@@ -100,6 +102,9 @@ export const WritingScreen: React.FC<Props> = ({ id, title, parts, short, minute
                 <ul className="mt-2 list-disc space-y-1 pl-5">{part.guide.map((g) => <li key={g}>{g}</li>)}</ul>
                 {part.phrases && <p className="mt-3"><span className="font-semibold">Cụm từ nên dùng:</span> {part.phrases.join('; ')}</p>}
               </details>
+            )}
+            {!mock && learned.length > 0 && (
+              <p className="mt-3 leading-relaxed"><span className="font-semibold">Vừa học, thử dùng ít nhất một cụm:</span> {learned.map((p, i) => { const used = gapOf(text, p) !== null; return <React.Fragment key={p}>{i > 0 && ', '}<span className={used ? 'font-semibold text-ok' : ''}>{p}{used && ' (đã dùng)'}</span></React.Fragment>; })}</p>
             )}
             <textarea value={text} readOnly={busy || phase === 'done'} onChange={(e) => setTexts((t) => t.map((x, i) => (i === index ? e.target.value : x)))} rows={part.kind === 'sentences' ? 8 : 14} lang="en" spellCheck={!mock} aria-label="Bài viết của bạn" placeholder="Viết bằng tiếng Anh ở đây" className="mt-4 w-full rounded-lg border-2 border-line bg-surface p-3 text-base leading-relaxed focus:border-brand focus:outline-none" />
             <p className="mt-1 text-sm tabular-nums"><span className={words >= need ? 'text-ok' : 'text-muted'}>{words}/{need} từ</span>{text && !saveFailed && <span className="text-muted">, đã tự lưu</span>}</p>

@@ -7,6 +7,7 @@ export interface StudyDay {
   answered: number;
   correct: number;
   wordsNew: number;
+  phrasesNew: number;
   wordsReviewed: number;
   wordsFast: number;
   clips: number;
@@ -21,7 +22,7 @@ type Counter = Exclude<keyof StudyDay, 'lessons' | 'tasks'>;
 
 export const LOG_KEY = 'ielts_v2_log';
 export const emptyDay = (): StudyDay => ({
-  answered: 0, correct: 0, wordsNew: 0, wordsReviewed: 0, wordsFast: 0, clips: 0,
+  answered: 0, correct: 0, wordsNew: 0, phrasesNew: 0, wordsReviewed: 0, wordsFast: 0, clips: 0,
   dictWords: 0, dictFirstTry: 0, playedSec: 0, shadowed: 0, lessons: [], tasks: {},
 });
 
