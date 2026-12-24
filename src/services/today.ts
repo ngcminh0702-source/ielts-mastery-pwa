@@ -49,7 +49,7 @@ export function planDay(lessonNumber: number, minutes: StudyMinutes): Partial<Re
     let listen = Math.min(base.listen, spare - vocab);
     if (listen < 8) listen = 0;
     const lesson = Math.max(need, minutes - vocab - listen);
-    const focus = mock && lesson - need >= 30 ? FOCUS_MINUTES : 0;
+    const focus = lesson - need >= 30 ? FOCUS_MINUTES : 0;
     return { ...(vocab && { vocab }), ...(listen && { listen }), lesson: lesson - focus, ...(focus && { focus }) };
   }
   const output = Math.min(outputMinutes(lessonNumber), minutes === 30 ? 12 : Math.floor((minutes * 2) / 3));
