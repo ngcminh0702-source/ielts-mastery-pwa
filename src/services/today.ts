@@ -16,6 +16,8 @@ export interface TodayTask {
   blocked?: boolean;
 }
 
+/** Nghỉ lâu thì từ đến hạn dồn lại, mỗi buổi chỉ ôn chừng này rồi hôm sau ôn tiếp. */
+export const MAX_REVIEW = 40;
 export const NEW_WORDS: Record<StudyMinutes, number> = { 30: 8, 60: 12, 90: 15, 120: 15 };
 const BASE: Record<StudyMinutes, { vocab: number; listen: number }> = {
   30: { vocab: 8, listen: 10 },
@@ -104,7 +106,7 @@ export function buildToday(input: {
   const kind = getDayKind(input.lessonNumber);
   const done = input.day?.tasks ?? {};
   if (kind === 'rest') return { kind, tasks: [] };
-  const due = input.srsItems.filter(isDueToday).length;
+  const due = Math.min(MAX_REVIEW, input.srsItems.filter(isDueToday).length);
   const plan = planDay(input.lessonNumber, input.minutes);
   const left = input.coreCount - input.answeredCount;
   const mock = mockSkill(input.lessonNumber);

@@ -33,6 +33,7 @@ import {
 } from '../services/supabaseSync';
 import { minutesForWeek, weekOf } from '../services/weekPlan';
 import { resetTodayLesson } from '../services/studyLog';
+import { syncStudy } from '../services/studySync';
 import { mergeErrorLogs, mergeProgress, mergeSrs, NEVER } from '../services/syncMerge';
 
 const STORAGE_KEYS = {
@@ -313,9 +314,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...remote.errorLogs.filter((r) => deleted.has(r.id)).map((r) => deleteErrorLogFromSupabase(client, code, r.id)),
       ]);
       if (run !== syncRun.current) return;
+      const study = await syncStudy(client, code, () => run !== syncRun.current);
+      if (run !== syncRun.current) return;
 
       setSyncStatus('synced');
-      setLastSyncMessage(`Đã đồng bộ 2 chiều lúc ${new Date().toLocaleTimeString('vi-VN')}`);
+      setLastSyncMessage(`Đã đồng bộ 2 chiều lúc ${new Date().toLocaleTimeString('vi-VN')}${study === 'missing-table' ? '. Bài viết, nhật ký học và nghe thêm chưa đồng bộ: dự án Supabase cần chạy thêm file schema-v2.sql' : ''}`);
     } catch (err) {
       if (run !== syncRun.current) return;
       setSyncStatus('error');
@@ -337,6 +340,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     window.addEventListener('online', retry);
     return () => window.removeEventListener('online', retry);
   }, [syncNow, syncTarget, settings.supabaseUrl, settings.supabaseAnonKey]);
+
+  // Rời trang là lúc vừa học xong: gửi bài viết và nhật ký lên. Lỗi mạng thì lần mở sau gửi lại.
+  useEffect(() => {
+    const send = () => {
+      const client = getClient();
+      if (document.visibilityState !== 'hidden' || !client || pulledFor.current !== syncTarget) return;
+      const run = syncRun.current;
+      syncStudy(client, settings.syncCode || 'default-learner', () => run !== syncRun.current).catch(() => {});
+    };
+    document.addEventListener('visibilitychange', send);
+    return () => document.removeEventListener('visibilitychange', send);
+  }, [getClient, syncTarget, settings.syncCode]);
 
   const updateSettings = (partial: Partial<UserSettings>) => {
     setSettings((prev) => ({ ...prev, ...(partial.dailyMinutes ? { autoMinutes: false } : {}), ...partial }));

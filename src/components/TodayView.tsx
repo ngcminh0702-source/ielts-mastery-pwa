@@ -3,13 +3,13 @@ import { ArrowRight, Check } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getDuolingoLesson } from '../data/duolingoPath';
 import { isCompleted, setCompleted } from '../services/lessonStore';
-import { addDaysISO, getTodayISO } from '../services/srs';
-import { isStudied, markTask, useStudyLog, type TaskId } from '../services/studyLog';
+import { addDaysISO, getTodayISO, isDueToday } from '../services/srs';
+import { daysOff, isStudied, markTask, setBusy, useStudyLog, type TaskId } from '../services/studyLog';
 import { bookOfWeek } from '../data/weekGuide';
 import { planDays } from '../services/dayPlan';
 import { hardestClip, requestClip } from '../services/listening';
 import { usePlanContext } from '../services/usePlanContext';
-import { lessonForToday, outputMinutes, planDay } from '../services/today';
+import { lessonForToday, MAX_REVIEW, outputMinutes, planDay } from '../services/today';
 import { dayInWeek, mockSkill, weekOf } from '../services/weekPlan';
 import { requestExam } from '../services/examTypes';
 import { unfinishedEssay } from '../services/outputTasks';
@@ -27,7 +27,7 @@ const DAY_NAMES = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const SHORT: Record<string, string> = { vocab: 'Từ vựng', listen: 'Luyện nghe', sound: 'Nối âm', output: 'Viết hoặc nói', focus: 'Luyện dạng yếu', drill: 'Bài học', exam: 'Làm đề', fix: 'Chữa câu sai' };
 
 export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onNavigate }) => {
-  const { progress, settings, todayActiveSeconds, completeCurrentLessonDay } = useApp();
+  const { progress, settings, todayActiveSeconds, completeCurrentLessonDay, srsItems } = useApp();
   const log = useStudyLog();
   const [running, setRunning] = useState<{ mode: SessionMode; lesson: number } | null>(null);
   // Giữ số bài và số phút lúc mở, để qua nửa đêm màn đang viết hoặc nói không bị đổi hay đóng mất.
@@ -42,7 +42,13 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
   const ctx = usePlanContext(running ?? output);
   const bank = ctx.bank;
   const plan0 = useMemo(() => planDays(ctx, lessonNumber, lessonNumber)[0], [ctx, lessonNumber]);
-  const { kind, tasks, target, focus, clips } = plan0;
+  const { kind, target, focus, clips } = plan0;
+  // Hôm nay bận: chỉ ôn từ đến hạn và một bài nghe. Bài học giữ nguyên chỗ, hôm sau học tiếp.
+  const busy = !!day?.busy && kind !== 'rest';
+  const due = Math.min(MAX_REVIEW, srsItems.filter(isDueToday).length);
+  const tasks = !busy ? plan0.tasks : due || day?.tasks.vocab
+    ? [{ id: 'vocab' as const, title: due ? `Ôn ${due} từ đến hạn` : 'Ôn từ đến hạn', detail: '', how: 'Nghe từ rồi chọn nghĩa trong 3 giây. Hôm nay không có từ mới.', minutes: Math.max(2, Math.ceil(due / 5)), done: !!day?.tasks.vocab }] : [];
+  const off = daysOff(log, progress.completedDays, today);
   const [sound, setSound] = useState<number | null>(null);
   const [showWeek, setShowWeek] = useState(false);
   const firstOfWeek = (weekOf(lessonNumber) - 1) * 7 + 1;
@@ -61,9 +67,10 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
     else setRunning({ mode: kind === 'fix' ? 'fix' : 'core', lesson: lessonNumber });
   };
 
-  const next = tasks.find((t) => !t.done && !t.blocked);
+  const next = tasks.find((t) => !t.done && !('blocked' in t && t.blocked));
+  const busyListening = busy && !next && !day?.tasks.extra;
   const startedAny = tasks.some((t) => t.done) || (day?.answered ?? 0) > 0;
-  const minutesLeft = tasks.filter((t) => !t.done && !t.blocked).reduce((a, t) => a + t.minutes, 0);
+  const minutesLeft = tasks.filter((t) => !t.done && !('blocked' in t && t.blocked)).reduce((a, t) => a + t.minutes, 0) + (busy && !day?.tasks.extra ? plan0.extraMinutes : 0);
   const studiedMin = Math.floor(todayActiveSeconds / 60);
   const week = Array.from({ length: 7 }, (_, i) => addDaysISO(today, i - 6));
   const studied = (d: string) => isStudied(log[d]) || progress.completedDays.includes(d);
@@ -87,16 +94,23 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
           ) : next ? (
             <>
               <h1 className="mt-1 text-3xl font-bold text-balance sm:text-4xl">{startedAny ? `Còn khoảng ${minutesLeft} phút nữa` : `Hôm nay học ${minutesLeft} phút`}</h1>
+              {off > 0 && !startedAny && !busy && <p className="mt-3 max-w-prose leading-relaxed">Nghỉ {off} ngày rồi. Học tiếp đúng bài đang dở, không phải học bù.</p>}
+              {busy && <p className="mt-3 max-w-prose leading-relaxed">Ôn từ rồi nghe một bài là đủ. Bài học để hôm sau, không bị tính là bỏ.</p>}
               <Button size="lg" className="mt-6 w-full sm:w-auto sm:px-8" onClick={() => start(next.id)}>
                 {startedAny ? 'Học tiếp' : 'Bắt đầu'}: {SHORT[next.id === 'lesson' ? kind : next.id]} <ArrowRight className="size-5" />
               </Button>
             </>
+          ) : busyListening ? (
+            <>
+              <h1 className="mt-1 text-3xl font-bold text-balance sm:text-4xl">Còn một bài nghe {plan0.extraMinutes} phút</h1>
+              <Button size="lg" className="mt-6 w-full sm:w-auto sm:px-8" onClick={() => document.getElementById('nghe-them')?.scrollIntoView({ behavior: 'smooth' })}>Tới bài nghe <ArrowRight className="size-5" /></Button>
+            </>
           ) : (
             <>
               <h1 className="mt-1 text-3xl font-bold text-balance sm:text-4xl">Xong việc hôm nay</h1>
-              <p className="mt-3 text-lg">Đã học {studiedMin} phút. Mai mở lại là có bài mới.</p>
+              <p className="mt-3 text-lg">Đã học {studiedMin} phút. {busy ? 'Mai học tiếp bài đang dở.' : 'Mai mở lại là có bài mới.'}</p>
               <div className="mt-6 flex flex-wrap gap-2">
-                {kind === 'drill' && <Button variant="secondary" onClick={() => setRunning({ mode: 'extra', lesson: lessonNumber })}>Luyện thêm 20 câu</Button>}
+                {!busy && kind === 'drill' && <Button variant="secondary" onClick={() => setRunning({ mode: 'extra', lesson: lessonNumber })}>Luyện thêm 20 câu</Button>}
                 <Button variant="secondary" onClick={() => onNavigate('progress')}>Xem tiến bộ</Button>
               </div>
             </>
@@ -128,9 +142,16 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
         </ul>
       )}
 
-      {kind !== 'rest' && <ExtraListen lesson={lessonNumber} done={!!day?.tasks.extra} />}
+      {kind !== 'rest' && <div id="nghe-them" className="scroll-mt-20"><ExtraListen lesson={lessonNumber} done={!!day?.tasks.extra} /></div>}
 
-      {kind !== 'rest' && book && <p className="mt-4 text-sm text-muted">Còn sức thì mở sách <span className="font-medium text-ink">{book.book}</span>: {book.part}. Mỗi tuần một unit, không bắt buộc.</p>}
+      {kind !== 'rest' && !day?.tasks.lesson && (
+        <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+          {busy ? 'Đang ở chế độ bận, chỉ ôn từ và nghe.' : 'Không đủ giờ? Chỉ ôn từ và nghe một bài thôi.'}
+          <Button size="sm" variant="secondary" onClick={() => setBusy(!busy)}>{busy ? 'Có giờ rồi, học đủ' : 'Hôm nay bận'}</Button>
+        </p>
+      )}
+
+      {kind !== 'rest' && !busy && book && <p className="mt-4 text-sm text-muted">Còn sức thì mở sách <span className="font-medium text-ink">{book.book}</span>: {book.part}. Mỗi tuần một unit, không bắt buộc.</p>}
 
       <section className="mt-6">
         <Button variant="secondary" aria-expanded={showWeek} onClick={() => setShowWeek((v) => !v)}>{showWeek ? 'Ẩn kế hoạch tuần' : 'Xem trước cả tuần'}</Button>

@@ -95,7 +95,7 @@ export const SettingsView: React.FC = () => {
         </div>
       </Group>
 
-      <Group title="Đồng bộ nhiều máy" note="Không bắt buộc. Cần một dự án Supabase đã chạy file schema.sql. Hiện chỉ đồng bộ phần tiến độ chung và thẻ từ, chưa đồng bộ câu trả lời từng bài; đổi máy thì dùng Sao lưu.">
+      <Group title="Đồng bộ nhiều máy" note="Không bắt buộc. Cần một dự án Supabase đã chạy file schema.sql. Chạy thêm schema-v2.sql thì đồng bộ cả bài viết, nhật ký học và nghe thêm. Câu trả lời từng bài và file ghi âm chỉ ở máy này; đổi máy thì dùng Sao lưu.">
         <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
           <label className="font-medium">Project URL<input value={settings.supabaseUrl} onChange={(e) => updateSettings({ supabaseUrl: e.target.value })} placeholder="https://xxxx.supabase.co" className={field} /></label>
           <label className="font-medium">Anon key<input type="password" autoComplete="off" value={settings.supabaseAnonKey} onChange={(e) => updateSettings({ supabaseAnonKey: e.target.value })} className={field} /></label>

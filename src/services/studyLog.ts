@@ -17,8 +17,12 @@ export interface StudyDay {
   shadowed: number;
   lessons: number[];
   tasks: Partial<Record<TaskId, boolean>>;
+  /** Lúc đổi sang bài khác trong ngày, để đồng bộ không mang việc của bài cũ về lại. */
+  resetAt?: string;
+  /** Hôm nay bận: chỉ ôn từ và một bài nghe. full là đã học xong phần từ vựng đầy đủ trước khi bấm. */
+  busy?: 'light' | 'full';
 }
-type Counter = Exclude<keyof StudyDay, 'lessons' | 'tasks'>;
+type Counter = Exclude<keyof StudyDay, 'lessons' | 'tasks' | 'resetAt' | 'busy'>;
 
 export const LOG_KEY = 'ielts_v2_log';
 export const emptyDay = (): StudyDay => ({
@@ -72,7 +76,23 @@ export function markTask(task: TaskId, lessonNumber?: number): void {
 
 /** Đổi tuần bắt đầu: hôm nay chuyển sang bài mới, phần từ vựng và nghe đã làm vẫn tính. */
 export function resetTodayLesson(): void {
-  update((day) => ({ ...day, lessons: [], tasks: { vocab: day.tasks.vocab, listen: day.tasks.listen, extra: day.tasks.extra, sound: day.tasks.sound } }));
+  update((day) => ({ ...day, resetAt: new Date().toISOString(), lessons: [], tasks: { vocab: day.tasks.vocab, listen: day.tasks.listen, extra: day.tasks.extra, sound: day.tasks.sound } }));
+}
+
+/** Dữ liệu vừa được ghi từ chỗ khác, ví dụ lúc đồng bộ. */
+export const notifyLog = (): void => listeners.forEach((l) => l());
+
+export function setBusy(on: boolean): void {
+  update(({ busy, ...day }) => (on
+    ? { ...day, busy: day.tasks.vocab ? 'full' : 'light' }
+    // Lúc bận chỉ ôn chứ chưa học từ mới, nên có giờ lại thì phần từ vựng mở ra học tiếp.
+    : { ...day, tasks: busy === 'light' ? { ...day.tasks, vocab: false } : day.tasks }));
+}
+
+/** Số ngày nghỉ liền trước hôm nay. Chưa học buổi nào thì là 0. */
+export function daysOff(log: Log, completedDays: string[], today = getTodayISO()): number {
+  const last = [...Object.keys(log).filter((d) => isStudied(log[d])), ...completedDays].filter((d) => d < today).sort().pop();
+  return last ? Math.max(0, Math.round((Date.parse(today) - Date.parse(last)) / 86_400_000) - 1) : 0;
 }
 
 export function useStudyLog(): Log {

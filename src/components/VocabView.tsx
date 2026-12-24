@@ -8,7 +8,7 @@ import { canReverse, isPhrase, learnedWords, loadPhrases, phraseCard, PHRASES_PE
 import { speak } from '../services/speech';
 import { addDaysISO, FAST_MS, getTodayISO, isDueToday, SRS_INTERVALS, type SrsGrade } from '../services/srs';
 import { addToLog, markTask, useStudyLog } from '../services/studyLog';
-import { lessonForToday, NEW_WORDS } from '../services/today';
+import { lessonForToday, MAX_REVIEW, NEW_WORDS } from '../services/today';
 import { weekOf } from '../services/weekPlan';
 import type { SrsItem, SrsType } from '../types';
 import type { NavTab } from '../App';
@@ -18,7 +18,6 @@ import { WordQuiz, type QuizWord } from './vocab/WordQuiz';
 
 interface QueueItem { id: string; word: QuizWord; choices: string[]; srsId?: string; deck?: DeckEntry; again?: boolean; flip?: boolean; mode?: 'intro' | 'type' | 'reverse'; phrase?: Phrase }
 
-const MAX_REVIEW = 40;
 /** Từ đã biết sẵn được cho qua, nên phải quét nhiều hơn số từ mới cần học. */
 const SCREEN_FACTOR = 3;
 
@@ -37,9 +36,9 @@ export const VocabView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
 
   const day = log[getTodayISO()];
   const due = useMemo(() => srsItems.filter(isDueToday), [srsItems]);
-  const newLeft = Math.max(0, NEW_WORDS[settings.dailyMinutes] - (day?.wordsNew ?? 0));
+  const newLeft = day?.busy ? 0 : Math.max(0, NEW_WORDS[settings.dailyMinutes] - (day?.wordsNew ?? 0));
   const week = weekOf(lessonForToday(progress.currentLessonDay || 1, day));
-  const newPhrases = useMemo(() => pickPhrases(phrases, week, srsItems, PHRASES_PER_DAY - (day?.phrasesNew ?? 0)), [phrases, week, srsItems, day]);
+  const newPhrases = useMemo(() => pickPhrases(phrases, week, srsItems, day?.busy ? 0 : PHRASES_PER_DAY - (day?.phrasesNew ?? 0)), [phrases, week, srsItems, day]);
   const phrasesKnown = srsItems.filter(isPhrase).length;
   const deckKnown = useMemo(() => { const f = new Set(srsItems.map((i) => i.front.toLowerCase())); return { common: deck.slice(0, COMMON_WORDS).filter((d) => f.has(d.w)).length, more: deck.slice(COMMON_WORDS).filter((d) => f.has(d.w)).length }; }, [deck, srsItems]);
   const fast = srsItems.filter((i) => i.lastMs !== undefined && i.lastMs <= FAST_MS).length;
@@ -62,7 +61,7 @@ export const VocabView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
   if (queue) return <VocabSession initial={queue} newLimit={newLeft} onExit={() => { setQueue(null); }} onHome={() => onNavigate('today')} />;
 
   const nothing = due.length === 0 && newLeft === 0 && newPhrases.length === 0;
-  const parts = [due.length ? `${due.length} từ cần ôn` : '', newLeft ? `${newLeft} từ mới` : '', newPhrases.length ? `${newPhrases.length} cụm từ mới` : ''].filter(Boolean);
+  const parts = [due.length ? `${due.length > MAX_REVIEW ? `${MAX_REVIEW}/${due.length}` : due.length} từ cần ôn` : '', newLeft ? `${newLeft} từ mới` : '', newPhrases.length ? `${newPhrases.length} cụm từ mới` : ''].filter(Boolean);
   return (
     <div className="mx-auto max-w-3xl">
       <h1 className="text-3xl font-bold">Từ vựng</h1>

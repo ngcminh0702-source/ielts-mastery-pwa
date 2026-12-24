@@ -74,11 +74,12 @@ export function saveOutput(e: OutputEntry): void {
   try { localStorage.setItem(OUTPUT_KEY, JSON.stringify([e, ...readOutputs().filter((x) => x.id !== e.id || x.date !== e.date)].slice(0, 400))); } catch { /* hết chỗ: thanh báo ở đầu trang đã nhắc */ }
 }
 export const essayKey = (id: string): string => `ielts_v2_write_${id}`;
-export interface EssayDraft { texts: string[]; sec: number }
+/** at: lần cuối sửa chữ, để đồng bộ biết bản nào mới hơn. */
+export interface EssayDraft { texts: string[]; sec: number; at?: string }
 export function readEssay(id: string): EssayDraft | null {
   try {
     const v = JSON.parse(localStorage.getItem(essayKey(id)) || 'null');
-    return v && Array.isArray(v.texts) ? { texts: v.texts.map(String), sec: Number(v.sec) || 0 } : null;
+    return v && Array.isArray(v.texts) ? { texts: v.texts.map(String), sec: Number(v.sec) || 0, ...(typeof v.at === 'string' && { at: v.at }) } : null;
   } catch { return null; }
 }
 /** Bài viết mấy hôm trước còn dở: có chữ mà chưa bấm lưu. Tìm ngược một tuần. */
@@ -92,5 +93,8 @@ export function unfinishedEssay(currentLesson: number): number | null {
   return null;
 }
 export function saveEssay(id: string, d: EssayDraft): boolean {
-  try { localStorage.setItem(essayKey(id), JSON.stringify(d)); return true; } catch { return false; }
+  // Chỉ mở ra xem thì không tính là vừa sửa.
+  const old = readEssay(id);
+  const same = !!old && old.texts.length === d.texts.length && old.texts.every((t, i) => t === d.texts[i]);
+  try { localStorage.setItem(essayKey(id), JSON.stringify({ texts: d.texts, sec: d.sec, at: same ? old.at : new Date().toISOString() })); return true; } catch { return false; }
 }
