@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { averageBand, checkupDue, readCheckups, saveCheckup, summarizeWeeks, type Checkup } from '../services/checkup';
+import { checkupDue, readCheckups, saveCheckup, summarizeWeeks, type Checkup } from '../services/checkup';
+import { recentBand } from '../services/band';
 import { buildChoices, loadDeck, type DeckEntry } from '../services/deck';
 import type { DictationResult } from '../services/dictation';
-import { listClips, pickDictation, clipSentences, readClipProgress, type ClipRef } from '../services/listening';
+import { isExamAudio, listClips, pickDictation, clipSentences, readClipProgress, type ClipRef } from '../services/listening';
 import { useListeningPacks } from '../services/packStore';
 import { skillLabel } from '../services/lessonStore';
 import { FAST_MS, getTodayISO, SRS_INTERVALS, type SrsGrade } from '../services/srs';
@@ -30,7 +31,7 @@ export const ProgressView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ 
   const wpm = recentWpm.length ? Math.round(recentWpm.reduce((a, c) => a + (c.wpm ?? 0), 0) / recentWpm.length) : null;
   const fast = srsItems.filter((i) => i.lastMs !== undefined && i.lastMs <= FAST_MS).length;
   const mastered = srsItems.filter((i) => i.stepIndex >= SRS_INTERVALS.length).length;
-  const bands = (['Listening', 'Reading', 'Writing', 'Speaking'] as const).map((s) => ({ skill: s, band: averageBand(examHistory.filter((a) => a.skill === s).map((a) => a.estimatedBand)) }));
+  const bands = (['Listening', 'Reading', 'Writing', 'Speaking'] as const).map((s) => ({ skill: s, band: recentBand(examHistory, s) }));
 
   if (testing) return <CheckupSession onClose={() => setTesting(false)} />;
   const change = now.heardPct !== null && before.heardPct !== null ? now.heardPct - before.heardPct : null;
@@ -55,7 +56,7 @@ export const ProgressView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ 
 
       <section className="mt-9">
         <h2 className="text-xl font-bold">Band ước lượng</h2>
-        <p className="mt-1 text-sm text-muted">Tính từ 3 đề gần nhất của mỗi kỹ năng. Mục tiêu 6.5 đến 7.0.</p>
+        <p className="mt-1 text-sm text-muted">Nghe và Đọc tính từ 40 câu gần nhất. Mục tiêu 6.5 đến 7.0.</p>
         <ul className="mt-3 divide-y divide-line border-y border-line">
           {bands.map((b) => (
             <li key={b.skill} className="flex min-h-13 items-center gap-4"><span className="w-14 font-medium">{skillLabel(b.skill)}</span>{b.band === null ? <span className="text-muted">Chưa làm đề nào</span> : <><Meter value={(b.band / 9) * 100} label={`${skillLabel(b.skill)} band ${b.band}`} className="flex-1" /><strong className="w-10 text-right text-lg tabular-nums">{b.band.toFixed(1)}</strong></>}</li>
@@ -91,7 +92,8 @@ const sample = <T,>(list: T[], n: number): T[] => {
 };
 
 const CheckupSession: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { packs } = useListeningPacks();
+  const { packs: allPacks } = useListeningPacks();
+  const packs = useMemo(() => allPacks.filter((p) => !isExamAudio(p)), [allPacks]);
   const [words, setWords] = useState<{ d: DeckEntry; choices: string[] }[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [i, setI] = useState(0);

@@ -22,17 +22,23 @@ export function saveClipProgress(key: string, patch: ClipProgress): void {
 export const clipSentences = (track: PackTrack, clip: PackClip): PackSentence[] => clip.sentenceIds.map((id) => track.sentences[id]);
 
 /** Câu dặn dò của băng đề và đoạn quá ít lời thì không đem ra luyện. */
-const INSTRUCTION = /you will hear|questions? \d+|now listen|check your answers|end of (section|part)|some time to (look|read)|turn to (section|part)|answer sheet|all rights reserved|copyright|^(unit|exercise|activity|section|part|track|chapter|test) (\d|one|two|three|four|five|six|seven|eight|nine|ten)/i;
+const INSTRUCTION = /you will hear|questions? \d+|now listen|check your answers|end of (section|part)|some time to (look|read)|turn to (section|part)|answer sheet|all rights reserved|copyright|^(now )?(listen (to|and|again)|look at|write (down|the)|repeat|complete|choose) |^(unit|exercise|activity|section|part|track|chapter|test) (\d|one|two|three|four|five|six|seven|eight|nine|ten)/i;
+/** Đọc đánh vần (E-D-I-N…) hoặc dãy số thì không phải câu để luyện. */
+const isSpeech = (s: PackSentence) => splitWords(s.text).filter((w) => /[a-z]{2,}/i.test(w)).length >= 4;
 export const isInstruction = (text: string): boolean => INSTRUCTION.test(text.trim());
 
 export function isUsableClip(track: PackTrack, clip: PackClip): boolean {
-  const good = clipSentences(track, clip).filter((s) => !isInstruction(s.text) && s.words.length >= 4);
-  return good.length >= 3;
+  const good = clipSentences(track, clip).filter((s) => !isInstruction(s.text) && isSpeech(s));
+  // Đủ lời để luyện: vài câu trọn vẹn và ít nhất 40 từ, không phải đoạn đọc danh sách.
+  return good.length >= 3 && good.reduce((n, s) => n + s.words.length, 0) >= 40;
 }
 
 export function listClips(pack: ListeningPack): ClipRef[] {
   return pack.tracks.flatMap((track) => track.clips.filter((c) => isUsableClip(track, c)).map((clip) => ({ pack, track, clip, key: `${pack.id}/${clip.id}` })));
 }
+
+/** Audio của đề Cambridge: nghe luyện trước là lộ đề, nên xếp sau cùng. */
+export const isExamAudio = (pack: ListeningPack): boolean => pack.id.startsWith('cam');
 
 export function nextClip(pack: ListeningPack, progress: Record<string, ClipProgress>): ClipRef | null {
   return listClips(pack).find((c) => !progress[c.key]?.done) ?? null;
@@ -47,7 +53,7 @@ export function dueRelisten(packs: ListeningPack[], progress: Record<string, Cli
 /** Chọn vài câu vừa sức để chép: 4 đến 14 từ, máy nhận dạng chắc chắn, rải đều trong đoạn. */
 export function pickDictation(sentences: PackSentence[], max = 5): PackSentence[] {
   const prob = (s: PackSentence) => s.words.reduce((a, w) => a + w.p, 0) / s.words.length;
-  const fit = sentences.filter((s) => s.words.length >= 4 && s.words.length <= 14 && !isInstruction(s.text) && prob(s) >= 0.7);
+  const fit = sentences.filter((s) => isSpeech(s) && s.words.length <= 14 && !isInstruction(s.text) && prob(s) >= 0.7);
   if (fit.length <= max) return fit;
   const step = (fit.length - 1) / (max - 1);
   return Array.from({ length: max }, (_, i) => fit[Math.round(i * step)]);

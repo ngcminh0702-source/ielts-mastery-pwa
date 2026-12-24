@@ -1,4 +1,4 @@
-﻿import math
+import math
 import re
 
 ABBREVIATIONS = {
@@ -72,7 +72,7 @@ def split_sentences(words):
         sentences.append(group)
     return [
         {"id": i, "start": group[0]["s"], "end": group[-1]["e"],
-         "text": re.sub(r" +([,.;:!?%)])", r"\1", " ".join(word["w"] for word in group)),
+         "text": re.sub(r" +([,.;:!?%)]|-(?=\w))", r"\1", " ".join(word["w"] for word in group)),
          "words": group}
         for i, group in enumerate(sentences)
     ]

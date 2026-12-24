@@ -38,9 +38,3 @@ export function summarizeWeeks(log: Record<string, StudyDay>, today: string, wee
     };
   });
 }
-
-/** Lấy trung bình 3 bài gần nhất của mỗi kỹ năng, làm tròn 0,5 như IELTS. */
-export function averageBand(bands: number[]): number | null {
-  const last = bands.slice(0, 3);
-  return last.length ? Math.round((last.reduce((a, b) => a + b, 0) / last.length) * 2) / 2 : null;
-}

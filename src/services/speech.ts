@@ -8,28 +8,47 @@ export function rankVoice(voice: Pick<SpeechSynthesisVoice, 'name' | 'lang'>): n
   return (quality < 0 ? 0 : (PREFERRED.length - quality) * 10) + accent;
 }
 
-export function pickVoice(): SpeechSynthesisVoice | null {
+export type VoiceGender = 'male' | 'female';
+const MALE = /\b(male|david|mark|george|daniel|ryan|guy|thomas|james|william|christopher|eric|brian|andrew|roger|steffan|liam|mitchell|connor|arthur|oliver)\b/i;
+const FEMALE = /female|zira|hazel|susan|samantha|serena|sonia|libby|maisie|jenny|aria|ana|michelle|emma|ava|natasha|clara|molly|kate|karen|moira|tessa/i;
+export const voiceGender = (name: string): VoiceGender | null => (FEMALE.test(name) ? 'female' : MALE.test(name) ? 'male' : null);
+
+export function pickVoice(gender?: VoiceGender): SpeechSynthesisVoice | null {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
   const voices = window.speechSynthesis.getVoices().filter((v) => rankVoice(v) >= 0);
-  return voices.sort((a, b) => rankVoice(b) - rankVoice(a))[0] ?? null;
+  voices.sort((a, b) => rankVoice(b) - rankVoice(a));
+  return (gender && voices.find((v) => voiceGender(v.name) === gender)) || voices[0] || null;
 }
 
 export function stopSpeaking(): void {
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
 }
 
-export function speak(text: string, options: { rate?: number; onEnd?: () => void } = {}): void {
+export function speak(text: string, options: { rate?: number; gender?: VoiceGender; onEnd?: () => void } = {}): void {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     options.onEnd?.();
     return;
   }
   stopSpeaking();
   const u = new SpeechSynthesisUtterance(text);
-  const voice = pickVoice();
+  const voice = pickVoice(options.gender);
   if (voice) u.voice = voice;
   u.lang = voice?.lang ?? 'en-GB';
   u.rate = options.rate ?? 1;
   u.onend = () => options.onEnd?.();
   u.onerror = () => options.onEnd?.();
   window.speechSynthesis.speak(u);
+}
+
+/** Đọc lần lượt nhiều câu, mỗi người nói một giọng. Trả về hàm dừng. */
+export function speakLines(lines: { text: string; voice?: VoiceGender }[], options: { rate?: number; onLine?: (i: number) => void; onEnd?: () => void } = {}): () => void {
+  let stopped = false;
+  const next = (i: number) => {
+    if (stopped) return;
+    if (i >= lines.length) { options.onEnd?.(); return; }
+    options.onLine?.(i);
+    speak(lines[i].text, { rate: options.rate, gender: lines[i].voice, onEnd: () => window.setTimeout(() => next(i + 1), 250) });
+  };
+  next(0);
+  return () => { stopped = true; stopSpeaking(); };
 }

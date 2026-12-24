@@ -63,7 +63,7 @@ export function useListeningPacks(): State {
   }, () => state);
 }
 
-const mimeOf = (name: string) => (name.endsWith('.pdf') ? 'application/pdf' : name.endsWith('.json') ? 'application/json' : 'audio/mp4');
+const mimeOf = (name: string) => (name.endsWith('.webp') ? 'image/webp' : name.endsWith('.json') ? 'application/json' : 'audio/mp4');
 const fileKeys = (packId: string) => IDBKeyRange.bound(`${packId}/`, `${packId}/\uffff`);
 
 export async function importPack(file: Blob, onProgress?: (done: number, total: number) => void): Promise<AnyPack> {

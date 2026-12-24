@@ -1,3 +1,5 @@
+import type { ExamPaper } from '../types';
+
 /** Phải khớp với tools/listening-pack/listening_pack/pack.py. */
 export interface PackWord { w: string; s: number; e: number; p: number }
 export interface PackSentence { id: number; start: number; end: number; text: string; words: PackWord[] }
@@ -13,12 +15,13 @@ export interface ListeningPack {
   tracks: PackTrack[];
 }
 
-export interface ExamPackPart { skill: 'Listening' | 'Reading'; part: number; file?: string; durationSec?: number; from: number; to: number; pages: [number, number] }
+/** pages là tên các ảnh trang đề trong gói, theo thứ tự đọc. */
+export interface ExamPackPart { skill: 'Listening' | 'Reading'; part: number; file?: string; durationSec?: number; from: number; to: number; pages: string[] }
 export interface ExamPackTest {
   id: string;
   title: string;
   parts: ExamPackPart[];
-  /** Mỗi câu là danh sách cách viết được chấp nhận. "ANY:23,24" gom các câu đổi chỗ được. */
+  /** Mỗi câu là danh sách cách viết được chấp nhận. */
   answers: { Listening: Record<string, string[]>; Reading: Record<string, string[]> };
   /** Nhóm câu mà đáp án viết theo thứ tự nào cũng được. */
   swaps?: { Listening?: number[][]; Reading?: number[][] };
@@ -29,8 +32,9 @@ export interface ExamPack {
   id: string;
   title: string;
   createdAt: string;
-  pdf: string;
   tests: ExamPackTest[];
+  /** Đề đã gõ sẵn thành chữ, chạy bằng khung đề luyện trong web. */
+  papers?: ExamPaper[];
 }
 export type AnyPack = ListeningPack | ExamPack;
 
@@ -40,7 +44,7 @@ export function parsePackManifest(value: unknown): AnyPack {
   if (m.format !== 'ielts-listening-pack' && m.format !== 'ielts-exam-pack') throw new Error('File này không phải gói học của web.');
   if (m.version !== 1) throw new Error('Gói này được tạo bởi phiên bản mới hơn. Hãy tải lại trang rồi nhập lại.');
   if (typeof m.id !== 'string' || typeof m.title !== 'string') throw new Error('Gói thiếu tên hoặc mã.');
-  const list = m.format === 'ielts-listening-pack' ? m.tracks : m.tests;
+  const list = m.format === 'ielts-listening-pack' ? m.tracks : [...(m.tests ?? []), ...(m.papers ?? [])];
   if (!Array.isArray(list) || list.length === 0) throw new Error('Gói này không có nội dung.');
   return value as AnyPack;
 }

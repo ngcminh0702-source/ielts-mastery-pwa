@@ -34,11 +34,12 @@ const track = (id: string, texts: string[]) => {
   const sentences = texts.map((t, i) => sentence(i, t));
   return { id, title: id, file: `audio/${id}.m4a`, durationSec: 60, avgProb: 0.95, sentences, clips: [{ id: `${id}-c1`, start: 0, end: 50, sentenceIds: sentences.map((s) => s.id) }] };
 };
+const LONG = 'and then we walked along that very long road again and again until everyone was far too tired to carry on so we all went back home';
 const pack: ListeningPack = {
   format: 'ielts-listening-pack', version: 1, id: 'demo', title: 'Demo', level: 'A2', createdAt: '',
   tracks: [
-    track('t001', ['The museum opens early every morning.', 'Visitors should bring comfortable shoes.', 'Lunch costs seven pounds per person.']),
-    track('t002', ['Farmers planted wheat near the river.', 'Heavy storms damaged several bridges.', 'Engineers repaired them within months.']),
+    track('t001', ['The museum opens early every morning.', 'Visitors should bring comfortable shoes.', 'Lunch costs seven pounds per person.', LONG]),
+    track('t002', ['Farmers planted wheat near the river.', 'Heavy storms damaged several bridges.', 'Engineers repaired them within months.', LONG]),
     track('t003', ['Now listen and answer questions 1 to 5.', 'You will hear a man.', 'Hello there.']),
   ],
 };

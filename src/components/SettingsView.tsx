@@ -1,241 +1,118 @@
-import React, { useState } from 'react';
-import { Cloud, Database, Download, Key, Moon, RefreshCw, Sun, Upload } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { CalendarPlus, Download, RefreshCw, Upload } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { fetchAvailableGeminiModels, RECOMMENDED_GEMINI_MODELS } from '../services/gemini';
+import { downloadIcsFile, generateStudyIcs } from '../services/icsExport';
+import { deletePack, useListeningPacks } from '../services/packStore';
+import { PackImport } from './listening/PackImport';
+import { Button, Dialog } from './ui';
+
+const field = 'mt-1 h-11 w-full rounded-lg border-2 border-line bg-surface px-3 text-base font-normal focus:border-brand focus:outline-none';
+const Group: React.FC<{ title: string; note?: string; children: React.ReactNode }> = ({ title, note, children }) => (
+  <section className="mt-8"><h2 className="text-xl font-bold">{title}</h2>{note && <p className="mt-1 max-w-prose text-muted">{note}</p>}<div className="mt-3 rounded-xl border border-line bg-surface">{children}</div></section>
+);
+const Row: React.FC<{ label: string; hint?: string; children: React.ReactNode }> = ({ label, hint, children }) => (
+  <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line px-4 py-3 last:border-0 sm:px-5"><div className="min-w-0 flex-1 basis-52"><p className="font-medium">{label}</p>{hint && <p className="text-sm text-muted">{hint}</p>}</div>{children}</div>
+);
+const Switch: React.FC<{ label: string; on: boolean; onChange: (v: boolean) => void }> = ({ label, on, onChange }) => (
+  <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className={`relative h-8 w-14 shrink-0 rounded-full border-2 transition-colors ${on ? 'border-brand bg-brand' : 'border-muted bg-surface'}`}><span className={`absolute left-1 top-1 size-5 rounded-full transition-transform ${on ? 'translate-x-6 bg-on-brand' : 'bg-muted'}`} /></button>
+);
 
 export const SettingsView: React.FC = () => {
-  const {
-    settings,
-    updateSettings,
-    translationCache,
-    syncStatus,
-    lastSyncMessage,
-    syncNow,
-    exportBackupJson,
-    importBackupJson,
-  } = useApp();
+  const { settings, updateSettings, syncStatus, lastSyncMessage, syncNow, exportBackupJson, importBackupJson, translationCache, progress } = useApp();
+  const { packs, exams, all } = useListeningPacks();
+  const input = useRef<HTMLInputElement>(null);
+  const [pending, setPending] = useState<{ name: string; text: string } | null>(null);
+  const [restoreError, setRestoreError] = useState('');
+  const [models, setModels] = useState<string[]>([]);
+  const [modelNote, setModelNote] = useState('');
 
-  const [fetchedModels, setFetchedModels] = useState<string[]>([]);
-  const [loadingModels, setLoadingModels] = useState(false);
-  const [modelError, setModelError] = useState('');
-
-  const handleLoadModels = async () => {
-    setLoadingModels(true);
-    setModelError('');
+  const restore = () => {
+    if (!pending) return;
+    try {
+      importBackupJson(pending.text);
+      // Mở lại trang để mọi màn đọc dữ liệu vừa khôi phục; chờ một nhịp cho dữ liệu ghi xong.
+      window.setTimeout(() => { window.location.hash = 'today'; window.location.reload(); }, 400);
+    } catch (err) {
+      setRestoreError(err instanceof Error ? err.message : 'Không khôi phục được file này.');
+    }
+    setPending(null);
+  };
+  const loadModels = async () => {
+    setModelNote('Đang tải…');
     try {
       const list = await fetchAvailableGeminiModels(settings.geminiApiKey);
-      setFetchedModels(list);
+      setModels(list);
+      setModelNote(`Có ${list.length} model`);
     } catch (err) {
-      setModelError(err instanceof Error ? err.message : 'Lỗi tải danh sách model');
-    } finally {
-      setLoadingModels(false);
+      setModelNote(err instanceof Error ? err.message : 'Không tải được danh sách model.');
     }
   };
-
-  const handleImportBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        importBackupJson(String(reader.result));
-        alert('Khôi phục dữ liệu thành công!');
-      } catch {
-        alert('File backup JSON không hợp lệ.');
-      }
-    };
-    reader.readAsText(file);
-  };
-
-  const cacheEntries = Object.values(translationCache);
+  const modelIds = [...RECOMMENDED_GEMINI_MODELS.map((m) => ({ id: m.id, label: m.label })), ...models.filter((id) => !RECOMMENDED_GEMINI_MODELS.some((m) => m.id === id)).map((id) => ({ id, label: id }))];
+  if (!modelIds.some((m) => m.id === settings.geminiModel)) modelIds.push({ id: settings.geminiModel, label: settings.geminiModel });
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
-      {/* Appearance & Reminder */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
-        <h2 className="text-lg font-bold">Giao diện & Nhắc học</h2>
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="font-semibold text-sm">Chế độ tối (Dark Mode)</div>
-            <div className="text-xs text-slate-400">Bảo vệ mắt khi học 90 phút buổi tối</div>
-          </div>
-          <button
-            onClick={() => updateSettings({ darkMode: !settings.darkMode })}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold"
-          >
-            {settings.darkMode ? <Moon className="w-4 h-4 text-indigo-400" /> : <Sun className="w-4 h-4 text-amber-400" />}
-            {settings.darkMode ? 'Dark Mode' : 'Light Mode'}
-          </button>
+    <div className="mx-auto max-w-3xl">
+      <h1 className="text-3xl font-bold">Cài đặt</h1>
+      <Group title="Học">
+        <Row label="Mỗi ngày học bao lâu" hint="Đổi số câu, số từ mới và số phút nghe">
+          <div className="flex gap-1" role="group" aria-label="Số phút mỗi ngày">{([30, 60, 90] as const).map((m) => <Button key={m} size="sm" variant={settings.dailyMinutes === m ? 'primary' : 'secondary'} aria-pressed={settings.dailyMinutes === m} onClick={() => updateSettings({ dailyMinutes: m })}>{m} phút</Button>)}</div>
+        </Row>
+        <Row label="Hiện sẵn nghĩa tiếng Việt" hint="Nên tắt: phải bấm mới thấy nghĩa thì đỡ quen dịch trong đầu"><Switch label="Hiện sẵn nghĩa tiếng Việt" on={settings.showVietnamese} onChange={(v) => updateSettings({ showVietnamese: v })} /></Row>
+        <Row label="Nền tối"><Switch label="Nền tối" on={settings.darkMode} onChange={(v) => updateSettings({ darkMode: v })} /></Row>
+        <Row label="Giờ học" hint="Tải file lịch rồi mở bằng Google Calendar hoặc lịch iPhone để được nhắc">
+          <div className="flex items-center gap-2"><input type="time" aria-label="Giờ học" value={settings.studyReminderTime} onChange={(e) => updateSettings({ studyReminderTime: e.target.value })} className={`${field} !mt-0 !w-32`} /><Button variant="secondary" onClick={() => downloadIcsFile(generateStudyIcs(settings.studyReminderTime, progress.startDate))}><CalendarPlus className="size-4" /> Tải lịch</Button></div>
+        </Row>
+      </Group>
+
+      <Group title="Sao lưu" note="Dữ liệu học nằm trong trình duyệt này. Xóa dữ liệu trình duyệt là mất, nên tải một bản về mỗi tuần.">
+        <Row label="Tải bản sao lưu" hint="Tiến độ, từ vựng, sổ lỗi, điểm thi. Không kèm API key và audio"><Button variant="secondary" onClick={exportBackupJson}><Download className="size-4" /> Tải về</Button></Row>
+        <Row label="Khôi phục từ file" hint="Dữ liệu trong file sẽ thay dữ liệu đang có">
+          <input ref={input} type="file" accept=".json,application/json" className="sr-only" tabIndex={-1} aria-label="File sao lưu" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; setRestoreError(''); if (f) f.text().then((text) => setPending({ name: f.name, text }), () => setRestoreError('Không đọc được file này.')); }} />
+          <Button variant="secondary" onClick={() => input.current?.click()}><Upload className="size-4" /> Chọn file</Button>
+        </Row>
+        {restoreError && <p role="alert" className="px-4 pb-3 text-pen sm:px-5">{restoreError}</p>}
+      </Group>
+
+      <Group title="Gói audio và đề" note="Mỗi máy nhập một lần. File không gửi đi đâu.">
+        {all.length === 0 && <Row label="Chưa có gói nào">{null}</Row>}
+        {packs.map((p) => <PackLine key={p.id} id={p.id} title={p.title} detail={`Luyện nghe, ${p.tracks.length} bài`} />)}
+        {exams.map((p) => <PackLine key={p.id} id={p.id} title={p.title} detail={`${(p.tests?.length ?? 0) + (p.papers?.length ?? 0)} đề`} />)}
+        <div className="px-4 pb-1 pt-4 sm:px-5"><PackImport label="Nhập gói" variant="secondary" /></div>
+      </Group>
+
+      <Group title="AI chấm bài" note="Dùng để chấm bài viết và dịch đoạn bôi đen. Key chỉ lưu trên máy này.">
+        <div className="space-y-4 p-4 sm:p-5">
+          <label className="block font-medium">Gemini API key<input type="password" autoComplete="off" value={settings.geminiApiKey} onChange={(e) => updateSettings({ geminiApiKey: e.target.value })} className={field} /></label>
+          <label className="block font-medium">Model<select value={settings.geminiModel} onChange={(e) => updateSettings({ geminiModel: e.target.value })} className={field}>{modelIds.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}</select></label>
+          <div className="flex flex-wrap items-center gap-3"><Button size="sm" variant="secondary" disabled={!settings.geminiApiKey} onClick={() => void loadModels()}>Tải danh sách model</Button><span aria-live="polite" className="text-sm text-muted">{modelNote}</span></div>
         </div>
+      </Group>
 
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <div className="font-semibold text-sm">Giờ học mỗi tối (dùng khi xuất file .ics)</div>
-          </div>
-          <input
-            type="time"
-            value={settings.studyReminderTime}
-            onChange={(e) => updateSettings({ studyReminderTime: e.target.value })}
-            className="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-1.5 text-sm outline-none"
-          />
+      <Group title="Đồng bộ nhiều máy" note="Không bắt buộc. Cần một dự án Supabase đã chạy file schema.sql. Hiện chỉ đồng bộ phần tiến độ chung và thẻ từ, chưa đồng bộ câu trả lời từng bài; đổi máy thì dùng Sao lưu.">
+        <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
+          <label className="font-medium">Project URL<input value={settings.supabaseUrl} onChange={(e) => updateSettings({ supabaseUrl: e.target.value })} placeholder="https://xxxx.supabase.co" className={field} /></label>
+          <label className="font-medium">Anon key<input type="password" autoComplete="off" value={settings.supabaseAnonKey} onChange={(e) => updateSettings({ supabaseAnonKey: e.target.value })} className={field} /></label>
+          <label className="font-medium">Mã đồng bộ<input value={settings.syncCode} onChange={(e) => updateSettings({ syncCode: e.target.value })} className={field} /></label>
+          <div className="flex flex-wrap items-end gap-3"><Button variant="secondary" disabled={!settings.supabaseUrl || !settings.supabaseAnonKey || syncStatus === 'syncing'} onClick={() => void syncNow()}><RefreshCw className={`size-4 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} /> Đồng bộ ngay</Button></div>
+          {lastSyncMessage && <p aria-live="polite" className={`text-sm sm:col-span-2 ${syncStatus === 'error' ? 'text-pen' : 'text-muted'}`}>{lastSyncMessage}</p>}
         </div>
-      </div>
+      </Group>
 
-      {/* Gemini API Config */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
-        <h2 className="text-lg font-bold flex items-center gap-2">
-          <Key className="w-5 h-5 text-indigo-400" />
-          Cấu hình Gemini AI
-        </h2>
-        <div className="space-y-2">
-          <label className="text-xs font-semibold text-slate-400">Gemini API Key</label>
-          <input
-            type="password"
-            value={settings.geminiApiKey}
-            onChange={(e) => updateSettings({ geminiApiKey: e.target.value })}
-            placeholder="AIzaSy..."
-            className="w-full rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm outline-none"
-          />
-        </div>
+      {Object.keys(translationCache).length > 0 && (
+        <Group title="Đoạn đã dịch"><details><summary className="flex min-h-13 items-center px-4 font-medium text-brand sm:px-5">Xem {Object.keys(translationCache).length} đoạn</summary><ul className="max-h-80 divide-y divide-line overflow-y-auto border-t border-line">{Object.values(translationCache).map((c) => <li key={c.normalizedKey} className="px-4 py-2.5 sm:px-5"><p className="font-medium">{c.originalText}</p><p className="text-muted">{c.translation}</p></li>)}</ul></details></Group>
+      )}
 
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-semibold text-slate-400">Model Gemini đang dùng</label>
-            <button
-              onClick={handleLoadModels}
-              disabled={loadingModels}
-              className="text-xs text-indigo-400 hover:underline"
-            >
-              {loadingModels ? 'Đang tải...' : 'Tải danh sách model khả dụng từ API'}
-            </button>
-          </div>
-          <select
-            value={settings.geminiModel}
-            onChange={(e) => updateSettings({ geminiModel: e.target.value })}
-            className="w-full rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm outline-none"
-          >
-            {RECOMMENDED_GEMINI_MODELS.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.label}
-              </option>
-            ))}
-            {fetchedModels
-              .filter((id) => !RECOMMENDED_GEMINI_MODELS.some((r) => r.id === id))
-              .map((id) => (
-                <option key={id} value={id}>
-                  {id}
-                </option>
-              ))}
-          </select>
-          {modelError && <div className="text-xs text-rose-400">{modelError}</div>}
-        </div>
-      </div>
-
-      {/* Supabase Cloud Sync */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <h2 className="text-lg font-bold flex items-center gap-2">
-            <Cloud className="w-5 h-5 text-emerald-400" />
-            Đồng bộ đám mây (Supabase)
-          </h2>
-          <button
-            onClick={syncNow}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
-            Đồng bộ ngay
-          </button>
-        </div>
-
-        <p className="text-xs text-slate-400">
-          Chạy file <code>schema.sql</code> trong Supabase SQL Editor, sau đó dán Project URL & Anon Key vào đây để đồng bộ tự động giữa iPhone, iPad và máy tính.
-        </p>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="text-xs font-semibold text-slate-400">Supabase Project URL</label>
-            <input
-              value={settings.supabaseUrl}
-              onChange={(e) => updateSettings({ supabaseUrl: e.target.value })}
-              placeholder="https://xxxx.supabase.co"
-              className="w-full mt-1 rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm outline-none"
-            />
-          </div>
-          <div>
-            <label className="text-xs font-semibold text-slate-400">Supabase Anon Key</label>
-            <input
-              type="password"
-              value={settings.supabaseAnonKey}
-              onChange={(e) => updateSettings({ supabaseAnonKey: e.target.value })}
-              placeholder="eyJhbGciOi..."
-              className="w-full mt-1 rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm outline-none"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className="text-xs font-semibold text-slate-400">Mã đồng bộ cá nhân (Sync Code)</label>
-          <input
-            value={settings.syncCode}
-            onChange={(e) => updateSettings({ syncCode: e.target.value })}
-            placeholder="default-learner"
-            className="w-full mt-1 rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm outline-none"
-          />
-        </div>
-
-        {lastSyncMessage && (
-          <div className="text-xs text-slate-400">
-            Trạng thái:{' '}
-            <span
-              className={`font-medium ${
-                syncStatus === 'error' ? 'text-rose-400' : 'text-emerald-400'
-              }`}
-            >
-              {lastSyncMessage}
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* translationCache & Backup */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <h2 className="text-lg font-bold flex items-center gap-2">
-            <Database className="w-5 h-5 text-cyan-400" />
-            Bộ nhớ đệm translationCache ({cacheEntries.length} mục)
-          </h2>
-          <div className="flex gap-2">
-            <button
-              onClick={exportBackupJson}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold hover:bg-indigo-600 hover:text-white"
-            >
-              <Download className="w-3.5 h-3.5" /> Backup JSON
-            </button>
-            <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold hover:bg-indigo-600 hover:text-white">
-              <Upload className="w-3.5 h-3.5" /> Khôi phục JSON
-              <input type="file" accept=".json" onChange={handleImportBackup} className="hidden" />
-            </label>
-          </div>
-        </div>
-
-        <div className="max-h-48 overflow-y-auto space-y-2">
-          {cacheEntries.length === 0 ? (
-            <div className="text-xs text-slate-400">
-              Chưa có mục nào. Bôi đen văn bản tiếng Anh bất kỳ để dịch và tự động lưu vào đây.
-            </div>
-          ) : (
-            cacheEntries.map((c) => (
-              <div
-                key={c.normalizedKey}
-                className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs space-y-0.5"
-              >
-                <div className="font-semibold text-indigo-300">{c.originalText}</div>
-                <div className="text-emerald-400">{c.translation}</div>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
+      {pending && (
+        <Dialog title="Khôi phục bản sao lưu?" onClose={() => setPending(null)}>
+          <p>Dữ liệu trong {pending.name} sẽ thay tiến độ, từ vựng, sổ lỗi và điểm thi đang có trên máy này. Nếu chưa chắc, tải bản sao lưu hiện tại trước.</p>
+          <div className="mt-5 flex flex-wrap justify-end gap-2"><Button variant="secondary" onClick={exportBackupJson}>Sao lưu hiện tại</Button><Button onClick={restore}>Khôi phục</Button></div>
+        </Dialog>
+      )}
     </div>
   );
 };
+
+const PackLine: React.FC<{ id: string; title: string; detail: string }> = ({ id, title, detail }) => (
+  <Row label={title} hint={detail}><Button size="sm" variant="danger" onClick={() => { if (window.confirm(`Xóa ${title} khỏi trình duyệt này? File gốc và tiến độ vẫn còn.`)) void deletePack(id); }}>Xóa</Button></Row>
+);

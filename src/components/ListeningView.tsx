@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Headphones } from 'lucide-react';
 import { deletePack, useListeningPacks } from '../services/packStore';
-import { dueRelisten, listClips, nextClip, readClipProgress, type ClipRef } from '../services/listening';
+import { dueRelisten, isExamAudio, listClips, nextClip, readClipProgress, type ClipRef } from '../services/listening';
 import { getTodayISO } from '../services/srs';
 import type { ListeningPack } from '../services/packTypes';
 import { ClipSession } from './listening/ClipSession';
@@ -15,7 +15,8 @@ export const ListeningView: React.FC = () => {
   const [active, setActive] = useState<{ ref: ClipRef; relisten: boolean } | null>(null);
   const [chosen, setChosen] = useState(() => localStorage.getItem(CHOSEN_KEY) ?? '');
   const progress = useMemo(readClipProgress, [active, packs]);
-  const pack = packs.find((p) => p.id === chosen) ?? packs.find((p) => nextClip(p, progress)) ?? packs[0];
+  const inOrder = useMemo(() => [...packs].sort((a, b) => Number(isExamAudio(a)) - Number(isExamAudio(b))), [packs]);
+  const pack = packs.find((p) => p.id === chosen) ?? inOrder.find((p) => nextClip(p, progress)) ?? inOrder[0];
   const due = useMemo(() => dueRelisten(packs, progress, getTodayISO()), [packs, progress]);
   const next = pack ? nextClip(pack, progress) : null;
 
@@ -59,7 +60,7 @@ export const ListeningView: React.FC = () => {
       <section className="mt-8">
         <h2 className="text-xl font-bold">Gói trên máy này</h2>
         <ul className="mt-3 divide-y divide-line rounded-xl border border-line bg-surface">
-          {packs.map((p) => <PackRow key={p.id} pack={p} current={p.id === pack.id} progress={progress} onChoose={() => choose(p.id)} onOpen={(ref) => setActive({ ref, relisten: false })} />)}
+          {inOrder.map((p) => <PackRow key={p.id} pack={p} current={p.id === pack.id} progress={progress} onChoose={() => choose(p.id)} onOpen={(ref) => setActive({ ref, relisten: false })} />)}
         </ul>
         <div className="mt-4"><PackImport label="Nhập thêm gói" variant="secondary" /></div>
       </section>
@@ -78,7 +79,7 @@ const PackRow: React.FC<{ pack: ListeningPack; current: boolean; progress: Retur
   return (
     <li className="px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="min-w-0 flex-1 basis-56"><p className="font-semibold">{pack.title}</p><p className="text-sm text-muted">Trình độ {pack.level}, đã nghe {done}/{clips.length} đoạn</p></div>
+        <div className="min-w-0 flex-1 basis-56"><p className="font-semibold">{pack.title}</p><p className="text-sm text-muted">Trình độ {pack.level}, đã nghe {done}/{clips.length} đoạn</p>{isExamAudio(pack) && <p className="text-sm text-muted">Làm đề này trong Thi thử trước, rồi hãy luyện ở đây kẻo lộ đáp án.</p>}</div>
         {current ? <span className="inline-flex items-center gap-1 text-sm font-medium text-ok"><Check className="size-4" /> Đang học</span> : <Button size="sm" variant="secondary" onClick={onChoose}>Học gói này</Button>}
       </div>
       <Meter value={(done / Math.max(1, clips.length)) * 100} label={`Tiến độ ${pack.title}`} className="mt-3" />

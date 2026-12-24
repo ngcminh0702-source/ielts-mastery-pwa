@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { BookmarkPlus, Database, Loader2, Sparkles, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { translateAndAnalyze } from '../services/gemini';
-import { TranslationEntry } from '../types';
+import type { TranslationEntry } from '../types';
+import { Button } from './ui';
 
 export const SelectionTranslator: React.FC = () => {
   const { settings, translationCache, saveTranslationCache, addSrsItem } = useApp();
@@ -10,7 +11,6 @@ export const SelectionTranslator: React.FC = () => {
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<TranslationEntry | null>(null);
-  const [fromCache, setFromCache] = useState(false);
   const [error, setError] = useState('');
   const [savedNotice, setSavedNotice] = useState(false);
 
@@ -52,13 +52,11 @@ export const SelectionTranslator: React.FC = () => {
     const cached = translationCache[normalizedKey];
     if (cached) {
       setResult(cached);
-      setFromCache(true);
       return;
     }
 
     setLoading(true);
     setError('');
-    setFromCache(false);
     try {
       const res = await translateAndAnalyze(
         settings.geminiApiKey,
@@ -76,7 +74,7 @@ export const SelectionTranslator: React.FC = () => {
       saveTranslationCache(entry);
       setResult(entry);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Lỗi gọi Gemini API');
+      setError(err instanceof Error ? err.message : 'Không dịch được. Kiểm tra mạng rồi thử lại.');
     } finally {
       setLoading(false);
     }
@@ -96,81 +94,31 @@ export const SelectionTranslator: React.FC = () => {
 
   if (!pos) return null;
 
+  const hasKey = settings.geminiApiKey.trim() !== '';
+  const cached = !!translationCache[selectedText.toLowerCase().replace(/\s+/g, ' ').trim()];
   return (
     <div
       id="ai-translator-popup"
+      role="region"
+      aria-label="Dịch đoạn đã chọn"
       style={{ left: pos.x, top: pos.y, transform: 'translateX(-50%)' }}
-      className="fixed z-50 w-80 sm:w-96 rounded-2xl border border-indigo-500/40 bg-slate-900/95 backdrop-blur-md text-slate-100 shadow-2xl p-3.5"
+      className="fixed z-[60] w-80 rounded-xl border border-line bg-surface p-4 text-ink shadow-xl"
     >
-      <div className="flex items-center justify-between gap-2 mb-2">
-        <span className="text-xs font-semibold text-indigo-400 flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5" />
-          AI Dịch & Phân tích Logic
-        </span>
-        <button
-          onClick={() => {
-            setPos(null);
-            setResult(null);
-          }}
-          className="text-slate-400 hover:text-white"
-        >
-          <X className="w-4 h-4" />
-        </button>
+      <div className="flex items-start gap-2">
+        <p className="line-clamp-2 min-w-0 flex-1 pt-1.5 font-medium">{selectedText}</p>
+        <button type="button" aria-label="Đóng" onClick={() => { setPos(null); setResult(null); }} className="-mr-2 -mt-1 grid size-10 shrink-0 place-items-center rounded-lg text-muted hover:bg-brand-soft"><X className="size-4" /></button>
       </div>
-
-      <div className="text-xs italic text-slate-300 bg-slate-800/80 rounded-lg px-2.5 py-1.5 line-clamp-2 mb-2">
-        "{selectedText}"
-      </div>
-
-      {!result && !loading && (
-        <button
-          onClick={handleAnalyze}
-          className="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold transition flex items-center justify-center gap-1.5"
-        >
-          <Sparkles className="w-3.5 h-3.5" />
-          Dịch sát ngữ cảnh & Phân tích S-V-O
-        </button>
-      )}
-
-      {loading && (
-        <div className="flex items-center justify-center py-4 text-xs text-indigo-300 gap-2">
-          <Loader2 className="w-4 h-4 animate-spin" />
-          Đang phân tích bằng {settings.geminiModel}...
+      {result ? (
+        <div className="mt-2 max-h-64 space-y-2 overflow-y-auto">
+          <p className="text-lg font-semibold">{result.translation}</p>
+          <p className="rounded-md bg-brand-soft px-3 py-2 text-sm">{result.structureAnalysis}</p>
+          {result.vocabNotes && <p className="text-sm text-muted">{result.vocabNotes}</p>}
+          <Button size="sm" className="w-full" disabled={savedNotice} onClick={handleSaveToSrs}>{savedNotice ? 'Đã thêm vào phần ôn' : 'Thêm vào phần ôn'}</Button>
         </div>
-      )}
-
-      {error && <div className="text-xs text-rose-400 mt-1">{error}</div>}
-
-      {result && (
-        <div className="space-y-2 text-xs mt-1">
-          {fromCache && (
-            <div className="inline-flex items-center gap-1 text-xs text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
-              <Database className="w-3 h-3" />
-              Lấy từ translationCache (0ms)
-            </div>
-          )}
-          <div>
-            <span className="text-slate-400 font-semibold">Nghĩa: </span>
-            <span className="text-emerald-300 font-medium">{result.translation}</span>
-          </div>
-          <div className="p-2 rounded-lg bg-slate-800 font-mono text-xs text-indigo-200">
-            {result.structureAnalysis}
-          </div>
-          {result.vocabNotes && <div className="text-slate-300">{result.vocabNotes}</div>}
-          <button
-            onClick={handleSaveToSrs}
-            disabled={savedNotice}
-            className={`w-full py-2 rounded-xl font-semibold flex items-center justify-center gap-1.5 transition ${
-              savedNotice
-                ? 'bg-emerald-600 text-white'
-                : 'bg-indigo-600 hover:bg-indigo-500 text-white'
-            }`}
-          >
-            <BookmarkPlus className="w-3.5 h-3.5" />
-            {savedNotice ? 'Đã lưu vào kho 1-3-7-14-30 ngày!' : 'Lưu vào kho ôn tập 1-3-7-14-30 ngày'}
-          </button>
-        </div>
-      )}
+      ) : hasKey || cached ? (
+        <Button size="sm" className="mt-2 w-full" disabled={loading} onClick={() => void handleAnalyze()}>{loading ? 'Đang dịch…' : 'Dịch'}</Button>
+      ) : <p className="mt-2 text-sm text-muted">Muốn dịch thì nhập Gemini API key trong Cài đặt.</p>}
+      {error && <p role="alert" className="mt-2 text-sm text-pen">{error}</p>}
     </div>
   );
 };
