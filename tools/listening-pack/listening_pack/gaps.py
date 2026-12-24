@@ -24,6 +24,15 @@ def missed_regions(words, speech, duration):
     return regions
 
 
+def drop_invented(found):
+    """Whisper hay bịa câu chào kết và lặp mãi một từ khi đoạn cắt có nhạc hoặc im lặng."""
+    plain = ["".join(c for c in word["w"].lower() if c.isalnum()) for word in found]
+    for i in range(len(plain)):
+        if plain[i:i + 3] == ["thanks", "for", "watching"] or (plain[i] and plain[i:i + 4] == [plain[i]] * 4):
+            return found[:i]
+    return found
+
+
 def merge(words, found, region):
     """Chèn các từ mới vào đúng chỗ, bỏ từ nào lấn ra ngoài khoảng trống."""
     left, right = region
@@ -67,6 +76,7 @@ def repair(work, model, device, compute_type, check_only=False, engine_factory=c
             segments, _ = engine.transcribe(clip, language="en", word_timestamps=True, condition_on_previous_text=False)
             found = [{"w": word.word, "s": float(word.start) + region[0], "e": float(word.end) + region[0], "p": float(word.probability)}
                      for segment in segments for word in segment.words if word.word.strip()]
+            found = drop_invented(found)
             words, count = merge(words, found, region)
             added += count
             text = "".join(word["w"] for word in found).strip()

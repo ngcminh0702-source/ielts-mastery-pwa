@@ -1,6 +1,6 @@
 import unittest
 
-from listening_pack.gaps import merge, missed_regions
+from listening_pack.gaps import drop_invented, merge, missed_regions
 
 
 def word(text, start, end, p=0.9):
@@ -25,6 +25,13 @@ class GapTests(unittest.TestCase):
     def test_merge_rejects_unsure_words(self):
         words = [word("one", 1, 2)]
         self.assertEqual(merge(words, [word("hm", 5, 6, 0.1)], (4, 8)), (words, 0))
+
+    def test_drops_invented_endings(self):
+        def said(text):
+            return " ".join(w["w"].strip() for w in drop_invented([word(t, i, i + 1) for i, t in enumerate(text.split())]))
+        self.assertEqual(said("196. 629. Thanks for watching!"), "196. 629.")
+        self.assertEqual(said("634, 523, 100, 100, 100, 100, 100,"), "634, 523,")
+        self.assertEqual(said("no, no, thanks for asking"), "no, no, thanks for asking")
 
 
 if __name__ == "__main__":

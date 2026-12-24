@@ -1,19 +1,44 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Check } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Check, ExternalLink } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { DUOLINGO_LESSONS } from '../data/duolingoPath';
+import { stageOfWeek, STUDY_STAGES, type StudyResource, type StudyStage } from '../data/studyResources';
+import { loadDriveCurriculum } from '../services/curriculum';
 import { cleanTitle, cleanUnit, getSession, getStatus } from '../services/lessonStore';
 import { DAY_KIND_LABEL, dayInWeek, getDayKind, weekOf } from '../services/weekPlan';
 import { Button } from './ui';
 import { SessionPlayer, type SessionMode } from './lesson/SessionPlayer';
+import type { DriveResource } from '../types';
 import type { NavTab } from '../App';
 
-const STAGES = [
-  { from: 1, to: 8, title: 'Lấy lại gốc' },
-  { from: 9, to: 20, title: 'Tăng tốc' },
-  { from: 21, to: 32, title: 'Vào đề' },
-  { from: 33, to: 36, title: 'Nước rút' },
-];
+/** Sách và nguồn miễn phí của giai đoạn chứa tuần đang xem. */
+const StageResources: React.FC<{ stage: StudyStage; onNavigate: (tab: NavTab) => void }> = ({ stage, onNavigate }) => {
+  const [docs, setDocs] = useState<DriveResource[]>([]);
+  useEffect(() => { loadDriveCurriculum().then(setDocs, () => setDocs([])); }, []);
+  const link = 'inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-brand hover:bg-brand-soft';
+  const row = (r: StudyResource) => {
+    const href = r.url ?? (r.drive ? docs.find((d) => d.name.toLowerCase().includes(r.drive!))?.viewUrl : undefined);
+    return (
+      <li key={r.title} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3.5 sm:px-5">
+        <div className="min-w-0 flex-1 basis-64"><p className="font-semibold">{r.title}</p><p className="text-sm text-muted">{r.use}</p></div>
+        <div className="-ml-3 flex sm:ml-0">
+          {r.tab && <button type="button" className={link} onClick={() => onNavigate(r.tab!)}>{r.tab === 'listen' ? 'Luyện nghe' : 'Thi thử'}</button>}
+          {href && <a className={link} href={href} target="_blank" rel="noreferrer" aria-label={`Mở ${r.title}`}>Mở <ExternalLink className="size-4" /></a>}
+        </div>
+      </li>
+    );
+  };
+  const list = 'mt-2 divide-y divide-line rounded-xl border border-line bg-surface';
+  return (
+    <section className="mt-9">
+      <h2 className="text-xl font-bold">Sách cho tuần {stage.from} đến {stage.to}</h2>
+      <p className="mt-1 max-w-prose text-muted">Bài trong web vẫn là chính. Còn sức thì mới học thêm, mỗi lúc một cuốn thôi.</p>
+      <ul className={list}>{stage.books.map(row)}</ul>
+      <h3 className="mt-5 font-semibold">Nguồn miễn phí</h3>
+      <ul className={list}>{stage.free.map(row)}</ul>
+    </section>
+  );
+};
 
 export const RoadmapView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onNavigate }) => {
   const { progress, settings } = useApp();
@@ -29,7 +54,7 @@ export const RoadmapView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ o
       <p className="mt-2 max-w-prose text-muted">Bài nào cũng mở được. Bài đang học là tuần {weekOf(currentDay)}, ngày {dayInWeek(currentDay)}.</p>
 
       <div className="mt-6 space-y-5">
-        {STAGES.map((s) => (
+        {STUDY_STAGES.map((s) => (
           <div key={s.from} className="sm:flex sm:items-start sm:gap-5">
             <h2 className="w-32 shrink-0 pt-2 font-semibold">{s.title}</h2>
             <div className="mt-2 flex flex-wrap gap-1.5 sm:mt-0">
@@ -69,6 +94,7 @@ export const RoadmapView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ o
           })}
         </ul>
       </section>
+      <StageResources stage={stageOfWeek(week)} onNavigate={onNavigate} />
       {running && <SessionPlayer key={`${running.mode}-${running.lesson}`} lesson={DUOLINGO_LESSONS[running.lesson - 1]} mode={running.mode} onClose={() => setRunning(null)} />}
     </div>
   );
