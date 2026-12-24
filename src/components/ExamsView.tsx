@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getAllExamCatalog, loadExamPaperById, type ExamCatalogEntry } from '../data/examBank';
 import { estimateIeltsBand } from '../services/band';
+import { isReserved, takeRequestedExam, type ExamTarget } from '../services/examTypes';
 import { skillLabel } from '../services/lessonStore';
 import { deletePack, useListeningPacks } from '../services/packStore';
 import type { ExamPack, ExamPackTest } from '../services/packTypes';
@@ -17,7 +18,7 @@ const LEVELS: Record<ExamTier, string> = { 1: 'Dưới 5.0', 2: '5.0 đến 6.0'
 /** Bỏ phần đầu kiểu "Tầng 1 Mini-Exam #1 —" và phần band ở cuối, vì đã có ô chọn trình độ. */
 const examTitle = (t: string) => t.replace(/^(Reading|Listening|Writing|Speaking):\s*/, '').replace(/^Tầng \d[^—]*—\s*/, '').replace(/\s*\([^()]*(→|Band)[^()]*\)\s*$/, '');
 const shortDate = (iso: string) => `${Number(iso.slice(8))}/${Number(iso.slice(5, 7))}`;
-type Active = { kind: 'pack'; pack: ExamPack; test: ExamPackTest; skill: 'Listening' | 'Reading' } | { kind: 'paper'; paper: ExamPaper; skill: ExamSkill } | null;
+type Active = { kind: 'pack'; pack: ExamPack; test: ExamPackTest; skill: 'Listening' | 'Reading'; target?: ExamTarget } | { kind: 'paper'; paper: ExamPaper; skill: ExamSkill } | null;
 
 export const ExamsView: React.FC = () => {
   const { examHistory, deleteExamAttempt } = useApp();
@@ -25,6 +26,15 @@ export const ExamsView: React.FC = () => {
   const [active, setActive] = useState<Active>(null);
   const [logging, setLogging] = useState(false);
   const [allHistory, setAllHistory] = useState(false);
+
+  // Màn Hôm nay chọn sẵn đề thì mở luôn đề đó.
+  useEffect(() => {
+    if (!ready) return;
+    const t = takeRequestedExam();
+    const pack = t && exams.find((p) => p.id === t.packId);
+    const test = pack && pack.tests.find((x) => x.id === t.testId);
+    if (t && pack && test) setActive({ kind: 'pack', pack, test, skill: t.skill, target: t });
+  }, [ready, exams]);
 
   /** Lần làm tốt nhất của từng đề. */
   const best = useMemo(() => {
@@ -43,14 +53,14 @@ export const ExamsView: React.FC = () => {
         {exams.length > 0 ? exams.map((p) => (
           <Card key={p.id} className="mt-3 overflow-hidden">
             <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
-              <h3 className="font-semibold">{p.title}</h3>
+              <div><h3 className="font-semibold">{p.title}</h3>{isReserved(p.id) && <p className="text-sm text-muted">Để dành cho thi thử từ tuần 20. Làm trước thì điểm thi thử sẽ cao hơn thật.</p>}</div>
               <button type="button" aria-label={`Xóa ${p.title} khỏi trình duyệt`} onClick={() => { if (window.confirm(`Xóa ${p.title} khỏi trình duyệt này? File gốc trên máy và điểm đã làm vẫn còn.`)) void deletePack(p.id); }} className="grid size-10 place-items-center rounded-lg text-muted hover:bg-pen-soft hover:text-pen"><Trash2 className="size-4" /></button>
             </div>
             <ul className="divide-y divide-line">
               {(p.tests ?? []).map((t) => (
                 <li key={t.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
                   <span className="font-medium">{t.title}</span>
-                  <span className="flex gap-2">{(['Listening', 'Reading'] as const).map((s) => <SkillButton key={s} skill={s} best={best.get(`${t.id}-${s}`)} onClick={() => setActive({ kind: 'pack', pack: p, test: t, skill: s })} />)}</span>
+                  <span className="flex gap-2">{(['Listening', 'Reading'] as const).filter((s) => t.parts.some((x) => x.skill === s)).map((s) => <SkillButton key={s} skill={s} best={best.get(`${t.id}-${s}`)} onClick={() => setActive({ kind: 'pack', pack: p, test: t, skill: s })} />)}</span>
                 </li>
               ))}
               {(p.papers ?? []).map((x, i) => (
@@ -90,7 +100,7 @@ export const ExamsView: React.FC = () => {
         {examHistory.length > 5 && <Button size="sm" variant="quiet" className="mt-2" onClick={() => setAllHistory(!allHistory)}>{allHistory ? 'Thu gọn' : `Xem cả ${examHistory.length} lần`}</Button>}
       </section>
 
-      {active?.kind === 'pack' && <PackExam key={`${active.test.id}-${active.skill}`} pack={active.pack} test={active.test} skill={active.skill} onClose={() => setActive(null)} />}
+      {active?.kind === 'pack' && <PackExam key={`${active.test.id}-${active.skill}`} pack={active.pack} test={active.test} skill={active.skill} target={active.target} onClose={() => setActive(null)} />}
       {active?.kind === 'paper' && <PaperExam key={`${active.paper.id}-${active.skill}`} paper={active.paper} skill={active.skill} onClose={() => setActive(null)} />}
       {logging && <PaperLog onClose={() => setLogging(false)} />}
     </div>

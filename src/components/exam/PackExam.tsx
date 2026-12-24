@@ -3,6 +3,8 @@ import { Check, Headphones, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { estimateIeltsBand } from '../../services/band';
 import { answerKinds, gradePart, guessErrorType, type AnswerKind, type ExamResult } from '../../services/examGrade';
+import { questionTypes, tallyTypes, TYPE_LABEL, type ExamTarget } from '../../services/examTypes';
+import { markTask } from '../../services/studyLog';
 import { getPackFile } from '../../services/packStore';
 import type { ExamPack, ExamPackPart, ExamPackTest } from '../../services/packTypes';
 import { Button } from '../ui';
@@ -23,13 +25,13 @@ function readDraft(testId: string, skill: Skill, scope: number): Draft | null {
 }
 const PART_NAME: Record<Skill, string> = { Listening: 'Phần', Reading: 'Bài đọc' };
 
-interface Props { pack: ExamPack; test: ExamPackTest; skill: Skill; onClose: () => void }
+interface Props { pack: ExamPack; test: ExamPackTest; skill: Skill; target?: ExamTarget; onClose: () => void }
 
 export const PackExam: React.FC<Props> = (props) => {
-  const { pack, test, skill, onClose } = props;
+  const { pack, test, skill, target, onClose } = props;
   const drafts = useMemo(() => [0, ...test.parts.filter((p) => p.skill === skill).map((p) => p.part)].map((s) => readDraft(test.id, skill, s)).filter((d): d is Draft => countFilled(d) > 0), [test, skill]);
   const [start, setStart] = useState<{ scope: number; real: boolean; draft: Draft | null } | null>(null);
-  const [scope, setScope] = useState(0);
+  const [scope, setScope] = useState(target?.scope ?? 0);
   const [real, setReal] = useState(true);
   if (start) return <Running {...props} scope={start.scope} real={start.real} draft={start.draft} />;
 
@@ -74,7 +76,7 @@ export const PackExam: React.FC<Props> = (props) => {
   );
 };
 
-const Running: React.FC<Props & { scope: number; real: boolean; draft: Draft | null }> = ({ pack, test, skill, scope, real, draft, onClose }) => {
+const Running: React.FC<Props & { scope: number; real: boolean; draft: Draft | null }> = ({ pack, test, skill, scope, real, draft, target, onClose }) => {
   const { recordExamAttempt, addErrorLog } = useApp();
   const parts = useMemo(() => test.parts.filter((p) => p.skill === skill && (!scope || p.part === scope)), [test, skill, scope]);
   const [index, setIndex] = useState(0);
@@ -105,7 +107,10 @@ const Running: React.FC<Props & { scope: number; real: boolean; draft: Draft | n
     recordExamAttempt({
       examId: `${test.id}-${skill}${scope ? `-p${scope}` : ''}`, examTitle: name, tier: 4, skill,
       correctCount: correct, totalCount: total, estimatedBand: estimateIeltsBand(correct, total, skill), durationMinutes: Math.max(1, Math.round(sec / 60)),
+      byType: tallyTypes(parts.flatMap((p) => Object.entries(questionTypes(test, p)).map(([n, type]) => ({ type, right: !!right[Number(n)] })))),
+      ...(target?.purpose === 'focus' ? { focus: true } : {}),
     });
+    if (target?.purpose === 'focus') markTask('focus');
     // Thấy điểm đã nằm trong bộ nhớ rồi mới xóa bản nháp, lỡ hết chỗ thì bài vẫn còn.
     const examId = `${test.id}-${skill}${scope ? `-p${scope}` : ''}`;
     const key0 = draftKey(test.id, skill, scope);
@@ -133,7 +138,7 @@ const Running: React.FC<Props & { scope: number; real: boolean; draft: Draft | n
     <ExamShell title={`${pack.title}, ${test.title}`} onClose={close}
       clock={result ? undefined : limit ? (overtime ? `Quá ${formatClock(sec - limit)}` : formatClock(limit - sec)) : formatClock(sec)} clockAlert={overtime}
       tools={<button type="button" onClick={() => setZoom(!zoom)} aria-pressed={zoom} aria-label={zoom ? 'Thu nhỏ trang đề' : 'Phóng to trang đề'} className="grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-brand-soft">{zoom ? <ZoomOut className="size-5" /> : <ZoomIn className="size-5" />}</button>}>
-      {result && <ResultBar result={result} skill={skill} blank={total - filled} onClose={onClose} />}
+      {result && <ResultBar result={result} skill={skill} blank={total - filled} missed={missedTypes(test, parts, result)} onClose={onClose} />}
       {!result && skill === 'Listening' && <ExamAudio packId={pack.id} parts={parts} index={index} real={real} onIndex={setIndex} />}
       <div className="grid min-h-0 flex-1 grid-rows-[3fr_2fr] lg:grid-cols-[minmax(0,1fr)_23rem] lg:grid-rows-1">
         <div ref={pagesRef} className="overflow-auto p-2 sm:p-4"><Pages packId={pack.id} names={part.pages} zoom={zoom} /></div>
@@ -161,11 +166,19 @@ const Running: React.FC<Props & { scope: number; real: boolean; draft: Draft | n
   );
 };
 
-const ResultBar: React.FC<{ result: ExamResult; skill: Skill; blank: number; onClose: () => void }> = ({ result, skill, blank, onClose }) => (
+/** Hai dạng câu mất nhiều điểm nhất của bài vừa nộp. */
+function missedTypes(test: ExamPackTest, parts: ExamPackPart[], result: ExamResult): string {
+  const tally = tallyTypes(parts.flatMap((p) => Object.entries(questionTypes(test, p)).map(([n, type]) => ({ type, right: !!result.right[Number(n)] }))));
+  return Object.entries(tally).map(([type, [ok, all]]) => ({ type, lost: all - ok, all })).filter((x) => x.lost > 0).sort((a, b) => b.lost - a.lost).slice(0, 2)
+    .map((x) => `${TYPE_LABEL[x.type as keyof typeof TYPE_LABEL].toLowerCase()} sai ${x.lost}/${x.all}`).join(', ');
+}
+
+const ResultBar: React.FC<{ result: ExamResult; skill: Skill; blank: number; missed: string; onClose: () => void }> = ({ result, skill, blank, missed, onClose }) => (
   <div aria-live="polite" className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line bg-ok-soft px-4 py-3">
     <div>
       <p className="text-lg font-bold">Đúng {result.correct}/{result.total}, band khoảng {estimateIeltsBand(result.correct, result.total, skill).toFixed(1)}</p>
       <p className="text-sm">{result.total < 40 ? 'Mới làm một phần nên band chỉ để tham khảo. ' : ''}{result.correct + blank < result.total ? 'Câu sai đã vào sổ lỗi trong Thư viện.' : ''}</p>
+      {missed && <p className="text-sm">Mất điểm nhiều nhất: {missed}.</p>}
     </div>
     <Button size="sm" onClick={onClose}>Xong</Button>
   </div>

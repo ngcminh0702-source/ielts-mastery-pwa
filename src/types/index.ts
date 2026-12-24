@@ -27,7 +27,7 @@ export interface TranslationEntry {
   createdAt: string;
 }
 
-export type ErrorSkill = 'Reading' | 'Listening';
+export type ErrorSkill = 'Reading' | 'Listening' | 'Writing' | 'Speaking';
 
 export interface ErrorLogItem {
   id: string;
@@ -68,7 +68,9 @@ export interface UserSettings {
   syncCode: string;
   darkMode: boolean;
   studyReminderTime: string; // e.g., "20:00"
-  dailyMinutes: 30 | 60 | 90;
+  /** Khi autoMinutes bật, AppContext tính con số này theo tuần đang học. */
+  dailyMinutes: 30 | 60 | 90 | 120;
+  autoMinutes?: boolean;
   /** Hiện sẵn nghĩa tiếng Việt của câu ví dụ. Mặc định tắt để tập hiểu thẳng tiếng Anh. */
   showVietnamese: boolean;
 }
@@ -134,6 +136,10 @@ export interface ExamAttempt {
   correctCount?: number;
   totalCount?: number;
   estimatedBand: number; // 0..9.0 (step 0.5)
+  /** Số câu đúng và tổng số câu theo dạng câu hỏi. Bài làm từ bản cũ không có. */
+  byType?: Record<string, [number, number]>;
+  /** Bài luyện dạng yếu, không tính là đề của ngày làm đề. */
+  focus?: boolean;
   durationMinutes: number;
   note?: string;
   createdAt: string;

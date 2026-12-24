@@ -2,6 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { checkupDue, readCheckups, saveCheckup, summarizeWeeks, type Checkup } from '../services/checkup';
 import { recentBand } from '../services/band';
+import { typeStats, TYPE_LABEL, TYPE_TIP, weakestType } from '../services/examTypes';
+import { mockResults } from '../services/mocks';
+import { BandChart } from './BandChart';
 import { buildChoices, COMMON_WORDS, loadDeck, type DeckEntry } from '../services/deck';
 import type { DictationResult } from '../services/dictation';
 import { isExamAudio, listClips, pickDictation, clipSentences, readClipProgress, type ClipRef } from '../services/listening';
@@ -33,6 +36,10 @@ export const ProgressView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ 
   const mastered = srsItems.filter((i) => i.stepIndex >= SRS_INTERVALS.length).length;
   const bands = (['Listening', 'Reading', 'Writing', 'Speaking'] as const).map((s) => ({ skill: s, band: recentBand(examHistory, s) }));
 
+  const types = useMemo(() => typeStats(examHistory), [examHistory]);
+  const weakest = weakestType(types);
+  const mocks = useMemo(() => mockResults(examHistory), [examHistory]);
+
   if (testing) return <CheckupSession onClose={() => setTesting(false)} />;
   const change = now.heardPct !== null && before.heardPct !== null ? now.heardPct - before.heardPct : null;
 
@@ -62,6 +69,28 @@ export const ProgressView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ 
             <li key={b.skill} className="flex min-h-13 items-center gap-4"><span className="w-14 font-medium">{skillLabel(b.skill)}</span>{b.band === null ? <span className="text-muted">Chưa làm đề nào</span> : <><Meter value={(b.band / 9) * 100} label={`${skillLabel(b.skill)} band ${b.band}`} className="flex-1" /><strong className="w-10 text-right text-lg tabular-nums">{b.band.toFixed(1)}</strong></>}</li>
           ))}
         </ul>
+      </section>
+
+      <section className="mt-9">
+        <h2 className="text-xl font-bold">Thi thử so với mục tiêu</h2>
+        <p className="mt-1 text-sm text-muted">Thi đủ bốn kỹ năng ở tuần 20, 24, 28, 32 và 35. Mốc là mục tiêu để nhắm tới, không phải dự đoán.</p>
+        <BandChart results={mocks} />
+      </section>
+
+      <section className="mt-9">
+        <h2 className="text-xl font-bold">Đúng theo dạng câu</h2>
+        {types.length === 0 ? <p className="mt-1 text-muted">Làm một phần trong Thi thử là có số. Đề làm từ trước chưa ghi dạng câu nên không tính ở đây.</p> : (
+          <>
+            {weakest && <p className="mt-2 rounded-lg bg-marker p-3 text-marker-ink"><b>{TYPE_LABEL[weakest.type]}</b> ({skillLabel(weakest.skill)}) đang yếu nhất. {TYPE_TIP[weakest.type]}</p>}
+            <ul className="mt-3 divide-y divide-line border-y border-line">{types.map((s) => (
+              <li key={`${s.skill}-${s.type}`} className="flex min-h-13 flex-wrap items-center gap-x-4 gap-y-1 py-2">
+                <span className="w-full font-medium sm:w-60">{TYPE_LABEL[s.type]} <span className="font-normal text-muted">{skillLabel(s.skill)}</span></span>
+                <Meter value={s.pct} label={`${TYPE_LABEL[s.type]}, ${skillLabel(s.skill)}`} className="min-w-24 flex-1" />
+                <span className="w-28 text-right tabular-nums">{s.pct}% <span className="text-sm text-muted">({s.right}/{s.total})</span></span>
+              </li>
+            ))}</ul>
+          </>
+        )}
       </section>
 
       <Card className="mt-9 p-5 sm:p-7">

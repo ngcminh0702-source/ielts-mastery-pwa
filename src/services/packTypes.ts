@@ -16,7 +16,9 @@ export interface ListeningPack {
 }
 
 /** pages là tên các ảnh trang đề trong gói, theo thứ tự đọc. */
-export interface ExamPackPart { skill: 'Listening' | 'Reading'; part: number; file?: string; durationSec?: number; from: number; to: number; pages: string[] }
+export interface ExamPackPart { skill: 'Listening' | 'Reading'; part: number; file?: string; durationSec?: number; from: number; to: number; pages: string[];
+  /** Dạng câu theo khoảng, ví dụ {"1-6": "tfng"}. Gói cũ không có. */
+  types?: Record<string, string> }
 export interface ExamPackTest {
   id: string;
   title: string;

@@ -3,6 +3,7 @@ import { Mic, Play, Square } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { estimateIeltsBand } from '../../services/band';
 import { matches } from '../../services/examGrade';
+import { tallyTypes, typeFromName } from '../../services/examTypes';
 import { gradeIeltsWriting, reviewWritingOutline } from '../../services/gemini';
 import { skillLabel } from '../../services/lessonStore';
 import { speakLines, stopSpeaking } from '../../services/speech';
@@ -54,7 +55,7 @@ const ObjectiveExam: React.FC<Props & { skill: 'Listening' | 'Reading' }> = ({ p
     const right = questions.filter((q) => isRight(q, answers[q.id] ?? '')).length;
     setScore(right);
     setIndex(0);
-    recordExamAttempt({ examId: paper.id, examTitle: paper.title, tier: paper.tier, skill, correctCount: right, totalCount: questions.length, estimatedBand: estimateIeltsBand(right, questions.length, skill), durationMinutes: Math.max(1, Math.round(sec / 60)) });
+    recordExamAttempt({ examId: paper.id, examTitle: paper.title, tier: paper.tier, skill, correctCount: right, totalCount: questions.length, estimatedBand: estimateIeltsBand(right, questions.length, skill), durationMinutes: Math.max(1, Math.round(sec / 60)), byType: tallyTypes(questions.map((q) => ({ type: typeFromName(q.questionType), right: isRight(q, answers[q.id] ?? '') }))) });
     for (const q of [...questions].reverse()) {
       const a = (answers[q.id] ?? '').trim();
       if (a && !isRight(q, a)) addErrorLog({ skill, errorType: q.questionType, source: `${paper.title}, câu ${q.number}`, note: `Trả lời "${a}", đúng là "${accepted(q)[0]}"`, fixStrategy: q.explanation });

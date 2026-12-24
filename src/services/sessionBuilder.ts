@@ -1,7 +1,7 @@
 import type { DuolingoExercise, DuolingoLessonNode } from '../data/duolingoPath';
 import type { IeltsSkill } from '../types';
 import { exerciseSignature, isFillerExercise } from './exercise';
-import { getDayKind } from './weekPlan';
+import { getDayKind, type StudyMinutes } from './weekPlan';
 
 export interface SessionItem {
   secIdx: number;
@@ -15,10 +15,12 @@ export interface LessonSession {
   extra: SessionItem[];
 }
 
-export type StudyMinutes = 30 | 60 | 90;
+export type { StudyMinutes };
 
-/** Số câu chính mỗi buổi. Phần thời gian còn lại dành cho nghe và từ vựng. */
-export const CORE_SIZE: Record<StudyMinutes, number> = { 30: 15, 60: 25, 90: 35 };
+/** Số câu chính của một buổi đủ thời gian cho bài học. Ngày có viết hoặc nói thì bài học ngắn lại. */
+export const CORE_SIZE: Record<StudyMinutes, number> = { 30: 15, 60: 25, 90: 35, 120: 45 };
+/** Phần soạn thêm cho tuần 17 đến 36 được ưu tiên hơn bộ câu cũ dùng chung cả tuần. */
+const PLUS_WEIGHT = 2.5;
 
 const SKILL_WEIGHT: Record<IeltsSkill, number> = {
   Grammar: 0.32,
@@ -41,7 +43,7 @@ function pickEvenly<T>(items: T[], n: number): T[] {
 }
 
 function quotas(lesson: DuolingoLessonNode, size: number, available: number[]): number[] {
-  const weights = lesson.sections.map((s) => SKILL_WEIGHT[s.skill] ?? 0.1);
+  const weights = lesson.sections.map((s) => (SKILL_WEIGHT[s.skill] ?? 0.1) * (s.id.startsWith('plus-') ? PLUS_WEIGHT : 1));
   const total = weights.reduce((a, b) => a + b, 0) || 1;
   const out = weights.map((w, i) => Math.min(available[i], Math.round((w / total) * size)));
   // Phần nào thiếu câu thì chia chỗ trống cho phần còn dư.
@@ -68,7 +70,7 @@ function quotas(lesson: DuolingoLessonNode, size: number, available: number[]): 
  * Chia câu cho cả tuần một lượt để trong phần chính của tuần không có câu nào lặp lại.
  * Kết quả chỉ phụ thuộc nội dung và cỡ buổi học, nên mở lại lúc nào cũng ra đúng các câu cũ.
  */
-export function buildWeekSessions(weekLessons: DuolingoLessonNode[], size: number): Map<number, LessonSession> {
+export function buildWeekSessions(weekLessons: DuolingoLessonNode[], size: number | ((lessonNumber: number) => number)): Map<number, LessonSession> {
   const usedInWeek = new Set<string>();
   const result = new Map<number, LessonSession>();
   const drills = weekLessons.filter((l) => getDayKind(l.lessonNumber) === 'drill');
@@ -94,7 +96,7 @@ export function buildWeekSessions(weekLessons: DuolingoLessonNode[], size: numbe
       const shared = list.filter((x) => laterSigs.has(x.sig)).length;
       return list.length - shared + Math.ceil(shared / drillsLeft);
     });
-    const want = quotas(lesson, size, available);
+    const want = quotas(lesson, typeof size === 'number' ? size : size(lesson.lessonNumber), available);
     const core = fresh.flatMap((list, i) => pickEvenly(list, want[i]));
     core.forEach((x) => usedInWeek.add(x.sig));
     result.set(lesson.lessonNumber, { core: core.map((x) => x.item), extra: [] });

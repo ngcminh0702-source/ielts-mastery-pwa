@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { DUOLINGO_LESSONS } from '../src/data/duolingoPath';
 import { exerciseSignature, isFillerExercise, leakedAnswer, optionOrder } from '../src/services/exercise';
-import { buildWeekSessions, CORE_SIZE } from '../src/services/sessionBuilder';
-import { getDayKind, weekOf } from '../src/services/weekPlan';
+import { getSession } from '../src/services/lessonStore';
+import { coreSize } from '../src/services/today';
+import { FINAL_WEEKS_FROM, getDayKind, STUDY_MINUTES, weekOf } from '../src/services/weekPlan';
 import { INTENTIONAL_BASE_FORMS } from './content.allowlist';
 
 const weeks = Array.from({ length: 36 }, (_, i) => DUOLINGO_LESSONS.filter((l) => weekOf(l.lessonNumber) === i + 1));
@@ -11,6 +12,13 @@ const all = DUOLINGO_LESSONS.flatMap((l) =>
 );
 
 describe('nội dung 252 bài', () => {
+  it('câu soạn thêm tuần 17 đến 36 có đủ và không trùng câu nào', () => {
+    const plus = DUOLINGO_LESSONS.flatMap((l) => l.sections.filter((s) => s.id.startsWith('plus-')).flatMap((s) => s.exercises));
+    expect(plus.length).toBe(60 * 22);
+    const sigs = plus.map(exerciseSignature);
+    expect(sigs.filter((s, i) => sigs.indexOf(s) !== i)).toEqual([]);
+  });
+
   it('đáp án đúng luôn nằm trong danh sách lựa chọn', () => {
     const bad = all.filter(({ ex }) => ex.options && !(ex.correctIndex! >= 0 && ex.correctIndex! < ex.options.length));
     expect(bad.map((b) => b.at)).toEqual([]);
@@ -30,16 +38,15 @@ describe('nội dung 252 bài', () => {
     expect(unique).toEqual([]);
   });
 
-  for (const minutes of [30, 60, 90] as const) {
+  for (const minutes of STUDY_MINUTES) {
     it(`buổi ${minutes} phút: phần chính không lặp câu trong tuần và đủ câu`, () => {
       const problems: string[] = [];
       weeks.forEach((lessons, i) => {
-        const sessions = buildWeekSessions(lessons, CORE_SIZE[minutes]);
         const sigs: string[] = [];
         for (const l of lessons) {
-          const core = sessions.get(l.lessonNumber)!.core;
+          const core = getSession(l.lessonNumber, minutes).core;
           if (getDayKind(l.lessonNumber) !== 'drill') continue;
-          if (core.length < Math.min(12, CORE_SIZE[minutes])) problems.push(`Bài ${l.lessonNumber} chỉ có ${core.length} câu`);
+          if (core.length < Math.min(12, coreSize(l.lessonNumber, minutes))) problems.push(`Bài ${l.lessonNumber} chỉ có ${core.length} câu`);
           core.forEach((c) => sigs.push(exerciseSignature(l.sections[c.secIdx].exercises[c.exIdx])));
         }
         if (new Set(sigs).size !== sigs.length) problems.push(`Tuần ${i + 1} lặp ${sigs.length - new Set(sigs).size} câu`);
@@ -48,13 +55,19 @@ describe('nội dung 252 bài', () => {
     });
   }
 
+  it('tuần 33 đến 36 không lặp câu giữa các tuần', () => {
+    for (const minutes of STUDY_MINUTES) {
+      const sigs = weeks.slice(FINAL_WEEKS_FROM - 1).flat().flatMap((l) => getSession(l.lessonNumber, minutes).core.map((c) => exerciseSignature(l.sections[c.secIdx].exercises[c.exIdx])));
+      expect(sigs.length - new Set(sigs).size, `${minutes} phút`).toBe(0);
+    }
+  });
+
   it('đáp án đúng rải đều các ô sau khi đảo', () => {
     const pos: Record<number, number> = {};
     let n = 0;
     weeks.forEach((lessons) => {
-      const sessions = buildWeekSessions(lessons, CORE_SIZE[60]);
       for (const l of lessons)
-        for (const c of sessions.get(l.lessonNumber)!.core) {
+        for (const c of getSession(l.lessonNumber, 60).core) {
           const ex = l.sections[c.secIdx].exercises[c.exIdx];
           if (!ex.options || ex.options.length < 3) continue;
           const shown = optionOrder(ex, String(l.lessonNumber)).indexOf(ex.correctIndex!);

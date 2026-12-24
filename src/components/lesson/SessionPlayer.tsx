@@ -3,7 +3,7 @@ import { BookOpen, X } from 'lucide-react';
 import { getResolvedTheoryCard, type DuolingoExercise, type DuolingoLessonNode } from '../../data/duolingoPath';
 import { exerciseSignature } from '../../services/exercise';
 import { cleanTitle, getSession, getWrongItems, isCompleted, markFixed, readSaved, saveAnswer, setCompleted, skillLabel } from '../../services/lessonStore';
-import { getDayKind } from '../../services/weekPlan';
+import { getDayKind, type StudyMinutes } from '../../services/weekPlan';
 import { addToLog, markTask } from '../../services/studyLog';
 import { useApp } from '../../context/AppContext';
 import { Button, Dialog, Meter } from '../ui';
@@ -22,7 +22,7 @@ const WARMUP_COUNT = 4;
 const FIX_COUNT = 20;
 const EXTRA_COUNT = 20;
 
-function buildSteps(lesson: DuolingoLessonNode, mode: SessionMode, minutes: 30 | 60 | 90, currentDay: number): Step[] {
+function buildSteps(lesson: DuolingoLessonNode, mode: SessionMode, minutes: StudyMinutes, currentDay: number): Step[] {
   const wrong = (n: number): Step[] =>
     getWrongItems()
       .filter((w) => mode === 'fix' || w.lessonNumber !== lesson.lessonNumber)

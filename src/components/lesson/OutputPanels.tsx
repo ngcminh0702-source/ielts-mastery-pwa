@@ -2,11 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Mic, Square } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { gradeIeltsWriting, reviewWritingOutline } from '../../services/gemini';
+import { hashString } from '../../services/exercise';
+import { readEssay, saveEssay } from '../../services/outputTasks';
 import { Button } from '../ui';
 
 export function useRecorder() {
   const [recording, setRecording] = useState(false);
   const [url, setUrl] = useState('');
+  const [blob, setBlob] = useState<Blob | null>(null);
   const [error, setError] = useState('');
   const recorder = useRef<MediaRecorder | null>(null);
   const urlRef = useRef('');
@@ -34,7 +37,9 @@ export function useRecorder() {
         tracks.forEach((t) => t.stop());
         if (alive.current === false) return;
         if (urlRef.current) URL.revokeObjectURL(urlRef.current);
-        urlRef.current = URL.createObjectURL(new Blob(chunks, { type: mr.mimeType }));
+        const made = new Blob(chunks, { type: mr.mimeType });
+        setBlob(made);
+        urlRef.current = URL.createObjectURL(made);
         setUrl(urlRef.current);
       };
       mr.start();
@@ -52,7 +57,7 @@ export function useRecorder() {
     if (recorder.current?.state === 'recording') recorder.current.stop();
     if (urlRef.current) URL.revokeObjectURL(urlRef.current);
   }; }, []);
-  return { recording, url, error, start, stop };
+  return { recording, url, blob, error, start, stop };
 }
 
 export const SpeakingPanel: React.FC<{ models: { question: string; sampleAnswer: string }[] }> = ({ models }) => {
@@ -78,8 +83,10 @@ export const SpeakingPanel: React.FC<{ models: { question: string; sampleAnswer:
 };
 
 export const WritingPanel: React.FC<{ prompt: string }> = ({ prompt }) => {
+  const draftId = `p${hashString(prompt)}`;
   const { settings } = useApp();
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => readEssay(draftId)?.texts[0] ?? '');
+  useEffect(() => { if (text.trim()) saveEssay(draftId, { texts: [text], sec: 0 }); }, [text, draftId]);
   const [busy, setBusy] = useState<'' | 'outline' | 'grade'>('');
   const [feedback, setFeedback] = useState('');
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;

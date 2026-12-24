@@ -1,5 +1,17 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
+
+/** Hình vẽ cần biết màn rộng hay hẹp để chữ không bị thu nhỏ theo hình. */
+export function useWide(): boolean {
+  const [wide, setWide] = useState(() => window.matchMedia('(min-width: 640px)').matches);
+  useEffect(() => {
+    const q = window.matchMedia('(min-width: 640px)');
+    const on = () => setWide(q.matches);
+    q.addEventListener('change', on);
+    return () => q.removeEventListener('change', on);
+  }, []);
+  return wide;
+}
 
 type Variant = 'primary' | 'secondary' | 'quiet' | 'danger';
 const VARIANT: Record<Variant, string> = {

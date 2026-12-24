@@ -1,12 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getDuolingoLesson } from '../data/duolingoPath';
 import { cleanTitle, getSession, getStatus, getWrongItems, setCompleted } from '../services/lessonStore';
 import { addDaysISO, getTodayISO } from '../services/srs';
 import { isStudied, markTask, useStudyLog, type TaskId } from '../services/studyLog';
-import { buildToday, lessonForToday } from '../services/today';
-import { dayInWeek, weekOf } from '../services/weekPlan';
+import { buildToday, lessonForToday, planDay } from '../services/today';
+import { dayInWeek, mockSkill, outputSlot, weekOf } from '../services/weekPlan';
+import { focusExam, mockTarget, nextExam, requestExam, typeStats, TYPE_LABEL, weakestType } from '../services/examTypes';
+import { findSpeaking, findWriting, loadOutputBank, type OutputBank } from '../services/outputTasks';
+import { OutputLauncher } from './output/OutputLauncher';
 import { useListeningPacks } from '../services/packStore';
 import { Button } from './ui';
 import { SessionPlayer, type SessionMode } from './lesson/SessionPlayer';
@@ -15,35 +18,62 @@ import type { NavTab } from '../App';
 const DAY_NAMES = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
 export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onNavigate }) => {
-  const { progress, settings, srsItems, todayActiveSeconds, completeCurrentLessonDay } = useApp();
+  const { progress, settings, srsItems, todayActiveSeconds, completeCurrentLessonDay, examHistory } = useApp();
   const log = useStudyLog();
-  const { packs } = useListeningPacks();
+  const { packs, exams } = useListeningPacks();
   const [running, setRunning] = useState<{ mode: SessionMode; lesson: number } | null>(null);
+  const [output, setOutput] = useState(false);
+  const [bank, setBank] = useState<OutputBank | null>(null);
+  useEffect(() => { loadOutputBank().then(setBank, () => undefined); }, []);
 
   const today = getTodayISO();
   const day = log[today];
   const lessonNumber = lessonForToday(progress.currentLessonDay || 1, day);
   const lesson = getDuolingoLesson(lessonNumber);
+  const minutes = settings.dailyMinutes;
+  const plan = planDay(lessonNumber, minutes);
+  const mock = mockSkill(lessonNumber);
+  const slot = outputSlot(lessonNumber);
+  const outputTitle = !bank || !slot ? '' : mock === 'Speaking' ? 'Đủ ba phần, khoảng 15 phút' : slot.skill === 'Writing' ? findWriting(bank, slot)?.topic : findSpeaking(bank, slot)?.topic;
+  // Đề của ngày làm đề và phần đề luyện dạng yếu, lấy theo lịch sử làm bài.
+  const examSkill = dayInWeek(lessonNumber) === 2 ? 'Listening' as const : 'Reading' as const;
+  const { target, focus, weak } = useMemo(() => {
+    const weakest = weakestType(typeStats(examHistory));
+    return {
+      target: (mock === 'Listening' || mock === 'Reading' ? mockTarget(weekOf(lessonNumber), mock, exams) : null) ?? nextExam(exams, examHistory, examSkill, plan.lesson ?? 0),
+      weak: weakest,
+      focus: focusExam(exams, examHistory, weakest?.skill ?? (lessonNumber % 2 ? 'Listening' : 'Reading'), weakest?.type),
+    };
+  }, [examHistory, exams, lessonNumber, mock, examSkill, plan.lesson]);
+  const examHint = mock === 'Writing' ? 'Task 1 và Task 2, 60 phút' : target ? target.label : undefined;
+  const focusHint = !focus ? undefined : weak ? `${TYPE_LABEL[weak.type]} đang đúng ${weak.pct}%. ${focus.label}` : focus.label;
+
   // running nằm trong danh sách để số liệu tính lại ngay khi đóng buổi học.
   const { kind, tasks } = useMemo(() => {
-    const status = getStatus(lessonNumber, settings.dailyMinutes, progress.currentLessonDay || 1);
+    const status = getStatus(lessonNumber, minutes, progress.currentLessonDay || 1);
     return buildToday({
       lessonNumber,
       lessonTitle: cleanTitle(lesson),
-      coreCount: getSession(lessonNumber, settings.dailyMinutes).core.length,
+      coreCount: getSession(lessonNumber, minutes).core.length,
       answeredCount: status.answered,
       wrongCount: getWrongItems().length,
-      minutes: settings.dailyMinutes,
+      minutes: minutes,
       srsItems,
       hasListeningPack: packs.length > 0,
+      hasExamPack: !!focus,
+      outputTitle,
+      examHint,
+      focusHint,
       day,
     });
-  }, [lessonNumber, lesson, settings.dailyMinutes, progress.currentLessonDay, srsItems, packs.length, day, running]);
+  }, [lessonNumber, lesson, minutes, progress.currentLessonDay, srsItems, packs.length, day, running, output, focus, outputTitle, examHint, focusHint]);
 
   const start = (id: TaskId) => {
     if (id === 'vocab') onNavigate('vocab');
     else if (id === 'listen') onNavigate('listen');
-    else if (kind === 'exam') onNavigate('exam');
+    else if (id === 'output' || (id === 'lesson' && mock === 'Writing')) { if (bank) setOutput(true); }
+    else if (id === 'focus') { requestExam(focus); onNavigate('exam'); }
+    else if (kind === 'exam') { requestExam(target); onNavigate('exam'); }
     else setRunning({ mode: kind === 'fix' ? 'fix' : 'core', lesson: lessonNumber });
   };
 
@@ -124,6 +154,7 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
         <Button variant="secondary" onClick={() => onNavigate('roadmap')}>Lộ trình 36 tuần</Button>
       </section>
 
+      {output && bank && <OutputLauncher lessonNumber={lessonNumber} minutes={plan.output ?? plan.lesson ?? 20} bank={bank} onClose={() => setOutput(false)} />}
       {running && <SessionPlayer key={`${running.mode}-${running.lesson}`} lesson={getDuolingoLesson(running.lesson)} mode={running.mode} onClose={() => setRunning(null)} />}
     </div>
   );

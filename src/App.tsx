@@ -7,6 +7,7 @@ import { setCompleted } from './services/lessonStore';
 import { markTask, readLog } from './services/studyLog';
 import { examDoneToday } from './services/today';
 import { getDayKind } from './services/weekPlan';
+import { useListeningPacks } from './services/packStore';
 import { TodayView } from './components/TodayView';
 import { VocabView } from './components/VocabView';
 import { ListeningView } from './components/ListeningView';
@@ -36,15 +37,16 @@ const readHash = (): NavTab => {
 /** Ngày làm đề: nộp một đề Nghe hoặc Đọc là xong bài hôm đó, đang mở trang nào cũng tính. */
 function useExamDay() {
   const { progress, examHistory, completeCurrentLessonDay } = useApp();
+  const { exams } = useListeningPacks();
   const current = progress.currentLessonDay || 1;
   useEffect(() => {
     const today = getTodayISO();
     // Bài liền trước cũng vừa xong hôm nay thì để đề này cho hôm sau.
-    if (getDayKind(current) !== 'exam' || readLog()[today]?.lessons.includes(current - 1) || !examDoneToday(examHistory, today)) return;
+    if (getDayKind(current) !== 'exam' || readLog()[today]?.lessons.includes(current - 1) || !examDoneToday(examHistory, today, current, exams.length > 0)) return;
     setCompleted(current);
     markTask('lesson', current);
     completeCurrentLessonDay(0);
-  }, [examHistory, current]);
+  }, [examHistory, current, exams.length]);
 }
 
 const MainShell: React.FC = () => {

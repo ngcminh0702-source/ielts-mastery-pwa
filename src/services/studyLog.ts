@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { getTodayISO } from './srs';
 
-export type TaskId = 'vocab' | 'listen' | 'lesson';
+export type TaskId = 'vocab' | 'listen' | 'lesson' | 'output' | 'focus';
 
 export interface StudyDay {
   answered: number;
@@ -76,4 +76,4 @@ export function useStudyLog(): Log {
   }, readLog);
 }
 
-export const isStudied = (d?: StudyDay): boolean => !!d && (d.answered > 0 || d.wordsReviewed > 0 || d.clips > 0 || d.lessons.length > 0);
+export const isStudied = (d?: StudyDay): boolean => !!d && (d.answered > 0 || d.wordsReviewed > 0 || d.clips > 0 || d.lessons.length > 0 || !!d.tasks.output);

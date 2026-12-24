@@ -55,7 +55,7 @@ export const ExercisePanel: React.FC<Props> = ({ exercise: ex, salt, onAnswer, o
     let ok = false;
     if (isChoice(ex)) ok = picked === ex.correctIndex;
     else if (isTyped(ex)) ok = isTypedAnswerCorrect(typed, ex.acceptedAnswers);
-    else ok = isTypedAnswerCorrect(tiles.map((t) => t.word).join(' '), [ex.targetSentence ?? '']);
+    else ok = isTypedAnswerCorrect(tiles.map((t) => t.word).join(' '), [ex.targetSentence ?? '', ...(ex.acceptedAnswers ?? [])]);
     setResult(ok);
     onAnswer(ok);
   };

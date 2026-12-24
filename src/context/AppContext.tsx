@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import {
   ErrorLogItem,
   ExamAttempt,
@@ -31,6 +31,7 @@ import {
   upsertTranslationCacheToSupabase,
   validateSupabaseConfig,
 } from '../services/supabaseSync';
+import { minutesForWeek, weekOf } from '../services/weekPlan';
 import { mergeErrorLogs, mergeProgress, mergeSrs, NEVER } from '../services/syncMerge';
 
 const STORAGE_KEYS = {
@@ -65,6 +66,8 @@ const DEFAULT_PROGRESS: StudyProgress = {
   // Chưa học gì thì không được tính là bản mới hơn khi đồng bộ.
   updatedAt: NEVER,
 };
+
+const syncable = (e: ErrorLogItem) => e.skill === 'Reading' || e.skill === 'Listening';
 
 /** Mã các mục đã xóa trên máy này, để đồng bộ không mang chúng về lại. */
 const DELETED_KEY = 'ielts_mastery_deleted_v1';
@@ -118,10 +121,11 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [settings, setSettings] = useState<UserSettings>(() => ({
-    ...DEFAULT_SETTINGS,
-    ...loadJson<Partial<UserSettings>>(STORAGE_KEYS.settings, {}),
-  }));
+  const [stored, setSettings] = useState<UserSettings>(() => {
+    const saved = loadJson<Partial<UserSettings>>(STORAGE_KEYS.settings, {});
+    // Bản cũ luôn lưu sẵn 60 dù chưa ai bấm, nên chỉ 30 hoặc 90 mới chắc là tự chọn.
+    return { ...DEFAULT_SETTINGS, autoMinutes: (saved.dailyMinutes ?? 60) === 60, ...saved };
+  });
   const [progress, setProgress] = useState<StudyProgress>(() => {
     const loaded = loadJson(STORAGE_KEYS.progress, DEFAULT_PROGRESS);
     return {
@@ -131,6 +135,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       completedDocs: loaded.completedDocs || [],
     };
   });
+  const settings = useMemo<UserSettings>(
+    () => (stored.autoMinutes ? { ...stored, dailyMinutes: minutesForWeek(weekOf(progress.currentLessonDay || 1)) } : stored),
+    [stored, progress.currentLessonDay]
+  );
   const [srsItems, setSrsItems] = useState<SrsItem[]>(() =>
     loadJson(STORAGE_KEYS.srs, STARTER_SRS_ITEMS)
   );
@@ -215,8 +223,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
   useEffect(() => {
-    persist(STORAGE_KEYS.settings, settings);
-  }, [settings]);
+    persist(STORAGE_KEYS.settings, stored);
+  }, [stored]);
   useEffect(() => {
     persist(STORAGE_KEYS.progress, progress);
   }, [progress]);
@@ -295,7 +303,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }));
       await upsertManyCacheToSupabase(client, code, Object.values(now.translationCache).filter((c) => !remote.translationCache[c.normalizedKey]));
       const remoteErrors = new Set(remote.errorLogs.map((r) => r.id));
-      await upsertManyErrorLogsToSupabase(client, code, now.errorLogs.filter((e) => !remoteErrors.has(e.id)));
+      await upsertManyErrorLogsToSupabase(client, code, now.errorLogs.filter((e) => !remoteErrors.has(e.id) && syncable(e)));
       // Lần xóa trước chưa tới được mạng thì xóa lại.
       await Promise.all([
         ...remote.srsItems.filter((r) => deleted.has(r.id)).map((r) => deleteSrsItemFromSupabase(client, code, r.id)),
@@ -328,7 +336,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [syncNow, syncTarget, settings.supabaseUrl, settings.supabaseAnonKey]);
 
   const updateSettings = (partial: Partial<UserSettings>) => {
-    setSettings((prev) => ({ ...prev, ...partial }));
+    setSettings((prev) => ({ ...prev, ...(partial.dailyMinutes ? { autoMinutes: false } : {}), ...partial }));
   };
 
   const syncProgress = (next: StudyProgress) => {
@@ -484,7 +492,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     setErrorLogs((prev) => [item, ...prev]);
     const client = getClient();
-    if (client) {
+    // Bảng trên mạng chỉ nhận lỗi Nghe và Đọc, lỗi Viết và Nói giữ trên máy.
+    if (client && syncable(item)) {
       upsertErrorLogToSupabase(client, settings.syncCode || 'default-learner', item).catch(
         () => {}
       );

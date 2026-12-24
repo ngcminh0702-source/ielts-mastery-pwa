@@ -20,16 +20,38 @@ export function pickVoice(gender?: VoiceGender): SpeechSynthesisVoice | null {
   return (gender && voices.find((v) => voiceGender(v.name) === gender)) || voices[0] || null;
 }
 
+let dialogueStop: (() => void) | null = null;
 export function stopSpeaking(): void {
+  const stop = dialogueStop;
+  dialogueStop = null;
+  stop?.();
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
 }
 
+/** Lời thoại ghi "A: ... B: ..." thì tách ra để mỗi người một giọng và không đọc chữ A, B. */
+export function splitDialogue(text: string): { text: string; voice: VoiceGender }[] | null {
+  if (!/^\s*[AB]: /.test(text)) return null;
+  return text.split(/(?:^|\s)(?=[AB]: )/).filter((p) => p.trim()).map((p) => ({ text: p.trim().slice(3), voice: p.trim()[0] === 'A' ? 'female' : 'male' }));
+}
+
 export function speak(text: string, options: { rate?: number; gender?: VoiceGender; onEnd?: () => void } = {}): void {
+  const turns = splitDialogue(text);
+  if (turns) {
+    dialogueStop?.();
+    dialogueStop = speakLines(turns, { rate: options.rate, onEnd: options.onEnd });
+    return;
+  }
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     options.onEnd?.();
     return;
   }
   stopSpeaking();
+  speakOne(text, options);
+}
+
+function speakOne(text: string, options: { rate?: number; gender?: VoiceGender; onEnd?: () => void }): void {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) { options.onEnd?.(); return; }
+  window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   const voice = pickVoice(options.gender);
   if (voice) u.voice = voice;
@@ -47,7 +69,7 @@ export function speakLines(lines: { text: string; voice?: VoiceGender }[], optio
     if (stopped) return;
     if (i >= lines.length) { options.onEnd?.(); return; }
     options.onLine?.(i);
-    speak(lines[i].text, { rate: options.rate, gender: lines[i].voice, onEnd: () => window.setTimeout(() => next(i + 1), 250) });
+    speakOne(lines[i].text, { rate: options.rate, gender: lines[i].voice, onEnd: () => window.setTimeout(() => next(i + 1), 250) });
   };
   next(0);
   return () => { stopped = true; stopSpeaking(); };

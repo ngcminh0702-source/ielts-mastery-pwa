@@ -1,0 +1,147 @@
+import type { ExamAttempt, ExamSkill } from '../types';
+import type { ExamPack, ExamPackPart, ExamPackTest } from './packTypes';
+import { answerKinds } from './examGrade';
+import { MOCK_WEEKS } from './weekPlan';
+
+export type QuestionType = 'gap' | 'tfng' | 'ynng' | 'heading' | 'matching' | 'choice' | 'map' | 'letter' | 'other';
+export const TYPE_LABEL: Record<QuestionType, string> = {
+  gap: 'Điền từ', tfng: 'True, False, Not Given', ynng: 'Yes, No, Not Given', heading: 'Chọn tiêu đề đoạn',
+  matching: 'Nối thông tin', choice: 'Trắc nghiệm', map: 'Bản đồ, sơ đồ', letter: 'Chọn chữ cái', other: 'Dạng khác',
+};
+/** Một câu nhắc cách làm cho từng dạng, hiện khi đó là dạng yếu nhất. */
+export const TYPE_TIP: Record<QuestionType, string> = {
+  gap: 'Trước khi nghe hoặc đọc, đoán xem chỗ trống cần loại từ gì, số ít hay số nhiều.',
+  tfng: 'FALSE là bài nói ngược lại. NOT GIVEN là bài không hề nói. Tìm đúng câu trong bài rồi mới chọn.',
+  ynng: 'Hỏi ý kiến người viết, không hỏi sự thật. NO là người viết nói ngược lại.',
+  heading: 'Đọc câu đầu và câu cuối của đoạn, chọn tiêu đề bao được cả đoạn chứ không chỉ một chi tiết.',
+  matching: 'Gạch tên riêng và từ khóa trong câu hỏi, câu trong bài gần như luôn dùng từ khác.',
+  choice: 'Nghe hoặc đọc hết ý rồi mới chọn. Lựa chọn dùng lại đúng từ trong bài thường là bẫy.',
+  map: 'Tìm điểm xuất phát và hướng Bắc trước, rồi đi theo lời tả.',
+  letter: 'Tìm bằng chứng cho lựa chọn đúng và lý do loại từng lựa chọn sai.',
+  other: 'Đọc kỹ yêu cầu của đề trước khi trả lời.',
+};
+
+const ROMAN = /^(x{0,1})(ix|iv|v?i{0,3})$/;
+/** Dạng của từng câu. Gói mới ghi sẵn trong types, gói cũ thì suy từ đáp án. */
+export function questionTypes(test: ExamPackTest, part: ExamPackPart): Record<number, QuestionType> {
+  const out: Record<number, QuestionType> = {};
+  const kinds = answerKinds(test, part);
+  const pairs = new Set((test.swaps?.[part.skill] ?? []).flat());
+  for (let n = part.from; n <= part.to; n++) {
+    const first = test.answers[part.skill][n][0];
+    const kind = kinds[n];
+    out[n] = kind === 'tfng' || kind === 'ynng' ? kind : kind === 'letter' ? (pairs.has(n) ? 'choice' : 'letter') : first && ROMAN.test(first) ? 'heading' : 'gap';
+  }
+  for (const [range, type] of Object.entries(part.types ?? {})) {
+    const [from, to] = range.split('-').map(Number);
+    if (!(type in TYPE_LABEL)) continue;
+    for (let n = Math.max(from, part.from); n <= Math.min(to || from, part.to); n++) out[n] = type as QuestionType;
+  }
+  return out;
+}
+
+/** Dạng câu của đề đã gõ sẵn, ghi bằng chữ tự do như "T/F/NG" hay "Matching Headings". */
+export function typeFromName(name: string): QuestionType {
+  const s = name.toLowerCase();
+  if (/heading/.test(s)) return 'heading';
+  if (/y\s*\/\s*n|yes/.test(s)) return 'ynng';
+  if (/t\s*\/\s*f|true/.test(s)) return 'tfng';
+  if (/map|plan|diagram label/.test(s)) return 'map';
+  if (/match|classif/.test(s)) return 'matching';
+  if (/multiple|choice|mcq/.test(s)) return 'choice';
+  if (/complet|gap|fill|short answer|note|form|summary|table|sentence/.test(s)) return 'gap';
+  return 'other';
+}
+
+export type TypeTally = Record<string, [number, number]>;
+export function tallyTypes(items: { type: QuestionType; right: boolean }[]): TypeTally {
+  const out: TypeTally = {};
+  for (const { type, right } of items) {
+    const t = (out[type] ??= [0, 0]);
+    t[1]++;
+    if (right) t[0]++;
+  }
+  return out;
+}
+
+export interface TypeStat { skill: 'Listening' | 'Reading'; type: QuestionType; right: number; total: number; pct: number }
+/** Tỉ lệ đúng theo dạng, chỉ lấy khoảng 40 câu gần nhất của mỗi dạng để thấy được tiến bộ. */
+export function typeStats(history: ExamAttempt[]): TypeStat[] {
+  const acc = new Map<string, TypeStat>();
+  for (const a of history) {
+    if ((a.skill !== 'Listening' && a.skill !== 'Reading') || !a.byType || typeof a.byType !== 'object') continue;
+    for (const [type, pair] of Object.entries(a.byType)) {
+      if (!(type in TYPE_LABEL) || !Array.isArray(pair)) continue;
+      const id = `${a.skill}|${type}`;
+      const s = acc.get(id) ?? { skill: a.skill, type: type as QuestionType, right: 0, total: 0, pct: 0 };
+      if (s.total >= 40) continue;
+      s.right += Number(pair[0]) || 0;
+      s.total += Number(pair[1]) || 0;
+      acc.set(id, s);
+    }
+  }
+  return [...acc.values()].filter((s) => s.total > 0).map((s) => ({ ...s, pct: Math.round((s.right / s.total) * 100) })).sort((a, b) => a.pct - b.pct);
+}
+/** Dạng yếu nhất, chỉ xét khi đã làm đủ 8 câu và còn sai đáng kể. */
+export const weakestType = (stats: TypeStat[]): TypeStat | null => stats.find((s) => s.total >= 8 && s.pct < 85 && s.type !== 'other') ?? null;
+
+export interface ExamTarget { packId: string; testId: string; skill: 'Listening' | 'Reading'; /** 0 là cả đề. */ scope: number; label: string; purpose?: 'focus' | 'mock' }
+/** Cam 19 và 20 để dành cho các tuần thi thử, làm trước thì điểm thi thử không còn đúng. */
+export const isReserved = (packId: string): boolean => /cam(19|20)$/.test(packId);
+const SHORT: Record<'Listening' | 'Reading', string> = { Listening: 'Nghe', Reading: 'Đọc' };
+
+const label = (pack: ExamPack, test: ExamPackTest, skill: 'Listening' | 'Reading', scope: number) =>
+  `${pack.title.replace(/^Cambridge IELTS /, 'Cam ')} ${test.title}, ${SHORT[skill]}${scope ? ` phần ${scope}` : ' cả đề'}`;
+const packNo = (p: ExamPack) => Number(/(\d+)$/.exec(p.id)?.[1] ?? 0);
+
+export function mockTarget(week: number, skill: 'Listening' | 'Reading', exams: ExamPack[]): ExamTarget | null {
+  const i = MOCK_WEEKS.indexOf(week);
+  if (i < 0) return null;
+  const id = i < 4 ? `cam19-t${i + 1}` : 'cam20-t1';
+  for (const pack of exams) {
+    const test = pack.tests?.find((t) => t.id === id && t.parts.some((p) => p.skill === skill));
+    if (test) return { packId: pack.id, testId: id, skill, scope: 0, label: label(pack, test, skill, 0), purpose: 'mock' };
+  }
+  return null;
+}
+
+/** Đề kế tiếp chưa làm. Đủ giờ thì cả đề, không thì từng phần. */
+export function nextExam(exams: ExamPack[], history: Pick<ExamAttempt, 'examId'>[], skill: 'Listening' | 'Reading', minutes: number): ExamTarget | null {
+  const done = new Set(history.map((a) => a.examId));
+  const packs = exams.filter((p) => p.tests?.length && !isReserved(p.id)).sort((a, b) => packNo(a) - packNo(b));
+  const whole = minutes >= (skill === 'Listening' ? 35 : 60);
+  for (const pack of packs) for (const test of pack.tests) {
+    const id = `${test.id}-${skill}`;
+    const parts = test.parts.filter((p) => p.skill === skill);
+    if (!parts.length || done.has(id)) continue;
+    const left = parts.filter((p) => !done.has(`${id}-p${p.part}`));
+    if (whole && left.length === parts.length) return { packId: pack.id, testId: test.id, skill, scope: 0, label: label(pack, test, skill, 0) };
+    if (left.length) return { packId: pack.id, testId: test.id, skill, scope: left[0].part, label: label(pack, test, skill, left[0].part) };
+  }
+  return null;
+}
+
+/** Một phần đề có nhiều câu thuộc dạng yếu. Lấy từ cuốn mới nhất lùi về, để không giẫm vào đề của ngày thi. */
+export function focusExam(exams: ExamPack[], history: ExamAttempt[], skill: 'Listening' | 'Reading', type?: QuestionType): ExamTarget | null {
+  const done = new Set(history.map((a) => a.examId));
+  const packs = exams.filter((p) => p.tests?.length && !isReserved(p.id)).sort((a, b) => packNo(b) - packNo(a));
+  for (const strict of type ? [true, false] : [false]) {
+    for (const pack of packs) for (const test of [...pack.tests].reverse()) {
+      const id = `${test.id}-${skill}`;
+      if (done.has(id)) continue;
+      for (const part of test.parts.filter((p) => p.skill === skill)) {
+        if (done.has(`${id}-p${part.part}`)) continue;
+        if (strict && Object.values(questionTypes(test, part)).filter((t) => t === type).length < 3) continue;
+        return { packId: pack.id, testId: test.id, skill, scope: part.part, label: label(pack, test, skill, part.part), purpose: 'focus' };
+      }
+    }
+  }
+  return null;
+}
+
+let pending: ExamTarget | null = null;
+/** Màn Hôm nay nhờ màn Thi thử mở sẵn một đề. */
+export const requestExam = (t: ExamTarget | null): void => { pending = t; };
+export const takeRequestedExam = (): ExamTarget | null => { const t = pending; pending = null; return t; };
+
+export const MOCK_SKILLS: ExamSkill[] = ['Listening', 'Reading', 'Writing', 'Speaking'];

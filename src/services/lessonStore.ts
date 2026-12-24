@@ -1,9 +1,10 @@
 import { DUOLINGO_LESSONS, type DuolingoLessonNode } from '../data/duolingoPath';
+import { coreSize } from './today';
 import {
-  buildWeekSessions, collectWrongItems, CORE_SIZE, lessonStatus,
+  buildWeekSessions, collectWrongItems, lessonStatus,
   type LessonSession, type LessonStatus, type SavedLessonProgress, type StudyMinutes, type WrongItem,
 } from './sessionBuilder';
-import { weekOf } from './weekPlan';
+import { FINAL_WEEKS_FROM, weekOf } from './weekPlan';
 
 const resumeKey = (n: number) => `ielts_lesson_resume_v1_${n}`;
 const completedKey = (n: number) => `ielts_lesson_completed_v1_${n}`;
@@ -40,11 +41,13 @@ export function resetLesson(n: number): void {
 
 const sessionCache = new Map<string, Map<number, LessonSession>>();
 export function getSession(n: number, minutes: StudyMinutes): LessonSession {
-  const week = weekOf(n);
+  // Bốn tuần cuối dùng chung một kho câu nên chia một lượt, để không tuần nào gặp lại câu của tuần khác.
+  const group = (lesson: number) => Math.min(weekOf(lesson), FINAL_WEEKS_FROM);
+  const week = group(n);
   const cacheKey = `${week}-${minutes}`;
   let sessions = sessionCache.get(cacheKey);
   if (!sessions) {
-    sessions = buildWeekSessions(DUOLINGO_LESSONS.filter((l) => weekOf(l.lessonNumber) === week), CORE_SIZE[minutes]);
+    sessions = buildWeekSessions(DUOLINGO_LESSONS.filter((l) => group(l.lessonNumber) === week), (lesson) => coreSize(lesson, minutes));
     sessionCache.set(cacheKey, sessions);
   }
   return sessions.get(n) ?? { core: [], extra: [] };

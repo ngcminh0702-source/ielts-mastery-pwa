@@ -29,34 +29,49 @@ export async function fetchAvailableGeminiModels(apiKey: string): Promise<string
   return models;
 }
 
-async function callGemini(apiKey: string, model: string, prompt: string, jsonMode = false): Promise<string> {
-  if (!apiKey.trim()) {
-    throw new Error('Chưa cấu hình Gemini API Key trong phần Cài đặt.');
-  }
+/** Lỗi gọi AI đã viết sẵn bằng tiếng Việt, hiện thẳng cho người học. */
+export class AiError extends Error {}
+export type GeminiPart = { text: string } | { inline_data: { mime_type: string; data: string } };
+
+/** Đổi mã lỗi của Google thành lời dễ hiểu, kèm việc cần làm. */
+export function explainAiFailure(status: number, body = ''): string {
+  if (status === 429) return 'Hết lượt AI miễn phí lúc này. Đợi vài phút hoặc mai chấm lại, bài vẫn còn nguyên.';
+  if ((status === 400 && /api.?key/i.test(body)) || status === 401 || status === 403) return 'API key không dùng được. Kiểm tra lại key trong Cài đặt.';
+  if (status === 404) return 'Model đang chọn không còn dùng được. Vào Cài đặt chọn model khác.';
+  if (status === 400 || status === 413) return 'AI không nhận nội dung này. Thử lại với bài ngắn hơn hoặc đổi model trong Cài đặt.';
+  if (status >= 500) return 'Máy chủ AI đang bận. Vài phút nữa bấm lại, bài vẫn còn nguyên.';
+  return `AI báo lỗi ${status}. Thử lại sau, bài vẫn còn nguyên.`;
+}
+
+const AI_TIMEOUT_MS = 120_000;
+export async function callGemini(apiKey: string, model: string, prompt: string | GeminiPart[], jsonMode = false): Promise<string> {
+  if (!apiKey.trim()) throw new AiError('Chưa có Gemini API key. Nhập key trong Cài đặt rồi thử lại.');
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model || 'gemini-4-hydrogen'
   )}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
 
-  const body: Record<string, unknown> = {
-    contents: [{ parts: [{ text: prompt }] }],
-  };
-  if (jsonMode) {
-    body.generationConfig = { responseMimeType: 'application/json' };
-  }
+  const body: Record<string, unknown> = { contents: [{ parts: typeof prompt === 'string' ? [{ text: prompt }] : prompt }] };
+  if (jsonMode) body.generationConfig = { responseMimeType: 'application/json' };
 
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Gemini API lỗi (${res.status}): ${errText}`);
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), AI_TIMEOUT_MS);
+  let res: Response;
+  let raw: string;
+  try {
+    res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: abort.signal });
+    raw = await res.text();
+  } catch {
+    throw new AiError(abort.signal.aborted ? 'AI trả lời quá lâu nên đã dừng. Bấm lại lần nữa, bài vẫn còn nguyên.' : 'Không kết nối được tới AI. Kiểm tra mạng rồi thử lại, bài vẫn còn nguyên.');
+  } finally {
+    clearTimeout(timer);
   }
-  const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error('Gemini không trả về nội dung.');
+  if (!res.ok) throw new AiError(explainAiFailure(res.status, raw));
+  let text: unknown;
+  try {
+    const parts = JSON.parse(raw)?.candidates?.[0]?.content?.parts;
+    text = Array.isArray(parts) ? parts.map((p: { text?: string; thought?: boolean }) => (p.thought ? '' : p.text ?? '')).join('') : '';
+  } catch { text = ''; }
+  if (typeof text !== 'string' || !text.trim()) throw new AiError('AI không trả lời nội dung nào. Bấm lại lần nữa, bài vẫn còn nguyên.');
   return text;
 }
 

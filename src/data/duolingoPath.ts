@@ -1,3 +1,4 @@
+import { plusSections } from './plus';
 import { IeltsSkill } from '../types';
 import { WEEK_1_DAY_1 } from './week1Day1';
 import { WEEK_1_DAY_2 } from './week1Day2';
@@ -742,6 +743,8 @@ export const DUOLINGO_LESSONS: DuolingoLessonNode[] = [
   ...WEEK_36_LESSONS,
 ].map((item, idx) => ({
   ...item,
+  // Phần soạn thêm luôn nằm cuối để khóa tiến độ "phần-câu" của bản cũ không bị lệch.
+  sections: [...item.sections, ...plusSections(idx + 1)],
   lessonNumber: idx + 1,
 }));
 

@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { STUDY_MINUTES } from '../services/weekPlan';
 import { CalendarPlus, Download, RefreshCw, Upload } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { fetchAvailableGeminiModels, RECOMMENDED_GEMINI_MODELS } from '../services/gemini';
@@ -56,7 +57,7 @@ export const SettingsView: React.FC = () => {
       <h1 className="text-3xl font-bold">Cài đặt</h1>
       <Group title="Học">
         <Row label="Mỗi ngày học bao lâu" hint="Đổi số câu, số từ mới và số phút nghe">
-          <div className="flex gap-1" role="group" aria-label="Số phút mỗi ngày">{([30, 60, 90] as const).map((m) => <Button key={m} size="sm" variant={settings.dailyMinutes === m ? 'primary' : 'secondary'} aria-pressed={settings.dailyMinutes === m} onClick={() => updateSettings({ dailyMinutes: m })}>{m} phút</Button>)}</div>
+          <div className="flex flex-wrap gap-1" role="group" aria-label="Số phút mỗi ngày"><Button size="sm" variant={settings.autoMinutes ? 'primary' : 'secondary'} aria-pressed={!!settings.autoMinutes} onClick={() => updateSettings({ autoMinutes: true })}>Theo lộ trình</Button>{STUDY_MINUTES.map((m) => <Button key={m} size="sm" variant={!settings.autoMinutes && settings.dailyMinutes === m ? 'primary' : 'secondary'} aria-pressed={!settings.autoMinutes && settings.dailyMinutes === m} onClick={() => updateSettings({ dailyMinutes: m })}>{m} phút</Button>)}</div>
         </Row>
         <Row label="Hiện sẵn nghĩa tiếng Việt" hint="Nên tắt: phải bấm mới thấy nghĩa thì đỡ quen dịch trong đầu"><Switch label="Hiện sẵn nghĩa tiếng Việt" on={settings.showVietnamese} onChange={(v) => updateSettings({ showVietnamese: v })} /></Row>
         <Row label="Nền tối"><Switch label="Nền tối" on={settings.darkMode} onChange={(v) => updateSettings({ darkMode: v })} /></Row>
