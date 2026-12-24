@@ -39,7 +39,7 @@ const CORE_CATALOG: ExamCatalogEntry[] = EXAM_PAPERS.map((p, i) => {
     tier: p.tier,
     bandRange: p.bandRange,
     skills,
-    topic: 'Đề gốc Cambridge / Simon / Collins',
+    topic: 'Đề tổng hợp',
     sourceBook: p.sourceBook,
     description: p.description,
     packKey: 'core',
