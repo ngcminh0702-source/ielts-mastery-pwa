@@ -14,7 +14,7 @@ export const WEEK_3_DAY_7: DuolingoLessonNode = {
       skill: 'Grammar',
       logicTips: ['Tổng kiểm tra Tuần 3: Uncountable Nouns, Articles, Quantifiers, Subject-Verb Agreement, Prepositions.'],
       exercises: [
-        fill('She gave me very useful _____ (advice).', ['advice'], 'advice không -s.'),
+        fill('She gave me very useful _____ (lời khuyên, a...).', ['advice'], 'advice không -s.'),
         fill('The _____ (number/amount) of water is limited.', ['amount'], 'amount + không đếm được.'),
         fill('The _____ (number/amount) of students is 50.', ['number'], 'number + đếm được.'),
         fill('We waited for _____ hour.', ['an'], 'an hour.'),

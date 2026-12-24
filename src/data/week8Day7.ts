@@ -43,7 +43,7 @@ export const WEEK_8_DAY_7: DuolingoLessonNode = {
         order('I am looking forward to visiting Japan.', 'look forward to + V-ing.'),
         order('We managed to catch the last train.', 'manage + to V.'),
         fill('Thank you for ___ (help) me with the project.', ['helping'], 'for + V-ing.'),
-        fill('The book ___ (which) I lent you is very famous.', ['which', 'that'], 'which/that.'),
+        fill('The book ___ (đại từ quan hệ chỉ vật: cái mà, w...) I lent you is very famous.', ['which', 'that'], 'which/that.'),
         fill('A new hospital ___ (will / build) next year.', ['will be built'], 'will be built.'),
         mcq('She suggested ___ a taxi to the station.', ['take', 'taking', 'to take', 'took'], 1, 'suggest + V-ing.'),
         mcq('How long ___ you ___ English?', ['did / learn', 'have / learned', 'are / learning', 'do / learn'], 1, 'have / learned.'),

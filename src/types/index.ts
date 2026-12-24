@@ -63,6 +63,9 @@ export interface UserSettings {
   syncCode: string;
   darkMode: boolean;
   studyReminderTime: string; // e.g., "20:00"
+  dailyMinutes: 30 | 60 | 90;
+  /** Hiện sẵn nghĩa tiếng Việt của câu ví dụ. Mặc định tắt để tập hiểu thẳng tiếng Anh. */
+  showVietnamese: boolean;
 }
 
 export type IeltsSkill = 'Grammar' | 'Vocab' | 'Listening' | 'Reading' | 'Writing' | 'Speaking';

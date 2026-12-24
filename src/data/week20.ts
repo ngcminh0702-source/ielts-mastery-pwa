@@ -1,4 +1,5 @@
 import { buildWeekLessons, WeekDayContent } from './weekFactory';
+import { kwHint } from './kwHints';
 
 const makeDay = (
   subtitle: string,
@@ -29,7 +30,7 @@ const makeDay = (
     ['Scores were 60 and 70 ___ (respectively / combined).', ['respectively'], 'respectively.'],
     ['The mill was ___ (phá dỡ).', ['demolished'], 'demolished.'],
     ['Once ___ (wash), beans dry.', ['washed'], 'washed.'],
-    [`Overall, ___ (${kw[2]}) shifted clearly.`, [kw[2]], kw[2]],
+    [`Overall, ___ (${kwHint[kw[2]]}) shifted clearly.`, [kw[2]], kw[2]],
   ],
   writingPrompt,
   swOrders: [
@@ -130,7 +131,7 @@ export const WEEK_20_LESSONS = buildWeekLessons({
   swFills: [
     ['Task 1 needs ___ (150 / 250) words minimum.', ['150'], '150.'],
     ['Spend ___ (20 / 40) minutes on Task 1.', ['20'], '20.'],
-    ['I am ready for ___ (Stage 3)!', ['Stage 3', 'stage 3'], 'Stage 3!'],
+    ['I am ready for ___ (Giai đoạn 3, S...)!', ['Stage 3', 'stage 3'], 'Stage 3!'],
   ],
   swMcqs: [
     ['Correct Task 1 time split:', ['40m T1 / 20m T2', '20m T1 / 40m T2', '30m / 30m', '10m / 50m'], 1, '20m T1 / 40m T2.'],

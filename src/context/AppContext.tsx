@@ -49,6 +49,8 @@ const DEFAULT_SETTINGS: UserSettings = {
   syncCode: 'default-learner',
   darkMode: false,
   studyReminderTime: '20:00',
+  dailyMinutes: 60,
+  showVietnamese: false,
 };
 
 const DEFAULT_PROGRESS: StudyProgress = {
@@ -106,9 +108,10 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [settings, setSettings] = useState<UserSettings>(() =>
-    loadJson(STORAGE_KEYS.settings, DEFAULT_SETTINGS)
-  );
+  const [settings, setSettings] = useState<UserSettings>(() => ({
+    ...DEFAULT_SETTINGS,
+    ...loadJson<Partial<UserSettings>>(STORAGE_KEYS.settings, {}),
+  }));
   const [progress, setProgress] = useState<StudyProgress>(() => {
     const loaded = loadJson(STORAGE_KEYS.progress, DEFAULT_PROGRESS);
     return {

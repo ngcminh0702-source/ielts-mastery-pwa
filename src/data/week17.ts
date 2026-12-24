@@ -1,4 +1,5 @@
 import { buildWeekLessons, WeekDayContent } from './weekFactory';
+import { kwHint } from './kwHints';
 
 const makeDay = (
   subtitle: string,
@@ -22,14 +23,14 @@ const makeDay = (
     ['Best preposition for a PEAK value:', ['on', 'at', 'by', 'to'], 1, 'peak AT.'],
   ],
   readingFills: [
-    [`The graph illustrates changes in ___ (${kw[0]}).`, [kw[0]], kw[0]],
-    [`There was a steady rise in ___ (${kw[1]}).`, [kw[1]], kw[1]],
+    [`The graph illustrates changes in ___ (${kwHint[kw[0]]}).`, [kw[0]], kw[0]],
+    [`There was a steady rise in ___ (${kwHint[kw[1]]}).`, [kw[1]], kw[1]],
     ['Figures peaked ___ (at / by) their highest level.', ['at'], 'peak at.'],
     ['Values dropped ___ (by / at) a clear margin.', ['by'], 'drop by.'],
     ['The trend moved ___ (from / since) start to finish.', ['from'], 'from... to...'],
     ['Growth leveled ___ (off / on) late in the period.', ['off'], 'level off.'],
     ['Data fluctuated ___ (between / from) highs and lows.', ['between'], 'between A and B.'],
-    [`Overall, ___ (${kw[2]}) remained noteworthy.`, [kw[2]], kw[2]],
+    [`Overall, ___ (${kwHint[kw[2]]}) remained noteworthy.`, [kw[2]], kw[2]],
   ],
   writingPrompt,
   swOrders: [

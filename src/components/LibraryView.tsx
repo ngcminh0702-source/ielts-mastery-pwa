@@ -232,7 +232,7 @@ export const LibraryView: React.FC = () => {
                       }`}
                     >
                       Tháng {m.month}
-                      <span className={`ml-1 text-[10px] ${active ? 'text-indigo-100' : 'text-slate-400'}`}>
+                      <span className={`ml-1 text-xs ${active ? 'text-indigo-100' : 'text-slate-400'}`}>
                         ({m.targetBand})
                       </span>
                     </button>
@@ -264,7 +264,7 @@ export const LibraryView: React.FC = () => {
                     {searchResults.grammarMatches.map(({ month, rule }, i) => (
                       <div key={i} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
+                          <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
                             Tháng {month}
                           </span>
                           <button onClick={() => speak(rule.exampleEn)} className="text-sky-500 hover:text-sky-400">
@@ -292,7 +292,7 @@ export const LibraryView: React.FC = () => {
                     {searchResults.vocabMatches.map(({ month, item }, i) => (
                       <div key={i} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                          <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
                             Tháng {month} • {item.topic}
                           </span>
                           <div className="flex items-center gap-1">
@@ -309,7 +309,7 @@ export const LibraryView: React.FC = () => {
                                   structureNote: item.paraphrase ? `Paraphrase: ${item.paraphrase}` : undefined,
                                 })
                               }
-                              className="px-2 py-0.5 rounded-lg bg-indigo-600 text-white text-[10px] font-bold"
+                              className="px-2 py-0.5 rounded-lg bg-indigo-600 text-white text-xs font-bold"
                             >
                               + SRS
                             </button>
@@ -317,8 +317,8 @@ export const LibraryView: React.FC = () => {
                         </div>
                         <div className="font-extrabold text-sm">{item.term}</div>
                         <div className="text-xs text-emerald-700 dark:text-emerald-400">{item.meaningVi}</div>
-                        {item.paraphrase && <div className="text-[11px] text-amber-600 dark:text-amber-300">≈ {item.paraphrase}</div>}
-                        <div className="text-[11px] text-slate-500 italic">{item.exampleEn}</div>
+                        {item.paraphrase && <div className="text-xs text-amber-600 dark:text-amber-300">≈ {item.paraphrase}</div>}
+                        <div className="text-xs text-slate-500 italic">{item.exampleEn}</div>
                       </div>
                     ))}
                   </div>
@@ -333,7 +333,7 @@ export const LibraryView: React.FC = () => {
                   <div className="grid md:grid-cols-2 gap-3">
                     {searchResults.tacticMatches.map(({ month, tactic }, i) => (
                       <div key={i} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-2">
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                        <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">
                           Tháng {month} • {tactic.skill}
                         </span>
                         <div className="font-bold text-sm">{tactic.title}</div>
@@ -354,10 +354,10 @@ export const LibraryView: React.FC = () => {
               {/* Month Overview Banner */}
               <div className="rounded-2xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/70 dark:bg-indigo-950/30 p-4 sm:p-5 space-y-1.5">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-bold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white text-xs font-bold">
                     THÁNG {activeMonthEntry.month} • {activeMonthEntry.weeksLabel}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
                     Mục tiêu: {activeMonthEntry.targetBand}
                   </span>
                 </div>
@@ -398,7 +398,7 @@ export const LibraryView: React.FC = () => {
                                 structureNote: g.explanationVi,
                               })
                             }
-                            className="px-2 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-600 hover:text-white text-[10px] font-bold transition"
+                            className="px-2 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-600 hover:text-white text-xs font-bold transition"
                           >
                             + SRS
                           </button>
@@ -434,7 +434,7 @@ export const LibraryView: React.FC = () => {
                     >
                       <div className="space-y-1">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                          <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
                             {v.topic}
                           </span>
                           <button
@@ -447,17 +447,17 @@ export const LibraryView: React.FC = () => {
                         </div>
                         <div className="flex items-baseline gap-1.5 flex-wrap pt-1">
                           <span className="font-extrabold text-sm">{v.term}</span>
-                          {v.ipa && <span className="text-[11px] font-mono text-slate-400">{v.ipa}</span>}
+                          {v.ipa && <span className="text-xs font-mono text-slate-400">{v.ipa}</span>}
                         </div>
                         <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                           {v.meaningVi}
                         </div>
                         {v.paraphrase && (
-                          <div className="text-[11px] text-amber-700 dark:text-amber-300">
+                          <div className="text-xs text-amber-700 dark:text-amber-300">
                             ≈ Paraphrase: {v.paraphrase}
                           </div>
                         )}
-                        <p className="text-[11px] italic text-slate-500 dark:text-slate-400 pt-0.5">
+                        <p className="text-xs italic text-slate-500 dark:text-slate-400 pt-0.5">
                           "{v.exampleEn}"
                         </p>
                       </div>
@@ -471,7 +471,7 @@ export const LibraryView: React.FC = () => {
                             structureNote: v.paraphrase ? `Paraphrase: ${v.paraphrase}` : `Tháng ${activeMonthEntry.month}`,
                           })
                         }
-                        className="inline-flex items-center justify-center gap-1.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-[11px] font-bold transition"
+                        className="inline-flex items-center justify-center gap-1.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-xs font-bold transition"
                       >
                         <BookmarkPlus className="w-3.5 h-3.5" />
                         Đưa vào SRS 1-3-7-14-30
@@ -492,7 +492,7 @@ export const LibraryView: React.FC = () => {
                       key={idx}
                       className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-2.5 shadow-sm"
                     >
-                      <span className="inline-block text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                      <span className="inline-block text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300">
                         {t.skill}
                       </span>
                       <h4 className="font-bold text-sm">{t.title}</h4>
@@ -527,7 +527,7 @@ export const LibraryView: React.FC = () => {
                       >
                         <div className="min-w-0">
                           <div className="font-semibold truncate">{doc.name}</div>
-                          <div className="text-[10px] text-slate-400 truncate">{doc.folder}</div>
+                          <div className="text-xs text-slate-400 truncate">{doc.folder}</div>
                         </div>
                         <ExternalLink className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
                       </a>
@@ -576,12 +576,12 @@ export const LibraryView: React.FC = () => {
                 <div key={g.id} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3.5 shadow-sm">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
+                      <span className="text-xs font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
                         {g.typeName}
                       </span>
                       <h3 className="text-base font-extrabold mt-1">{g.vietnameseTitle}</h3>
                     </div>
-                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 shrink-0">
+                    <span className="text-xs font-semibold px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 shrink-0">
                       {g.frequency}
                     </span>
                   </div>
@@ -606,7 +606,7 @@ export const LibraryView: React.FC = () => {
                             structureNote: `${g.task.toUpperCase()} — ${g.typeName}`,
                           })
                         }
-                        className="text-left text-[11px] px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300"
+                        className="text-left text-xs px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300"
                         title="Bấm để thêm vào SRS"
                       >
                         <strong>{kl.phrase}</strong> — {kl.meaningVi}
@@ -615,8 +615,8 @@ export const LibraryView: React.FC = () => {
                   </div>
                   <div className="rounded-xl border border-sky-500/30 bg-sky-500/5 p-3 space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase text-sky-600 dark:text-sky-400">Đoạn mẫu 6.5–7.0</span>
-                      <button onClick={() => speak(g.sampleEn)} className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-600 dark:text-sky-400">
+                      <span className="text-xs font-bold uppercase text-sky-600 dark:text-sky-400">Đoạn mẫu 6.5–7.0</span>
+                      <button onClick={() => speak(g.sampleEn)} className="inline-flex items-center gap-1 text-xs font-semibold text-sky-600 dark:text-sky-400">
                         <Volume2 className="w-3.5 h-3.5" /> Nghe
                       </button>
                     </div>
@@ -644,7 +644,7 @@ export const LibraryView: React.FC = () => {
                       <button
                         key={i}
                         onClick={() => addSrsItem({ type: 'vocab', front: c.term, back: c.meaningVi, structureNote: item.angle })}
-                        className="text-[11px] px-2.5 py-1 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/25 text-indigo-700 dark:text-indigo-300"
+                        className="text-xs px-2.5 py-1 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/25 text-indigo-700 dark:text-indigo-300"
                       >
                         <strong>{c.term}</strong> ({c.meaningVi})
                       </button>
@@ -690,7 +690,7 @@ export const LibraryView: React.FC = () => {
                         <button
                           key={i}
                           onClick={() => addSrsItem({ type: 'vocab', front: kv, back: `Từ khóa Simon: ${idea.topic}` })}
-                          className="text-[11px] px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
+                          className="text-xs px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
                           title="Bấm để thêm vào SRS"
                         >
                           + {kv}
@@ -709,7 +709,7 @@ export const LibraryView: React.FC = () => {
                 <div key={sp.id} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3 shadow-sm">
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <div>
-                      <span className="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                      <span className="text-xs font-bold uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
                         {sp.part}
                       </span>
                       <h3 className="text-base font-extrabold mt-1">{sp.formulaName}</h3>
@@ -857,11 +857,11 @@ export const LibraryView: React.FC = () => {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300">
                           {item.skill}
                         </span>
                         <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400">{item.errorType}</span>
-                        {item.source && <span className="text-[11px] text-slate-400">• {item.source}</span>}
+                        {item.source && <span className="text-xs text-slate-400">• {item.source}</span>}
                       </div>
                       <button
                         onClick={() => deleteErrorLog(item.id)}

@@ -26,7 +26,7 @@ const makeSprintWeek = (
       ['Seldom ___ (have / has) international food standards been stricter than today.', ['have'], 'Đảo ngữ Seldom + have + S (số nhiều).'],
       ['___ (Unless / Provided) you write a clear Overview, Task 1 TA is capped below 6.0.', ['Unless'], 'Unless = Trừ khi.'],
       ['Only by reviewing every trap ___ (can / do) careless slips be eliminated.', ['can'], 'Only by + V-ing + modal + S + V0.'],
-      ['High-scoring essays ___ (substantiate) claims with concrete real-world examples.', ['substantiate'], 'substantiate = chứng minh bằng dẫn chứng.'],
+      ['High-scoring essays ___ (chứng minh bằng dẫn chứng, s...) claims with concrete real-world examples.', ['substantiate'], 'substantiate = chứng minh bằng dẫn chứng.'],
       ['Consumption peaked ___ (at / by) 45 kilograms per capita in 2023.', ['at'], 'peak at + mức đỉnh.'],
       ['Processed snacks accounted ___ (for / of) nearly a quarter of retail sales.', ['for'], 'account for = chiếm tỷ trọng.'],
       ['The old warehouse was ___ (convert) into a certified food research hub.', ['converted'], 'Bị động quá khứ: was converted into.'],
@@ -85,7 +85,7 @@ const makeSprintWeek = (
     swTip: `Final Output Calibration (${bookName}): Writing viết gọn sạch lỗi theo PEEL/Overview; Speaking nói tự nhiên 100% thành tiếng theo A.R.E / P.P.F / O.R.E.C.`,
     swFills: [
       ['Overall, the chart ___ (illustrate) a steady shift toward sustainable food choices.', ['illustrates'], 'Hiện tại đơn số ít: illustrates.'],
-      ['In conclusion, the long-term career benefits of studying abroad far ___ (outweigh) initial costs.', ['outweigh'], 'outweigh = vượt trội hơn.'],
+      ['In conclusion, the long-term career benefits of studying abroad far ___ (vượt xa, o...) initial costs.', ['outweigh'], 'outweigh = vượt trội hơn.'],
       ['Not only does regular reading expand vocabulary, but it also ___ (improve) writing speed.', ['improves'], 'Chủ ngữ "it" số ít → improves.'],
     ],
     swMcqs: [

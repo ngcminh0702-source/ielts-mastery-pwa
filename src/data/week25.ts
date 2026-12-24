@@ -1,4 +1,5 @@
 import { buildWeekLessons, WeekDayContent } from './weekFactory';
+import { kwHint } from './kwHints';
 
 const makeDay = (subtitle: string, readingTitle: string, p1: string, p2: string, p3: string, writingPrompt: string, kw: [string, string, string]): WeekDayContent => ({
   subtitle,
@@ -21,7 +22,7 @@ const makeDay = (subtitle: string, readingTitle: string, p1: string, p2: string,
     ['Practical ___ (công nghệ phái sinh) aid homes.', ['spin-offs'], 'spin-offs.'],
     ['Over-tourism strains fragile ___ (hệ sinh thái).', ['ecosystems'], 'ecosystems.'],
     ['Not only does it help, it ___ (truyền cảm hứng).', ['inspires'], 'inspires.'],
-    [`Ultimately, ___ (${kw[2]}) requires oversight.`, [kw[2]], kw[2]],
+    [`Ultimately, ___ (${kwHint[kw[2]]}) requires oversight.`, [kw[2]], kw[2]],
   ],
   writingPrompt,
   swOrders: [
@@ -161,7 +162,7 @@ export const WEEK_26_LESSONS = buildWeekLessons({
     ['Rarely ___ (do / does) translation capture pure poetry.', ['do'], 'does translation / do translations.'],
     ['___ (Having / Have) mastered two tongues, learners adapt fast.', ['Having'], 'Having.'],
     ['Public plazas are ___ (likely / like) to draw artists.', ['likely'], 'likely.'],
-    ['While admittedly expensive, museums ___ (benefit) society.', ['benefit'], 'benefit.'],
+    ['While admittedly expensive, museums ___ (mang lại lợi ích cho, b...) society.', ['benefit'], 'benefit.'],
   ],
   grammarMcqs: [
     ['Best Part 3 two-sided marker:', ['Yeah.', 'On the flip side, others contend that...', 'No way.', 'Dunno.'], 1, 'On the flip side,.'],

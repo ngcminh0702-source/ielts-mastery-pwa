@@ -1,4 +1,5 @@
 import { buildWeekLessons, WeekDayContent } from './weekFactory';
+import { kwHint } from './kwHints';
 
 const makeDay = (subtitle: string, readingTitle: string, p1: string, p2: string, p3: string, writingPrompt: string, kw: [string, string, string]): WeekDayContent => ({
   subtitle,
@@ -21,7 +22,7 @@ const makeDay = (subtitle: string, readingTitle: string, p1: string, p2: string,
     ['___ (Song ngữ) boosts mental focus.', ['Bilingualism', 'bilingualism'], 'Bilingualism.'],
     ['Preserve rare regional ___ (phương ngữ).', ['dialects'], 'dialects.'],
     ['True ___ (tinh thần thể thao) values respect.', ['sportsmanship'], 'sportsmanship.'],
-    [`Ultimately, ___ (${kw[2]}) enriches society.`, [kw[2]], kw[2]],
+    [`Ultimately, ___ (${kwHint[kw[2]]}) enriches society.`, [kw[2]], kw[2]],
   ],
   writingPrompt,
   swOrders: [
@@ -55,7 +56,7 @@ export const WEEK_26_LESSONS = buildWeekLessons({
     ['Rarely ___ (does / do) translation capture pure poetry.', ['does'], 'does.'],
     ['___ (Having / Have) mastered two tongues, learners adapt fast.', ['Having'], 'Having.'],
     ['Public plazas are ___ (likely / like) to draw artists.', ['likely'], 'likely.'],
-    ['While admittedly expensive, museums ___ (benefit) society.', ['benefit'], 'benefit.'],
+    ['While admittedly expensive, museums ___ (mang lại lợi ích cho, b...) society.', ['benefit'], 'benefit.'],
   ],
   grammarMcqs: [
     ['Meaning of "aesthetic":', ['Related to beauty and art', 'Math', 'Tax', 'Rule'], 0, 'Thẩm mỹ.'],

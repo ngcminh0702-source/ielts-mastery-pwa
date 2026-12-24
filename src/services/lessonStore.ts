@@ -1,0 +1,76 @@
+import { DUOLINGO_LESSONS, type DuolingoLessonNode } from '../data/duolingoPath';
+import {
+  buildWeekSessions, collectWrongItems, CORE_SIZE, lessonStatus,
+  type LessonSession, type LessonStatus, type SavedLessonProgress, type StudyMinutes, type WrongItem,
+} from './sessionBuilder';
+import { weekOf } from './weekPlan';
+
+const resumeKey = (n: number) => `ielts_lesson_resume_v1_${n}`;
+const completedKey = (n: number) => `ielts_lesson_completed_v1_${n}`;
+const FIXED_KEY = 'ielts_v2_wrong_fixed';
+
+export function readSaved(n: number): SavedLessonProgress | null {
+  try {
+    const raw = localStorage.getItem(resumeKey(n));
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && typeof parsed === 'object' ? (parsed as SavedLessonProgress) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveAnswer(n: number, key: string, ok: boolean): Record<string, boolean> {
+  const saved = readSaved(n) ?? {};
+  const answeredMap = { ...saved.answeredMap, [key]: saved.answeredMap?.[key] ?? ok };
+  const [secIdx, exIdx] = key.split('-').map(Number);
+  try {
+    localStorage.setItem(resumeKey(n), JSON.stringify({ ...saved, secIdx, exIdx, answeredMap, answeredTotal: Object.keys(answeredMap).length }));
+  } catch {
+    // Hết dung lượng: buổi học vẫn chạy tiếp, chỉ không lưu được câu này.
+  }
+  return answeredMap;
+}
+
+export const isCompleted = (n: number): boolean => localStorage.getItem(completedKey(n)) === 'true';
+export const setCompleted = (n: number): void => localStorage.setItem(completedKey(n), 'true');
+export function resetLesson(n: number): void {
+  localStorage.removeItem(resumeKey(n));
+  localStorage.removeItem(completedKey(n));
+}
+
+const sessionCache = new Map<string, Map<number, LessonSession>>();
+export function getSession(n: number, minutes: StudyMinutes): LessonSession {
+  const week = weekOf(n);
+  const cacheKey = `${week}-${minutes}`;
+  let sessions = sessionCache.get(cacheKey);
+  if (!sessions) {
+    sessions = buildWeekSessions(DUOLINGO_LESSONS.filter((l) => weekOf(l.lessonNumber) === week), CORE_SIZE[minutes]);
+    sessionCache.set(cacheKey, sessions);
+  }
+  return sessions.get(n) ?? { core: [], extra: [] };
+}
+
+export function getStatus(n: number, minutes: StudyMinutes, currentDay: number): LessonStatus {
+  return lessonStatus(getSession(n, minutes), readSaved(n), isCompleted(n) || n < currentDay);
+}
+
+function readFixed(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(FIXED_KEY) || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+export function markFixed(signature: string): void {
+  localStorage.setItem(FIXED_KEY, JSON.stringify([...new Set([...readFixed(), signature])].slice(-4000)));
+}
+export const getWrongItems = (): WrongItem[] => collectWrongItems(DUOLINGO_LESSONS, readSaved, new Set(readFixed()));
+
+const SKILL_VI: Record<string, string> = { Grammar: 'Ngữ pháp', Vocab: 'Từ vựng', Listening: 'Nghe', Reading: 'Đọc', Writing: 'Viết', Speaking: 'Nói' };
+export const skillLabel = (s: string): string => SKILL_VI[s] ?? s;
+
+/** "LESSON 01: Be Simple Present, … (~100 câu)" → "Be Simple Present, …" */
+export const cleanTitle = (lesson: DuolingoLessonNode): string =>
+  lesson.title.replace(/^LESSON\s+\d+:\s*/i, '').replace(/\s*\(?~?\s*\d+\s*câu\)?\s*\)?\s*$/i, (m) => (m.includes('(') ? '' : m.trim().endsWith(')') ? ')' : '')).trim();
+export const cleanUnit = (lesson: DuolingoLessonNode): string => lesson.unitTitle.replace(/^(Tuần\s+\d+|Tháng[^—]*)\s*—\s*/i, '').trim();

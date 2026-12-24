@@ -24,7 +24,7 @@ export const WEEK_4_DAY_7: DuolingoLessonNode = {
         fill('You _____ (should / check) your work before submitting.', ['should have checked'], 'Tiếc nuối quá khứ.'),
         fill('We had better _____ (leave) now.', ['leave'], 'had better + V0.'),
         fill('I will call you as soon as I _____ (arrive).', ['arrive'], 'as soon as + Hiện tại.'),
-        fill('She gave me very useful _____ (advice).', ['advice'], 'Uncountable.'),
+        fill('She gave me very useful _____ (lời khuyên, a...).', ['advice'], 'Uncountable.'),
         fill('The _____ (number/amount) of clean water is limited.', ['amount'], 'amount.'),
         fill('The _____ (number/amount) of students is 50.', ['number'], 'number.'),
         fill('He studies at _____ university in London.', ['a'], 'a university.'),

@@ -23,7 +23,7 @@ export const WEEK_7_DAY_4: DuolingoLessonNode = {
         fill('I did not ___ (use to / like) seafood, but now I love it.', ['use to like'], 'Phủ định: did not use to + V.'),
         fill('Tourists soon get used to ___ (use) chopsticks.', ['using'], 'get used to + V-ing.'),
         fill('My grandfather ___ (used to / walk) 5 km to school every day.', ['used to walk'], 'used to + V.'),
-        fill('Are you used to the ___ (hot) weather yet?', ['hot'], 'be used to + Noun.'),
+        fill('Are you used to the ___ (nóng, h...) weather yet?', ['hot'], 'be used to + Noun.'),
         mcq('Which sentence is correct?', ['I am used to wake up early.', 'I am used to waking up early.', 'I used to waking up early.', 'I am use to waking up early.'], 1, 'be used to + V-ing.'),
         mcq('When I was a child, I ___ play in the river.', ['used to', 'am used to', 'get used to', 'use to'], 0, 'Thói quen quá khứ -> used to + V.'),
         mcq('It took him months to ___ living in a big city.', ['used to', 'get used to', 'use to', 'was used to'], 1, 'get used to + V-ing: dần quen với.'),

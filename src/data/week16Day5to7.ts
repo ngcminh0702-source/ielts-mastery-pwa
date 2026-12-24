@@ -115,7 +115,7 @@ export const WEEK_16_DAY_5 = buildRichLesson({
     ['Best strategy:', ['Shout fast', 'Answer directly + reason + example', 'One-word replies', 'Read script'], 1, 'Direct + reason + example.'],
   ],
   readingFills: [
-    ['Speaking has ___ (4) equal criteria.', ['four', '4'], 'four.'],
+    ['Speaking has ___ (bốn, viết bằng chữ, f...) equal criteria.', ['four', '4'], 'four.'],
     ['Avoid memorized ___ (máy móc) scripts.', ['robotic'], 'robotic.'],
     ['___ (Tự sửa) smoothly after slips.', ['Self-correct', 'self-correct'], 'Self-correct.'],
     ['Clear ___ (ngữ điệu) aids understanding.', ['intonation'], 'intonation.'],
@@ -199,7 +199,7 @@ export const WEEK_16_DAY_6 = buildRichLesson({
   ],
   readingFills: [
     ['Intro = paraphrase + clear ___ (luận điểm chính).', ['thesis'], 'thesis.'],
-    ['Body 1 uses clear ___ (PEEL) structure.', ['PEEL'], 'PEEL.'],
+    ['Body 1 uses clear ___ (Point–Explain–Example–Link, viết tắt P...) structure.', ['PEEL'], 'PEEL.'],
     ['Spend ___ minutes outlining first.', ['five', '5'], 'five.'],
     ['Outlining prevents off-topic ___ (lan man).', ['rambling'], 'rambling.'],
     ['Reserve 5 minutes to catch ___ (mạo từ).', ['articles'], 'articles.'],

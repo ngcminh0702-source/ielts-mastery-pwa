@@ -1,4 +1,5 @@
 import { buildWeekLessons, WeekDayContent } from './weekFactory';
+import { kwHint } from './kwHints';
 
 const makeDay = (
   subtitle: string,
@@ -23,13 +24,13 @@ const makeDay = (
   ],
   readingFills: [
     [`${kw[0]} poses a major modern ___ (thách thức).`, ['challenge'], 'challenge.'],
-    [`Effective policy demands clear ___ (${kw[1]}).`, [kw[1]], kw[1]],
+    [`Effective policy demands clear ___ (${kwHint[kw[1]]}).`, [kw[1]], kw[1]],
     ['Always ___ (chứng minh) claims with examples.', ['substantiate'], 'substantiate.'],
     ['State a crisp ___ (luận điểm chính) in the intro.', ['thesis'], 'thesis.'],
     ['Use ___ (liên kết) words to guide readers.', ['cohesive'], 'cohesive.'],
     ['Acknowledge the opposing ___ (góc nhìn).', ['perspective'], 'perspective.'],
     ['Reserve 5 minutes to ___ (soát lỗi) grammar.', ['proofread'], 'proofread.'],
-    [`Ultimately, ___ (${kw[2]}) fosters lasting progress.`, [kw[2]], kw[2]],
+    [`Ultimately, ___ (${kwHint[kw[2]]}) fosters lasting progress.`, [kw[2]], kw[2]],
   ],
   writingPrompt,
   swOrders: [

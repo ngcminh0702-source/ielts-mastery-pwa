@@ -144,7 +144,7 @@ export const SelectionTranslator: React.FC = () => {
       {result && (
         <div className="space-y-2 text-xs mt-1">
           {fromCache && (
-            <div className="inline-flex items-center gap-1 text-[11px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
+            <div className="inline-flex items-center gap-1 text-xs text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
               <Database className="w-3 h-3" />
               Lấy từ translationCache (0ms)
             </div>
@@ -153,7 +153,7 @@ export const SelectionTranslator: React.FC = () => {
             <span className="text-slate-400 font-semibold">Nghĩa: </span>
             <span className="text-emerald-300 font-medium">{result.translation}</span>
           </div>
-          <div className="p-2 rounded-lg bg-slate-800 font-mono text-[11px] text-indigo-200">
+          <div className="p-2 rounded-lg bg-slate-800 font-mono text-xs text-indigo-200">
             {result.structureAnalysis}
           </div>
           {result.vocabNotes && <div className="text-slate-300">{result.vocabNotes}</div>}

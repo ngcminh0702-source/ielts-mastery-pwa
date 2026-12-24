@@ -196,7 +196,7 @@ export const WorkspaceView: React.FC = () => {
                 }`}
               >
                 <div className="font-semibold truncate">{doc.name}</div>
-                <div className="text-[11px] text-slate-400 truncate">
+                <div className="text-xs text-slate-400 truncate">
                   GĐ{doc.stage} • {isArchive ? 'Archive (Tải về)' : 'PDF Preview'}
                 </div>
               </button>

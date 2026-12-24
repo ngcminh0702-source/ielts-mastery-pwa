@@ -371,7 +371,7 @@ export const WEEK_16_DAY_4 = buildRichLesson({
     ['Water undergoes controlled ___ (khử trùng).', ['disinfection'], 'disinfection.'],
     ['Clean water sits in ___ (nâng cao) towers.', ['elevated'], 'elevated.'],
     ['Water is ___ (sau đó) piped to homes.', ['subsequently'], 'subsequently.'],
-    ['The cycle has ___ (5) main stages.', ['five', '5'], 'five.'],
+    ['The cycle has ___ (năm, viết bằng chữ, f...) main stages.', ['five', '5'], 'five.'],
   ],
   readingOrders: [
     ['First, raw water is pumped into a large screening tank.', 'Step 1.'],

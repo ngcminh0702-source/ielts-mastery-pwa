@@ -330,12 +330,12 @@ export const GrammarVocabView: React.FC = () => {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500 dark:text-indigo-300">
+                      <span className="text-xs font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500 dark:text-indigo-300">
                         {g.typeName}
                       </span>
                       <h3 className="text-base font-extrabold mt-1">{g.vietnameseTitle}</h3>
                     </div>
-                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-300 shrink-0">
+                    <span className="text-xs font-semibold px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-300 shrink-0">
                       {g.frequency}
                     </span>
                   </div>
@@ -371,7 +371,7 @@ export const GrammarVocabView: React.FC = () => {
                               structureNote: `${g.task.toUpperCase()} — ${g.typeName}`,
                             })
                           }
-                          className="text-left text-[11px] px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300"
+                          className="text-left text-xs px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300"
                           title="Bấm để thêm vào SRS 1-3-7-14-30"
                         >
                           <strong>{kl.phrase}</strong> — {kl.meaningVi}
@@ -383,12 +383,12 @@ export const GrammarVocabView: React.FC = () => {
                   {/* Bilingual Mini Sample */}
                   <div className="rounded-xl border border-sky-500/30 bg-sky-500/5 p-3.5 space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase text-sky-600 dark:text-sky-400">
+                      <span className="text-xs font-bold uppercase text-sky-600 dark:text-sky-400">
                         Đoạn mẫu Band 6.5–7.0 (Song ngữ)
                       </span>
                       <button
                         onClick={() => speak(g.sampleEn)}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline"
                       >
                         <Volume2 className="w-3.5 h-3.5" /> Nghe mẫu
                       </button>
@@ -399,7 +399,7 @@ export const GrammarVocabView: React.FC = () => {
 
                   {/* Exam Traps */}
                   <div className="rounded-xl border border-rose-500/25 bg-rose-500/5 p-3 space-y-1">
-                    <div className="text-[11px] font-bold uppercase text-rose-500 flex items-center gap-1">
+                    <div className="text-xs font-bold uppercase text-rose-500 flex items-center gap-1">
                       <AlertTriangle className="w-3.5 h-3.5" /> Lỗi hay mất điểm
                     </div>
                     {g.examTraps.map((t, idx) => (
@@ -449,7 +449,7 @@ export const GrammarVocabView: React.FC = () => {
                               structureNote: item.angle,
                             })
                           }
-                          className="text-[11px] px-2.5 py-1 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/25 text-indigo-700 dark:text-indigo-300"
+                          className="text-xs px-2.5 py-1 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/25 text-indigo-700 dark:text-indigo-300"
                           title="Bấm để thêm vào SRS"
                         >
                           <strong>{c.term}</strong> ({c.meaningVi})
@@ -458,10 +458,10 @@ export const GrammarVocabView: React.FC = () => {
                     </div>
                     <div className="rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-3 space-y-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold uppercase text-sky-500">Câu ứng dụng mẫu</span>
+                        <span className="text-xs font-bold uppercase text-sky-500">Câu ứng dụng mẫu</span>
                         <button
                           onClick={() => speak(item.sampleEn)}
-                          className="inline-flex items-center gap-1 text-[11px] text-sky-500 hover:underline"
+                          className="inline-flex items-center gap-1 text-xs text-sky-500 hover:underline"
                         >
                           <Volume2 className="w-3.5 h-3.5" /> Nghe
                         </button>
@@ -485,7 +485,7 @@ export const GrammarVocabView: React.FC = () => {
                 >
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <div>
-                      <span className="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
+                      <span className="text-xs font-bold uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
                         {sp.part}
                       </span>
                       <h3 className="text-base font-extrabold mt-1">{sp.formulaName}</h3>
@@ -504,11 +504,11 @@ export const GrammarVocabView: React.FC = () => {
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">{sp.explanationVi}</p>
 
                   <div className="flex flex-wrap gap-1.5 items-center">
-                    <span className="text-[11px] font-bold text-slate-500">Câu đệm tự nhiên:</span>
+                    <span className="text-xs font-bold text-slate-500">Câu đệm tự nhiên:</span>
                     {sp.fillers.map((f, i) => (
                       <span
                         key={i}
-                        className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-mono"
+                        className="text-xs px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-mono"
                       >
                         {f}
                       </span>
@@ -528,7 +528,7 @@ export const GrammarVocabView: React.FC = () => {
                   </div>
 
                   <div className="rounded-xl border border-rose-500/25 bg-rose-500/5 p-3 space-y-1">
-                    <div className="text-[11px] font-bold uppercase text-rose-500 flex items-center gap-1">
+                    <div className="text-xs font-bold uppercase text-rose-500 flex items-center gap-1">
                       <AlertTriangle className="w-3.5 h-3.5" /> Lưu ý tránh mất điểm
                     </div>
                     {sp.examTraps.map((t, i) => (

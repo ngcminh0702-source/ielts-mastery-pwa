@@ -223,7 +223,7 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({ launchTarget, onClea
             <span className="font-bold text-indigo-600 dark:text-indigo-300">Đang mở từ Lộ trình:</span>{' '}
             <span className="font-semibold">{launchTarget.lessonTitle}</span>
             {launchTarget.tier && (
-              <span className="ml-2 text-[11px] text-slate-500 dark:text-slate-400">
+              <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">
                 (Đã lọc sẵn Tầng {launchTarget.tier} — chọn đề bên dưới để bắt đầu làm bài thật)
               </span>
             )}
@@ -243,7 +243,7 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({ launchTarget, onClea
       {/* Header */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 mb-2">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 mb-2">
             <ClipboardList className="w-3.5 h-3.5" />
             Phòng Thi 4 Kỹ Năng
           </div>
@@ -355,17 +355,17 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({ launchTarget, onClea
       {/* Stats */}
       <div className="grid grid-cols-3 gap-3">
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5">
-          <div className="text-[11px] text-slate-500 dark:text-slate-400">Số lần thi</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400">Số lần thi</div>
           <div className="text-xl sm:text-2xl font-extrabold mt-0.5">{stats.total}</div>
         </div>
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5">
-          <div className="text-[11px] text-slate-500 dark:text-slate-400">Band trung bình</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400">Band trung bình</div>
           <div className="text-xl sm:text-2xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-0.5">
             {stats.avgBand}
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5">
-          <div className="text-[11px] text-slate-500 dark:text-slate-400">Phút thi tích lũy</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400">Phút thi tích lũy</div>
           <div className="text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">
             {stats.totalMin}p
           </div>
@@ -514,20 +514,20 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({ launchTarget, onClea
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                        <span className="px-2 py-0.5 rounded-md text-xs font-extrabold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
                           {entry.code}
                         </span>
-                        <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold border ${meta.badgeClass}`}>
+                        <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-bold border ${meta.badgeClass}`}>
                           {meta.label} • {entry.bandRange}
                         </span>
                         {bestBand !== undefined && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
                             <CheckCircle2 className="w-3 h-3" /> Band {bestBand.toFixed(1)}
                           </span>
                         )}
                       </div>
                       <h3 className="font-bold text-sm mt-1.5">{entry.title}</h3>
-                      <div className="text-[11px] text-slate-400 mt-0.5">
+                      <div className="text-xs text-slate-400 mt-0.5">
                         Chủ đề: {entry.topic} • Nguồn: {entry.sourceBook}
                       </div>
                     </div>
@@ -568,7 +568,7 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({ launchTarget, onClea
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
         <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <h2 className="font-bold text-sm">Lịch sử Band & Lần thi</h2>
-          <span className="text-[11px] text-slate-400">{examHistory.length} bản ghi</span>
+          <span className="text-xs text-slate-400">{examHistory.length} bản ghi</span>
         </div>
         {examHistory.length === 0 ? (
           <div className="p-6 text-center text-xs text-slate-400">
@@ -597,10 +597,10 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({ launchTarget, onClea
                       <td className="px-4 py-2.5 whitespace-nowrap text-slate-500">{item.date}</td>
                       <td className="px-4 py-2.5 font-medium">
                         <div>{item.examTitle}</div>
-                        {item.note && <div className="text-[11px] text-slate-400">{item.note}</div>}
+                        {item.note && <div className="text-xs text-slate-400">{item.note}</div>}
                       </td>
                       <td className="px-4 py-2.5 whitespace-nowrap">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${meta.badgeClass}`}>
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-bold border ${meta.badgeClass}`}>
                           {meta.label}
                         </span>
                       </td>
@@ -644,7 +644,7 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({ launchTarget, onClea
               </button>
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-slate-500 mb-1">Tên đề thi</label>
+              <label className="block text-xs font-semibold text-slate-500 mb-1">Tên đề thi</label>
               <input
                 required
                 value={logTitle}
@@ -655,7 +655,7 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({ launchTarget, onClea
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1">Tầng Band</label>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">Tầng Band</label>
                 <select
                   value={logTier}
                   onChange={(e) => setLogTier(Number(e.target.value) as ExamTier)}
@@ -668,7 +668,7 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({ launchTarget, onClea
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1">Kỹ năng</label>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">Kỹ năng</label>
                 <select
                   value={logSkill}
                   onChange={(e) => setLogSkill(e.target.value as ExamSkill)}
@@ -685,7 +685,7 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({ launchTarget, onClea
               {(logSkill === 'Listening' || logSkill === 'Reading') ? (
                 <>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">Số câu đúng</label>
+                    <label className="block text-xs font-semibold text-slate-500 mb-1">Số câu đúng</label>
                     <input
                       type="number"
                       min={0}
@@ -696,7 +696,7 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({ launchTarget, onClea
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">Tổng câu</label>
+                    <label className="block text-xs font-semibold text-slate-500 mb-1">Tổng câu</label>
                     <input
                       type="number"
                       min={1}
@@ -709,7 +709,7 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({ launchTarget, onClea
                 </>
               ) : (
                 <div className="col-span-2">
-                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">Band ước lượng</label>
+                  <label className="block text-xs font-semibold text-slate-500 mb-1">Band ước lượng</label>
                   <input
                     type="number"
                     step="0.5"
@@ -722,7 +722,7 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({ launchTarget, onClea
                 </div>
               )}
               <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1">Phút làm</label>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">Phút làm</label>
                 <input
                   type="number"
                   min={1}
@@ -733,7 +733,7 @@ export const ExamRoomView: React.FC<ExamRoomViewProps> = ({ launchTarget, onClea
               </div>
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-slate-500 mb-1">Ghi chú lỗi sai chính (tùy chọn)</label>
+              <label className="block text-xs font-semibold text-slate-500 mb-1">Ghi chú lỗi sai chính (tùy chọn)</label>
               <input
                 value={logNote}
                 onChange={(e) => setLogNote(e.target.value)}
@@ -1018,7 +1018,7 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
           </button>
           <div>
             <div className="font-bold text-sm leading-tight">{paper.title}</div>
-            <div className="text-[11px] text-slate-400">
+            <div className="text-xs text-slate-400">
               {EXAM_TIER_META[paper.tier].label} • {paper.sourceBook}
             </div>
           </div>
@@ -1130,7 +1130,7 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
                 <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
                   <div>
                     <h3 className="font-bold text-sm">{part.title}</h3>
-                    <p className="text-[11px] text-slate-400">{part.instruction}</p>
+                    <p className="text-xs text-slate-400">{part.instruction}</p>
                   </div>
                   <SmartAudioPlayer
                     audioId={`exam_${paper.id}_part_${part.partNumber}`}
@@ -1218,7 +1218,7 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-1.5 text-[11px]">
+            <div className="flex items-center gap-1.5 text-xs">
               <span className="text-slate-400">Timer:</span>
               {([20, 40, 60] as const).map((m) => (
                 <button
@@ -1313,7 +1313,7 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
                   {task.prompt}
                 </p>
                 {task.chartSummary && (
-                  <pre className="text-[11px] bg-slate-50 dark:bg-slate-950 p-3 rounded-xl overflow-x-auto">
+                  <pre className="text-xs bg-slate-50 dark:bg-slate-950 p-3 rounded-xl overflow-x-auto">
                     {task.chartSummary}
                   </pre>
                 )}
@@ -1522,14 +1522,14 @@ const QuestionCard: React.FC<QuestionCardProps> = ({ q, value, onChange, submitt
       }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
+        <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400">
           Câu {q.number} • {q.questionType}
         </span>
         {submitted && !correct && (
           <button
             disabled={pushed}
             onClick={onPushError}
-            className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-300 disabled:opacity-50"
+            className="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-300 disabled:opacity-50"
           >
             {pushed ? 'Đã lưu Error Log' : '+ Đẩy Error Log'}
           </button>
@@ -1569,7 +1569,7 @@ const QuestionCard: React.FC<QuestionCardProps> = ({ q, value, onChange, submitt
         />
       )}
       {submitted && (
-        <div className="text-[11px] space-y-1 pt-1 border-t border-slate-200/70 dark:border-slate-800">
+        <div className="text-xs space-y-1 pt-1 border-t border-slate-200/70 dark:border-slate-800">
           <div>
             <b>Đáp án:</b>{' '}
             {Array.isArray(q.correctAnswer) ? q.correctAnswer.join(' / ') : q.correctAnswer}

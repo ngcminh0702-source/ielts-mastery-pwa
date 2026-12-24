@@ -1,4 +1,5 @@
 import { buildWeekLessons, WeekDayContent } from './weekFactory';
+import { kwHint } from './kwHints';
 
 const makeDay = (
   subtitle: string,
@@ -29,7 +30,7 @@ const makeDay = (
     ['Values totaled 100% ___ (combined / alone).', ['combined'], 'combined.'],
     ['The top slice ranked ___ (first / last).', ['first'], 'first.'],
     ['The smallest figure stood ___ (at / by) 5%.', ['at'], 'at.'],
-    [`Overall, ___ (${kw[2]}) shaped the distribution.`, [kw[2]], kw[2]],
+    [`Overall, ___ (${kwHint[kw[2]]}) shaped the distribution.`, [kw[2]], kw[2]],
   ],
   writingPrompt,
   swOrders: [

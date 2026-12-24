@@ -496,7 +496,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                 setSecIdx(i);
                 setExIdx(0);
               }}
-              className={`shrink-0 px-3 py-1 rounded-lg text-[11px] font-bold transition ${
+              className={`shrink-0 px-3 py-1 rounded-lg text-xs font-bold transition ${
                 secIdx === i && !finished
                   ? 'bg-indigo-600 text-white'
                   : i < secIdx || finished
@@ -518,7 +518,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
             <div className="rounded-2xl border border-indigo-500/40 bg-gradient-to-br from-indigo-950/70 via-slate-900 to-slate-900 p-5 space-y-4 shadow-xl">
               <div className="flex items-start justify-between gap-3 flex-wrap">
                 <div className="space-y-1">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
                     <BookOpen className="w-3.5 h-3.5" />
                     Bước 1: Học Lý Thuyết Song Ngữ trước khi làm bài
                   </span>
@@ -543,13 +543,13 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
               {/* Bilingual Summary */}
               <div className="grid sm:grid-cols-2 gap-3">
                 <div className="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5 space-y-1">
-                  <div className="text-[10px] font-bold uppercase text-sky-400">English Overview</div>
+                  <div className="text-xs font-bold uppercase text-sky-400">English Overview</div>
                   <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
                     {resolvedTheory.bilingualSummary.en}
                   </p>
                 </div>
                 <div className="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5 space-y-1">
-                  <div className="text-[10px] font-bold uppercase text-emerald-400">Tóm tắt tư duy khối A (Tiếng Việt)</div>
+                  <div className="text-xs font-bold uppercase text-emerald-400">Tóm tắt tư duy khối A (Tiếng Việt)</div>
                   <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
                     {resolvedTheory.bilingualSummary.vi}
                   </p>
@@ -569,11 +569,11 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                         className="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 space-y-1.5"
                       >
                         <div className="flex items-center justify-between gap-2 flex-wrap">
-                          <span className="text-[11px] font-bold text-indigo-400">{f.label}</span>
+                          <span className="text-xs font-bold text-indigo-400">{f.label}</span>
                           {f.exampleEn && (
                             <button
                               onClick={() => speakText(f.exampleEn, 0.95)}
-                              className="inline-flex items-center gap-1 text-[11px] text-sky-400 hover:text-sky-300"
+                              className="inline-flex items-center gap-1 text-xs text-sky-400 hover:text-sky-300"
                             >
                               <Volume2 className="w-3.5 h-3.5" /> Nghe ví dụ
                             </button>
@@ -613,7 +613,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                         <div className="flex items-center justify-between gap-2">
                           <div>
                             <span className="font-bold text-sm text-white">{v.term}</span>
-                            {v.ipa && <span className="ml-1.5 text-[11px] text-slate-400">{v.ipa}</span>}
+                            {v.ipa && <span className="ml-1.5 text-xs text-slate-400">{v.ipa}</span>}
                           </div>
                           <div className="flex items-center gap-1.5">
                             <button
@@ -633,7 +633,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                                   structureNote: v.paraphrase ? `Paraphrase: ${v.paraphrase}` : undefined,
                                 })
                               }
-                              className="px-2 py-0.5 rounded-lg bg-indigo-600/30 hover:bg-indigo-600 text-indigo-200 text-[10px] font-bold"
+                              className="px-2 py-0.5 rounded-lg bg-indigo-600/30 hover:bg-indigo-600 text-indigo-200 text-xs font-bold"
                             >
                               + SRS
                             </button>
@@ -641,12 +641,12 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                         </div>
                         <div className="text-xs text-emerald-300">{v.meaningVi}</div>
                         {v.paraphrase && (
-                          <div className="text-[11px] text-amber-300">
+                          <div className="text-xs text-amber-300">
                             ≈ Paraphrase: {v.paraphrase}
                           </div>
                         )}
                         {v.exampleEn && (
-                          <div className="text-[11px] text-slate-400 italic">{v.exampleEn}</div>
+                          <div className="text-xs text-slate-400 italic">{v.exampleEn}</div>
                         )}
                       </div>
                     ))}
@@ -714,14 +714,14 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                 <div className="flex items-center gap-2 flex-wrap">
                   <button
                     onClick={() => setForceShowTheory(true)}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-indigo-500/30"
+                    className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-indigo-500/30"
                   >
                     <BookOpen className="w-3 h-3" /> Xem lại Lý thuyết
                   </button>
                   <button
                     onClick={handleGenerateAiSection}
                     disabled={generatingAi}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-50"
+                    className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-50"
                   >
                     {generatingAi ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
                     {isOutputSkill ? 'AI thêm 1 câu cho phần này' : 'AI thêm 5 câu cho phần này'}
@@ -751,7 +751,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                     {section.readingPassage.glossary.map((g, i) => (
                       <span
                         key={i}
-                        className="text-[11px] px-2 py-0.5 rounded-md bg-slate-800 text-indigo-300"
+                        className="text-xs px-2 py-0.5 rounded-md bg-slate-800 text-indigo-300"
                       >
                         <strong>{g.term}:</strong> {g.meaning}
                       </span>
@@ -811,7 +811,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                         setCuePhase('prep');
                         setCueSec(60);
                       }}
-                      className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-bold"
+                      className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold"
                     >
                       1p Chuẩn bị
                     </button>
@@ -821,7 +821,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                         setCueSec(120);
                         if (!recording) toggleRecording();
                       }}
-                      className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold"
+                      className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
                     >
                       2p Nói + Thu âm
                     </button>
@@ -831,7 +831,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                           setCuePhase('idle');
                           setCueSec(60);
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold"
+                        className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold"
                       >
                         Reset
                       </button>
@@ -866,7 +866,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                     <span className="font-mono font-bold text-sm text-white">
                       {formatTimer(writingTimerSec)}
                     </span>
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-xs text-slate-400">
                       • <strong>{writingWordCount}</strong> từ
                     </span>
                   </div>
@@ -876,7 +876,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                         setWritingTimerSec(20 * 60);
                         setWritingTimerRunning(true);
                       }}
-                      className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-[11px] font-semibold text-slate-200"
+                      className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-xs font-semibold text-slate-200"
                     >
                       20p Task 1
                     </button>
@@ -885,13 +885,13 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                         setWritingTimerSec(40 * 60);
                         setWritingTimerRunning(true);
                       }}
-                      className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-[11px] font-semibold text-slate-200"
+                      className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-xs font-semibold text-slate-200"
                     >
                       40p Task 2
                     </button>
                     <button
                       onClick={() => setWritingTimerRunning((r) => !r)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold text-white ${
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold text-white ${
                         writingTimerRunning
                           ? 'bg-amber-600 hover:bg-amber-500'
                           : 'bg-emerald-600 hover:bg-emerald-500'
@@ -1144,7 +1144,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                 <div className="text-xs text-slate-300">{ex.explanation}</div>
               </div>
             ) : (
-              <div className="text-[11px] sm:text-xs text-slate-400">
+              <div className="text-xs sm:text-xs text-slate-400">
                 <span className="hidden sm:inline">Làm hết 5 Section • </span>Tự động lưu sau mỗi câu
               </div>
             )}
@@ -1163,7 +1163,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                   disabled={!canCheck}
                   className="px-6 sm:px-7 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold text-sm"
                 >
-                  KIỂM TRA <span className="hidden md:inline text-[10px] opacity-75 ml-1">(Enter)</span>
+                  KIỂM TRA <span className="hidden md:inline text-xs opacity-75 ml-1">(Enter)</span>
                 </button>
               </div>
             ) : (
@@ -1178,7 +1178,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
                   : secIdx + 1 < lesson.sections.length
                   ? 'SANG SECTION TIẾP'
                   : 'HOÀN THÀNH LESSON'}
-                <span className="hidden md:inline text-[10px] opacity-75 ml-1">(Enter)</span>
+                <span className="hidden md:inline text-xs opacity-75 ml-1">(Enter)</span>
               </button>
             )}
           </div>
@@ -1198,7 +1198,7 @@ export const DuolingoLessonRunner: React.FC<Props> = ({
             <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-2">
               <div>
                 <h3 className="font-bold text-sm">Danh sách câu hỏi — Lesson {String(lesson.lessonNumber).padStart(2, '0')}</h3>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-xs text-slate-400">
                   Đã làm {answeredTotal}/{totalExercisesInLesson} • Đúng {correctCount} • Còn {unansweredCount} chưa làm
                 </p>
               </div>

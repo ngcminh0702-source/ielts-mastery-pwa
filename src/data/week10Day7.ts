@@ -135,7 +135,7 @@ export const WEEK_10_DAY_7: DuolingoLessonNode = {
         order('It is widely estimated that prevention cuts hospital expenses.', 'Passive reporting.'),
         order('Wide sidewalks and parks promote healthier urban lifestyles.', 'S + V + O.'),
         fill('Cleaner air is ___ (likely / like) to help seniors.', ['likely'], 'likely.'),
-        fill('Bike lanes ___ (account) for safer commuting.', ['account'], 'account.'),
+        fill('Bike lanes ___ (chiếm, góp phần tạo nên, a...) for safer commuting.', ['account'], 'account.'),
       ],
     },
     {

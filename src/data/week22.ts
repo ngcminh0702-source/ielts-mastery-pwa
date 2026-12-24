@@ -1,4 +1,5 @@
 import { buildWeekLessons, WeekDayContent } from './weekFactory';
+import { kwHint } from './kwHints';
 
 const makeDay = (
   subtitle: string,
@@ -29,7 +30,7 @@ const makeDay = (
     ['Urban ___ (tràn lan) strains transit.', ['sprawl'], 'sprawl.'],
     ['Taxes help ___ (kiềm chế) waste.', ['curb'], 'curb.'],
     ['Always ___ (chứng minh) claims clearly.', ['substantiate'], 'substantiate.'],
-    [`Ultimately, ___ (${kw[2]}) requires steady care.`, [kw[2]], kw[2]],
+    [`Ultimately, ___ (${kwHint[kw[2]]}) requires steady care.`, [kw[2]], kw[2]],
   ],
   writingPrompt,
   swOrders: [

@@ -139,7 +139,7 @@ export const WEEK_11_DAY_4: DuolingoLessonNode = {
         order('Digital infrastructure requires rigorous cybersecurity and offline backups.', 'S + V + O.'),
         order('Autonomous shuttles could ease urban rush-hour congestion.', 'could V.'),
         fill('Commuters will be ___ (use) smart transit apps.', ['using'], 'using.'),
-        fill('Smart grids ___ (optimize) renewable energy flow.', ['optimize', 'optimise'], 'optimize.'),
+        fill('Smart grids ___ (tối ưu hóa, o...) renewable energy flow.', ['optimize', 'optimise'], 'optimize.'),
       ],
     },
     {

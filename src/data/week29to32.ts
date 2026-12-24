@@ -25,7 +25,7 @@ const makeMockWeek = (
       ['Never ___ (have / has) careful reading paid off more.', ['have'], 'Never inversion.'],
       ['___ (Unless / Provided) you track traps, errors repeat.', ['Unless'], 'Unless.'],
       ['Only by timing strictly ___ (can / do) endurance grow.', ['can'], 'Only by.'],
-      ['Good Task 2 essays ___ (substantiate) every claim.', ['substantiate'], 'substantiate.'],
+      ['Good Task 2 essays ___ (chứng minh bằng dẫn chứng, s...) every claim.', ['substantiate'], 'substantiate.'],
       ['Figures peaked ___ (at / by) their maximum.', ['at'], 'peak at.'],
       ['Housing accounted ___ (for / at) 38%.', ['for'], 'account for.'],
       ['The old site was ___ (demolish) in 2018.', ['demolished'], 'demolished.'],

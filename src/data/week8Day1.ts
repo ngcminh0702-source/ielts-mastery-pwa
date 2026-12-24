@@ -131,7 +131,7 @@ export const WEEK_8_DAY_1: DuolingoLessonNode = {
         order('A hybrid model offers both flexibility and teamwork.', 'S + V + O.'),
         order('Air pollution is reduced when fewer people drive.', 'Bị động + mệnh đề trạng ngữ.'),
         fill('The new policy ___ (implement) last month.', ['was implemented'], 'was implemented.'),
-        fill('Many workers ___ (enjoy) the flexibility of working from home.', ['enjoy'], 'enjoy.'),
+        fill('Many workers ___ (tận hưởng, e...) the flexibility of working from home.', ['enjoy'], 'enjoy.'),
       ],
     },
     {

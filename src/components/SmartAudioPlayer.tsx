@@ -314,7 +314,7 @@ export const SmartAudioPlayer: React.FC<SmartAudioPlayerProps> = ({
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
           <span
-            className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${
+            className={`text-xs font-bold uppercase px-2 py-0.5 rounded-full border ${
               hasRealAudio
                 ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                 : 'bg-sky-500/15 text-sky-300 border-sky-500/30'
@@ -324,7 +324,7 @@ export const SmartAudioPlayer: React.FC<SmartAudioPlayerProps> = ({
           </span>
           {label && <span className="text-xs font-semibold text-slate-300">{label}</span>}
           {displayFileName && (
-            <span className="text-[11px] text-emerald-300 truncate max-w-[180px]" title={displayFileName}>
+            <span className="text-xs text-emerald-300 truncate max-w-[180px]" title={displayFileName}>
               {displayFileName}
             </span>
           )}
@@ -335,7 +335,7 @@ export const SmartAudioPlayer: React.FC<SmartAudioPlayerProps> = ({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold border border-slate-700"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700"
               title="Chọn file MP3/WAV từ máy tính hoặc điện thoại"
             >
               <Upload className="w-3 h-3 text-emerald-400" /> Gắn MP3
@@ -346,7 +346,7 @@ export const SmartAudioPlayer: React.FC<SmartAudioPlayerProps> = ({
                 setUrlDraft(savedUrl);
                 setShowUrlInput((s) => !s);
               }}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold border border-slate-700"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700"
               title="Dán link audio MP3 (Cloudflare R2 / Drive / URL)"
             >
               <Link2 className="w-3 h-3 text-sky-400" /> Link Audio
@@ -473,7 +473,7 @@ export const SmartAudioPlayer: React.FC<SmartAudioPlayerProps> = ({
                 key={sp}
                 type="button"
                 onClick={() => setRate(sp)}
-                className={`px-2 py-0.5 rounded-lg text-[11px] font-bold transition ${
+                className={`px-2 py-0.5 rounded-lg text-xs font-bold transition ${
                   rate === sp ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -486,7 +486,7 @@ export const SmartAudioPlayer: React.FC<SmartAudioPlayerProps> = ({
 
       {/* Progress Bar for Real Audio */}
       {hasRealAudio && (
-        <div className="flex items-center gap-2 text-[11px] font-mono text-slate-400">
+        <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
           <span>{formatSec(currentTime)}</span>
           <input
             type="range"

@@ -146,12 +146,12 @@ export const DashboardView: React.FC<{
       <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
         <div className="md:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col justify-between shadow-sm">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-500 dark:text-slate-400">
               <Clock className="w-3.5 h-3.5 text-emerald-500" />
               Giờ học hôm nay
             </div>
             <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${
                 isStudyingActive
                   ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400'
                   : 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400'
@@ -186,14 +186,14 @@ export const DashboardView: React.FC<{
 
         <div className="md:col-span-7 grid grid-cols-3 gap-3">
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 flex flex-col justify-between shadow-sm">
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
+            <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
               <Flame className="w-3.5 h-3.5 text-amber-500" />
               Đã hoàn thành
             </div>
             <div className="text-xl font-extrabold mt-1 text-emerald-600 dark:text-emerald-400">
               {totalCompleted100}/{DUOLINGO_LESSONS.length}
             </div>
-            <div className="text-[10px] text-slate-400 truncate">
+            <div className="text-xs text-slate-400 truncate">
               Hiện tại: Bài {currentDay} • {progress.totalMinutes}p
             </div>
           </div>
@@ -202,22 +202,22 @@ export const DashboardView: React.FC<{
             onClick={() => onNavigate('srs')}
             className="cursor-pointer rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 flex flex-col justify-between hover:border-indigo-500 transition shadow-sm"
           >
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
+            <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
               <Target className="w-3.5 h-3.5 text-rose-500" />
               Ôn SRS
             </div>
             <div className="text-xl font-extrabold mt-1">{dueCount} thẻ</div>
-            <div className="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold">Ôn ngay →</div>
+            <div className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold">Ôn ngay →</div>
           </div>
 
           <div className="rounded-2xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50 dark:bg-indigo-500/10 p-3.5 flex flex-col justify-between shadow-sm">
-            <div className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 flex items-center gap-1">
+            <div className="text-xs font-bold text-indigo-700 dark:text-indigo-300 flex items-center gap-1">
               <Compass className="w-3.5 h-3.5" />
               Khối A
             </div>
             <button
               onClick={() => openLessonDirectly(currentLesson)}
-              className="mt-2 w-full py-1.5 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition shadow-sm"
+              className="mt-2 w-full py-1.5 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow-sm"
             >
               Học Bài {currentDay} →
             </button>
@@ -242,7 +242,7 @@ export const DashboardView: React.FC<{
           <div className="flex items-center gap-1.5 flex-wrap">
             <button
               onClick={() => setShowGuide(true)}
-              className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
+              className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
             >
               Hướng dẫn
             </button>
@@ -252,14 +252,14 @@ export const DashboardView: React.FC<{
                   generateStudyIcs(settings.studyReminderTime, progress.startDate)
                 )
               }
-              className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-slate-700 dark:text-slate-200 transition"
+              className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-slate-700 dark:text-slate-200 transition"
             >
               <Calendar className="w-3.5 h-3.5" />
               Lịch .ics
             </button>
             <button
               onClick={() => setShowChecklist((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-200 dark:hover:bg-emerald-500/25 transition"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-200 dark:hover:bg-emerald-500/25 transition"
             >
               <CheckSquare className="w-3.5 h-3.5" />
               Bảng 252 bài
@@ -294,7 +294,7 @@ export const DashboardView: React.FC<{
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-xs font-extrabold">{st.label}</span>
                   <span
-                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                    className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${
                       active
                         ? 'bg-white/20 text-white'
                         : stageAllDone
@@ -306,7 +306,7 @@ export const DashboardView: React.FC<{
                   </span>
                 </div>
                 <div
-                  className={`text-[10px] mt-0.5 ${
+                  className={`text-xs mt-0.5 ${
                     active ? 'text-indigo-100' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
@@ -341,7 +341,7 @@ export const DashboardView: React.FC<{
                 {allDone && <Check className="w-3 h-3 stroke-[3]" />}
                 Tuần {w.weekNumber}
                 <span
-                  className={`text-[10px] ${
+                  className={`text-xs ${
                     isSelected
                       ? 'text-indigo-100'
                       : allDone
@@ -369,22 +369,22 @@ export const DashboardView: React.FC<{
                       TUẦN {activeWeekObj.weekNumber}
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${weekFormula.badgeClass}`}
+                      className={`px-2 py-0.5 rounded-full border text-xs font-bold ${weekFormula.badgeClass}`}
                     >
                       Tầng {weekFormula.tier} • {weekFormula.bandRange}
                     </span>
-                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                       Hoàn thành: <strong className="text-emerald-600 dark:text-emerald-400">{doneInWeek}/{activeWeekObj.lessons.length}</strong> bài
                     </span>
                   </div>
                   <h3 className="text-sm sm:text-base font-bold mt-1">{activeWeekObj.unitTitle}</h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Tài liệu: {activeWeekObj.sourceBook}
                   </p>
                 </div>
 
                 {/* Color Legend */}
-                <div className="flex items-center gap-2.5 text-[10px] font-semibold">
+                <div className="flex items-center gap-2.5 text-xs font-semibold">
                   <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Đã xong
                   </span>
@@ -422,7 +422,7 @@ export const DashboardView: React.FC<{
                       }`}
                     >
                       <div
-                        className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-[11px] font-extrabold ${
+                        className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-xs font-extrabold ${
                           isCompleted
                             ? 'bg-emerald-600 text-white'
                             : isInProgress
@@ -445,7 +445,7 @@ export const DashboardView: React.FC<{
                         <div className="flex items-center justify-between gap-1.5">
                           <div className="flex items-center gap-1.5 min-w-0">
                             <span
-                              className={`text-[10px] font-extrabold uppercase shrink-0 ${
+                              className={`text-xs font-extrabold uppercase shrink-0 ${
                                 isCompleted
                                   ? 'text-emerald-700 dark:text-emerald-300'
                                   : 'text-indigo-600 dark:text-indigo-400'
@@ -454,13 +454,13 @@ export const DashboardView: React.FC<{
                               Bài {String(node.lessonNumber).padStart(2, '0')}
                             </span>
                             <span
-                              className={`px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0 ${roleBadge.className}`}
+                              className={`px-1.5 py-0.5 rounded text-xs font-bold shrink-0 ${roleBadge.className}`}
                             >
                               {roleBadge.label}
                             </span>
                           </div>
                           <span
-                            className={`text-[10px] font-bold shrink-0 ${
+                            className={`text-xs font-bold shrink-0 ${
                               isCompleted
                                 ? 'text-emerald-700 dark:text-emerald-400'
                                 : isInProgress
@@ -500,11 +500,11 @@ export const DashboardView: React.FC<{
         {/* Collapsible 252-Lesson Completion Heatmap */}
         {showChecklist && (
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-3 space-y-2.5">
-            <div className="flex items-center justify-between flex-wrap gap-2 text-[11px]">
+            <div className="flex items-center justify-between flex-wrap gap-2 text-xs">
               <span className="font-bold text-slate-600 dark:text-slate-300">
                 Bản đồ 252 bài học (bấm để mở trực tiếp bài bất kỳ)
               </span>
-              <div className="flex items-center gap-3 text-[10px]">
+              <div className="flex items-center gap-3 text-xs">
                 <span className="inline-flex items-center gap-1 text-emerald-600 font-semibold">
                   <span className="w-2.5 h-2.5 rounded bg-emerald-500" /> Đã xong
                 </span>
@@ -527,7 +527,7 @@ export const DashboardView: React.FC<{
                     key={l.lessonNumber}
                     title={`Bài ${l.lessonNumber}: ${l.title} (${done ? 'Đã xong' : `${stats.answered}/${totalEx}`})`}
                     onClick={() => openLessonDirectly(l)}
-                    className={`h-7 rounded-lg text-[10px] font-bold flex items-center justify-center transition hover:scale-105 ${
+                    className={`h-7 rounded-lg text-xs font-bold flex items-center justify-center transition hover:scale-105 ${
                       done
                         ? 'bg-emerald-600 text-white'
                         : inProgress
@@ -563,7 +563,7 @@ export const DashboardView: React.FC<{
               Tổng quan 4 Giai đoạn (9 Tháng · 36 Tuần)
             </span>
           </div>
-          <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">
+          <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
             Đang ở GĐ {progress.currentStage}
           </span>
         </button>
@@ -585,14 +585,14 @@ export const DashboardView: React.FC<{
                       : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/40 hover:border-indigo-400'
                   }`}
                 >
-                  <div className="flex items-center justify-between text-[11px]">
+                  <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-indigo-600 dark:text-indigo-400">{st.weeks}</span>
                     <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">
                       {st.targetBand}
                     </span>
                   </div>
                   <h4 className="font-bold text-xs mt-1">{st.title}</h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
                     {st.books.join(' · ')}
                   </p>
                 </div>

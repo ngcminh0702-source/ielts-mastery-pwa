@@ -134,7 +134,7 @@ export const IdeaErrorView: React.FC = () => {
                       {idea.keyVocab.map((v, idx) => (
                         <span
                           key={idx}
-                          className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 text-[11px] font-medium"
+                          className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 text-xs font-medium"
                         >
                           {v}
                         </span>

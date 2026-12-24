@@ -1,4 +1,5 @@
 import { buildWeekLessons, WeekDayContent } from './weekFactory';
+import { kwHint } from './kwHints';
 
 const makeDay = (subtitle: string, readingTitle: string, p1: string, p2: string, p3: string, writingPrompt: string, kw: [string, string, string]): WeekDayContent => ({
   subtitle,
@@ -21,7 +22,7 @@ const makeDay = (subtitle: string, readingTitle: string, p1: string, p2: string,
     ['Prevent tragic species ___ (tuyệt chủng).', ['extinction'], 'extinction.'],
     ['Shorten long food ___ (quãng đường).', ['miles'], 'miles.'],
     ['Validate cruelty-___ (không tàn ác) tests.', ['free'], 'free.'],
-    [`Ultimately, ___ (${kw[2]}) guides safe progress.`, [kw[2]], kw[2]],
+    [`Ultimately, ___ (${kwHint[kw[2]]}) guides safe progress.`, [kw[2]], kw[2]],
   ],
   writingPrompt,
   swOrders: [
@@ -52,7 +53,7 @@ export const WEEK_28_LESSONS = buildWeekLessons({
     ['___ (Unless / Provided) farmers adapt, harvests drop.', ['Unless'], 'Unless.'],
     ['Only by cutting waste ___ (can / do) food stay affordable.', ['can'], 'can.'],
     ['Local produce tends ___ (to / for) be fresher.', ['to'], 'tend to.'],
-    ['Cruelty-free labels ___ (gain) popularity fast.', ['are gaining', 'gain'], 'gain.'],
+    ['Cruelty-free labels ___ (đang dần có được, g...) popularity fast.', ['are gaining', 'gain'], 'gain.'],
     ['Research ___ (fund) publicly should stay open.', ['funded'], 'funded.'],
     ['Never ___ (have / has) biotech moved so rapidly.', ['has'], 'has biotech.'],
     ['By 2035, lab-grown options will have ___ (mature).', ['matured'], 'will have matured.'],
@@ -122,7 +123,7 @@ export const WEEK_28_LESSONS = buildWeekLessons({
   swFills: [
     ['Shorten ___ food miles.', ['food'], 'food.'],
     ['Prevent species ___ (tuyệt chủng).', ['extinction'], 'extinction.'],
-    ['Ready for ___ (Stage 4)!', ['Stage 4', 'stage 4'], 'Stage 4!'],
+    ['Ready for ___ (Giai đoạn 4, S...)!', ['Stage 4', 'stage 4'], 'Stage 4!'],
   ],
   swMcqs: [
     ['Total Simon topics completed:', ['12', '18', '24', '6'], 2, '24/24!'],

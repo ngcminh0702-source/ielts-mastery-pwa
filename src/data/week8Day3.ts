@@ -25,7 +25,7 @@ export const WEEK_8_DAY_3: DuolingoLessonNode = {
         fill('We decided ___ (travel) by train.', ['to travel'], 'decide + to V.'),
         fill('She is used to ___ (wake) up early.', ['waking'], 'be used to + V-ing.'),
         fill('He ___ (used to / live) in Da Nang.', ['used to live'], 'used to + V.'),
-        fill('The ___ (more) we recycle, the cleaner the planet becomes.', ['more'], 'The more... the cleaner...'),
+        fill('The ___ (nhiều hơn, m...) we recycle, the cleaner the planet becomes.', ['more'], 'The more... the cleaner...'),
         fill('I suggest ___ (visit) the museum in the morning.', ['visiting'], 'suggest + V-ing.'),
         fill('They managed ___ (finish) the project on time.', ['to finish'], 'manage + to V.'),
         mcq('Which sentence is correct?', ['Despite of the traffic, we arrived on time.', 'Despite the traffic, we arrived on time.', 'Although the traffic, we arrived on time.', 'In spite the traffic, we arrived on time.'], 1, 'Despite + Noun (không có of).'),

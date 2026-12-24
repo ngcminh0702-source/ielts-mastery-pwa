@@ -1,4 +1,5 @@
 import { buildWeekLessons, WeekDayContent } from './weekFactory';
+import { kwHint } from './kwHints';
 
 const makeDay = (
   subtitle: string,
@@ -29,7 +30,7 @@ const makeDay = (
     ['Policies aim to ___ (giảm nhẹ) hardship.', ['alleviate'], 'alleviate.'],
     ['Skilled ___ (di cư) drives brain drain.', ['emigration'], 'emigration.'],
     ['Fair trade fosters ___ (thịnh vượng).', ['prosperity'], 'prosperity.'],
-    [`Ultimately, ___ (${kw[2]}) underpins stability.`, [kw[2]], kw[2]],
+    [`Ultimately, ___ (${kwHint[kw[2]]}) underpins stability.`, [kw[2]], kw[2]],
   ],
   writingPrompt,
   swOrders: [
@@ -130,7 +131,7 @@ export const WEEK_24_LESSONS = buildWeekLessons({
   swFills: [
     ['Combat skilled ___ (chảy máu chất xám).', ['brain drain'], 'brain drain.'],
     ['Build lasting ___ (tự cung tự cấp).', ['self-sufficiency'], 'self-sufficiency.'],
-    ['I am ready for ___ (Month 7)!', ['Month 7', 'month 7'], 'Month 7!'],
+    ['I am ready for ___ (Tháng 7, M...)!', ['Month 7', 'month 7'], 'Month 7!'],
   ],
   swMcqs: [
     ['All 4 Task 2 essay types:', ['Only 1', 'Opinion, Discussion, Adv/Disadv, Problem/Solution (+ Two-part)', 'Letters only', 'Pie charts'], 1, 'All 5 forms covered.'],
