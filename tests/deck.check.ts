@@ -4,7 +4,7 @@ import more from '../src/data/wordDeck2.json';
 
 const deck = [...first, ...more];
 // Tên khoa học và đơn vị viết theo chính tả tiếng Việt vẫn có chữ lạ.
-const LOANS = new Set(['natri', 'canxi', 'axit', 'enzim', 'oxy']);
+const LOANS = new Set(['natri', 'canxi', 'axit', 'enzim', 'oxy', 'cm']);
 
 const POS = new Set(['n', 'v', 'adj', 'adv', 'other']);
 // Bỏ chữ cái cuối (e, y) để khớp cả dạng biến đổi: move → moving, study → studies
