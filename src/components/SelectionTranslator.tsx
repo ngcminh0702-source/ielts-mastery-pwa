@@ -16,6 +16,8 @@ export const SelectionTranslator: React.FC = () => {
 
   useEffect(() => {
     const handleSelection = (e: Event) => {
+      // Đang bấm giờ làm đề thì không hiện nút dịch.
+      if (document.querySelector('[data-studying]')) return setPos(null);
       const target = e.target as HTMLElement | null;
       if (target && (target.closest('#ai-translator-popup') || ['INPUT', 'TEXTAREA'].includes(target.tagName))) {
         return;
