@@ -40,15 +40,17 @@ export interface ExamPack {
   /** Đề đã gõ sẵn thành chữ, chạy bằng khung đề luyện trong web. */
   papers?: ExamPaper[];
 }
-export type AnyPack = ListeningPack | ExamPack;
+/** Chỉ có tiếng, dùng khi trang nghe thêm không mở được. */
+export interface AudioPack { format: 'ielts-audio-pack'; version: 1; id: string; title: string; createdAt: string; tracks: { id: string; file: string }[] }
+export type AnyPack = ListeningPack | ExamPack | AudioPack;
 
 export function parsePackManifest(value: unknown): AnyPack {
   const m = value as (Partial<Omit<ListeningPack, 'format'>> & Partial<Omit<ExamPack, 'format'>> & { format?: string }) | null;
   if (!m || typeof m !== 'object') throw new Error('File này không phải gói học.');
-  if (m.format !== 'ielts-listening-pack' && m.format !== 'ielts-exam-pack') throw new Error('File này không phải gói học của web.');
+  if (!['ielts-listening-pack', 'ielts-exam-pack', 'ielts-audio-pack'].includes(m.format ?? '')) throw new Error('File này không phải gói học của web.');
   if (m.version !== 1) throw new Error('Gói này được tạo bởi phiên bản mới hơn. Hãy tải lại trang rồi nhập lại.');
   if (typeof m.id !== 'string' || typeof m.title !== 'string') throw new Error('Gói thiếu tên hoặc mã.');
-  const list = m.format === 'ielts-listening-pack' ? m.tracks : [...(m.tests ?? []), ...(m.papers ?? [])];
+  const list = m.format !== 'ielts-exam-pack' ? m.tracks : [...(m.tests ?? []), ...(m.papers ?? [])];
   if (!Array.isArray(list) || list.length === 0) throw new Error('Gói này không có nội dung.');
   return value as AnyPack;
 }

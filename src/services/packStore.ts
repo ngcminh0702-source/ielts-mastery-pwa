@@ -76,7 +76,7 @@ export async function importPack(file: Blob, onProgress?: (done: number, total: 
   const manifest = parsePackManifest(JSON.parse(await (await readZipBlob(file, manifestEntry, 'application/json')).text()));
   const wanted = entries.filter((e) => e !== manifestEntry);
   const names = new Set(wanted.map((e) => e.name));
-  const needed = manifest.format === 'ielts-listening-pack' ? manifest.tracks.map((t) => t.file) : (manifest.tests ?? []).flatMap((t) => t.parts.flatMap((p) => [...p.pages, ...(p.file ? [p.file] : [])]));
+  const needed = manifest.format !== 'ielts-exam-pack' ? manifest.tracks.map((t) => t.file) : (manifest.tests ?? []).flatMap((t) => t.parts.flatMap((p) => [...p.pages, ...(p.file ? [p.file] : [])]));
   if (needed.some((n) => !names.has(n))) throw new Error('Gói này thiếu file bên trong. Hãy tải lại rồi thử lại.');
   await navigator.storage?.persist?.().catch(() => false);
   const write = () => writePack(file, manifest, wanted, onProgress);

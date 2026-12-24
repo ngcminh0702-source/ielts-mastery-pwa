@@ -10,6 +10,7 @@ import { dayInWeek, getDayKind, mockSkill, outputSlot, weekOf } from '../service
 import { focusExam, fullExam, mockTarget, nextExam, requestExam, typeStats, TYPE_LABEL, weakestType } from '../services/examTypes';
 import { findSpeaking, findWriting, loadOutputBank, unfinishedEssay, type OutputBank } from '../services/outputTasks';
 import { readPlacement } from '../services/placement';
+import { ExtraListen } from './listening/ExtraListen';
 import { OutputLauncher } from './output/OutputLauncher';
 import { useListeningPacks } from '../services/packStore';
 import { Button } from './ui';
@@ -162,6 +163,8 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
           ))}
         </ul>
       )}
+
+      {kind !== 'rest' && <ExtraListen lesson={lessonNumber} done={!!day?.tasks.extra} />}
 
       <section className="mt-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div>

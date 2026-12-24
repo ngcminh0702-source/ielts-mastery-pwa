@@ -83,6 +83,7 @@ export const SettingsView: React.FC = () => {
         {all.length === 0 && <Row label="Chưa có gói nào">{null}</Row>}
         {packs.map((p) => <PackLine key={p.id} id={p.id} title={p.title} detail={`Luyện nghe, ${p.tracks.length} bài`} />)}
         {exams.map((p) => <PackLine key={p.id} id={p.id} title={p.title} detail={`${(p.tests?.length ?? 0) + (p.papers?.length ?? 0)} đề`} />)}
+        {all.map((p) => p.format === 'ielts-audio-pack' && <PackLine key={p.id} id={p.id} title={p.title} detail={`Nghe thêm khi mất mạng, ${p.tracks.length} bài`} />)}
         <div className="px-4 pb-1 pt-4 sm:px-5"><PackImport label="Nhập gói" variant="secondary" /></div>
       </Group>
 
