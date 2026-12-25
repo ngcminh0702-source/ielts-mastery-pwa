@@ -70,7 +70,7 @@ export const Dialog: React.FC<{ title: string; onClose: () => void; children: Re
       <div className="flex max-h-[85dvh] flex-col">
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Đóng" className="grid size-10 place-items-center rounded-lg text-muted hover:bg-brand-soft">
+          <button type="button" onClick={onClose} aria-label="Close" className="grid size-10 place-items-center rounded-lg text-muted hover:bg-brand-soft">
             <X className="size-5" />
           </button>
         </div>

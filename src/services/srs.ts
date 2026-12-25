@@ -25,7 +25,7 @@ export function isDueToday(item: SrsItem): boolean {
 
 export function getIntervalLabel(stepIndex: number): string {
   if (stepIndex >= SRS_INTERVALS.length) return 'Mastered';
-  return `Mốc ${SRS_INTERVALS[stepIndex]} ngày`;
+  return `${SRS_INTERVALS[stepIndex]}-day step`;
 }
 
 /** Bấm 'Nhớ' -> tự nhảy mốc ngày tiếp theo (1 -> 3 -> 7 -> 14 -> 30 -> Mastered) */

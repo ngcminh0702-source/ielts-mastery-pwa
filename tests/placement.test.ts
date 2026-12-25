@@ -35,7 +35,7 @@ describe('kiểm tra đầu vào', () => {
   });
   it('người yếu bắt đầu từ tuần 1', () => {
     const r = scorePlacement(words, learner(1, 0, 1, 15), deck.length);
-    expect(r.week).toBe(1); expect(r.minutes).toBe(60); expect(r.band[1]).toBeLessThanOrEqual(3.5); expect(r.weak).toContain('Nghe chép câu');
+    expect(r.week).toBe(1); expect(r.minutes).toBe(60); expect(r.band[1]).toBeLessThanOrEqual(3.5); expect(r.weak).toContain('Dictation');
   });
   it('người vừa bắt đầu ở giữa', () => {
     const r = scorePlacement(words, learner(3, 2, 4, 60), deck.length);

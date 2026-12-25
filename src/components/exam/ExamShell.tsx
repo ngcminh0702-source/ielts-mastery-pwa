@@ -17,7 +17,7 @@ export const ExamShell: React.FC<{ title: string; clock?: string; clockAlert?: b
     <div role="dialog" data-studying={clock ? '' : undefined} aria-modal="true" aria-label={title} className="fixed inset-0 z-50 flex flex-col bg-paper text-ink">
       <header className="shrink-0 border-b border-line bg-surface pt-[env(safe-area-inset-top)]">
         <div className="flex h-14 items-center gap-2 px-2 sm:px-4">
-          <button type="button" onClick={onClose} aria-label="Đóng đề" className="grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-brand-soft"><X className="size-5" /></button>
+          <button type="button" onClick={onClose} aria-label="Close test" className="grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-brand-soft"><X className="size-5" /></button>
           <h1 className="min-w-0 flex-1 truncate font-semibold">{title}</h1>
           {tools}
           {clock && <span role="timer" className={`shrink-0 rounded-lg px-2.5 py-1 font-semibold tabular-nums ${clockAlert ? 'bg-pen-soft text-pen' : 'bg-brand-soft text-brand'}`}>{clock}</span>}

@@ -22,11 +22,11 @@ const TABS = ['today', 'listen', 'vocab', 'exam', 'library', 'progress', 'roadma
 export type NavTab = (typeof TABS)[number];
 
 const NAV: { id: NavTab; label: string; icon: React.FC<{ className?: string }> }[] = [
-  { id: 'today', label: 'Hôm nay', icon: Sun },
-  { id: 'listen', label: 'Luyện nghe', icon: Headphones },
-  { id: 'vocab', label: 'Từ vựng', icon: Layers },
-  { id: 'exam', label: 'Thi thử', icon: ClipboardCheck },
-  { id: 'library', label: 'Thư viện', icon: BookOpen },
+  { id: 'today', label: 'Today', icon: Sun },
+  { id: 'listen', label: 'Listening', icon: Headphones },
+  { id: 'vocab', label: 'Vocabulary', icon: Layers },
+  { id: 'exam', label: 'Tests', icon: ClipboardCheck },
+  { id: 'library', label: 'Library', icon: BookOpen },
 ];
 
 const readHash = (): NavTab => {
@@ -74,7 +74,7 @@ const MainShell: React.FC = () => {
       <header className="sticky top-0 z-30 border-b border-line bg-surface pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-16 max-w-5xl items-center gap-4 px-4">
           <button type="button" onClick={() => go('today')} className="text-lg font-bold">IELTS Mastery</button>
-          <nav aria-label="Chính" className="ml-auto hidden items-center gap-1 md:flex">
+          <nav aria-label="Main" className="ml-auto hidden items-center gap-1 md:flex">
             {NAV.map((n) => (
               <button key={n.id} type="button" onClick={() => go(n.id)} aria-current={tab === n.id ? 'page' : undefined} className={`min-h-11 whitespace-nowrap rounded-lg px-3 text-sm font-semibold ${tab === n.id ? 'bg-brand-soft text-brand' : 'text-muted hover:text-ink'}`}>
                 {n.label}{n.id === 'vocab' && due > 0 && <span className="ml-1.5 rounded bg-marker px-1.5 py-0.5 text-xs text-marker-ink tabular-nums">{due}</span>}
@@ -82,16 +82,16 @@ const MainShell: React.FC = () => {
             ))}
           </nav>
           <div className="ml-auto flex items-center md:ml-0">
-            {syncStatus === 'error' && <button type="button" onClick={() => go('settings')} className="mr-1 min-h-11 rounded-lg px-2 text-sm font-medium text-pen">Lỗi đồng bộ</button>}
-            {iconButton('progress', 'Tiến bộ', TrendingUp)}
-            {iconButton('settings', 'Cài đặt', Settings)}
+            {syncStatus === 'error' && <button type="button" onClick={() => go('settings')} className="mr-1 min-h-11 rounded-lg px-2 text-sm font-medium text-pen">Sync error</button>}
+            {iconButton('progress', 'Progress', TrendingUp)}
+            {iconButton('settings', 'Settings', Settings)}
           </div>
         </div>
       </header>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-3 py-5 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-4 sm:py-8 md:pb-12">
-        {storageFull && <p role="alert" className="mb-4 rounded-lg bg-pen-soft px-4 py-3 text-pen">Trình duyệt hết chỗ nên chưa lưu được phần vừa học. Vào Cài đặt tải bản sao lưu, rồi xóa bớt dữ liệu trang web khác.</p>}
-        <Suspense fallback={<p className="py-10 text-center text-muted">Đang mở…</p>}>
+        {storageFull && <p role="alert" className="mb-4 rounded-lg bg-pen-soft px-4 py-3 text-pen">Trình duyệt hết chỗ nên chưa lưu được phần vừa học. Vào Settings tải bản sao lưu, rồi xóa bớt dữ liệu trang web khác.</p>}
+        <Suspense fallback={<p className="py-10 text-center text-muted">Loading…</p>}>
           {tab === 'today' && <TodayView onNavigate={go} />}
           {tab === 'listen' && <ListeningView />}
           {tab === 'vocab' && <VocabView onNavigate={go} />}
@@ -103,11 +103,11 @@ const MainShell: React.FC = () => {
         </Suspense>
       </main>
 
-      <nav aria-label="Chính" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
         {NAV.map((n) => (
           <button key={n.id} type="button" onClick={() => go(n.id)} aria-current={tab === n.id ? 'page' : undefined} className={`relative flex min-h-15 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium ${tab === n.id ? 'text-brand' : 'text-muted'}`}>
             <n.icon className="size-5" />{n.label}
-            {n.id === 'vocab' && due > 0 && <span className="absolute right-[calc(50%-1.5rem)] top-1.5 size-2.5 rounded-full bg-pen"><span className="sr-only">{due} từ cần ôn</span></span>}
+            {n.id === 'vocab' && due > 0 && <span className="absolute right-[calc(50%-1.5rem)] top-1.5 size-2.5 rounded-full bg-pen"><span className="sr-only">{due} words to review</span></span>}
           </button>
         ))}
       </nav>

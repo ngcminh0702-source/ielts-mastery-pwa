@@ -60,7 +60,7 @@ const Plot: React.FC<{ d: Numeric }> = ({ d }) => {
     : `${d.rows[at][0]}: ${d.cols.map((c, i) => `${c} ${d.rows[at][i + 1]}`).join(', ')}`;
   return (
     <>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`${d.title}, đơn vị ${d.unit}`} onMouseLeave={() => setAt(null)}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`${d.title}, unit: ${d.unit}`} onMouseLeave={() => setAt(null)}>
         <Grid ticks={ticks} y={y} W={W} />
         {isLine && at !== null && <line x1={cx(at)} x2={cx(at)} y1={T} y2={H - B} stroke="var(--muted)" strokeDasharray="3 3" />}
         {isLine
@@ -104,7 +104,7 @@ export const TaskFigure: React.FC<{ data: TaskData }> = ({ data: d }) => {
         <div className="grid gap-3 sm:grid-cols-2">{([['Before', d.before], ['After', d.after]] as const).map(([name, items]) => <div key={name} className="rounded-lg border border-line p-3"><p className="font-semibold">{name}</p><ul className="mt-1 list-disc space-y-1 pl-5 text-sm">{items.map((x) => <li key={x}>{x}</li>)}</ul></div>)}</div>
       )}
       {'cols' in d && (d.type === 'table' || table ? <Table d={d} /> : <Plot d={d} />)}
-      {(d.type === 'line' || d.type === 'bar') && <Button size="sm" variant="quiet" className="-ml-3 mt-1" onClick={() => setTable(!table)}>{table ? 'Xem biểu đồ' : 'Xem dạng bảng'}</Button>}
+      {(d.type === 'line' || d.type === 'bar') && <Button size="sm" variant="quiet" className="-ml-3 mt-1" onClick={() => setTable(!table)}>{table ? 'Show chart' : 'Show table'}</Button>}
     </figure>
   );
 };

@@ -1,3 +1,4 @@
+import { en } from '../../services/en';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, X } from 'lucide-react';
 import { getResolvedTheoryCard, type DuolingoExercise, type DuolingoLessonNode } from '../../data/duolingoPath';
@@ -124,16 +125,16 @@ export const SessionPlayer: React.FC<{ lesson: DuolingoLessonNode; mode: Session
     });
 
   const section = step && (step.type !== 'exercise' || step.lessonNumber === lesson.lessonNumber) ? lesson.sections[step.secIdx] : undefined;
-  const heading = mode === 'fix' ? 'Chữa câu sai' : mode === 'extra' ? 'Luyện thêm' : cleanTitle(lesson);
+  const heading = mode === 'fix' ? 'Fix mistakes' : mode === 'extra' ? 'More practice' : cleanTitle(lesson);
 
   return (
     <div role="dialog" aria-modal="true" aria-label={heading} className="fixed inset-0 z-50 overflow-y-auto bg-paper text-ink">
       <div ref={top} />
       <header className="sticky top-0 z-10 border-b border-line bg-surface pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-16 max-w-3xl items-center gap-3 px-4">
-          <button type="button" onClick={onClose} aria-label="Đóng, tiến độ đã được lưu" className="grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-brand-soft"><X className="size-5" /></button>
-          <Meter value={(index / Math.max(1, steps.length)) * 100} label="Tiến độ buổi học" className="flex-1" />
-          {!finished && step.type === 'exercise' && <span className="shrink-0 text-sm text-muted tabular-nums">Câu {questionNo}/{questions}</span>}
+          <button type="button" onClick={onClose} aria-label="Close, your progress is saved" className="grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-brand-soft"><X className="size-5" /></button>
+          <Meter value={(index / Math.max(1, steps.length)) * 100} label="Lesson progress" className="flex-1" />
+          {!finished && step.type === 'exercise' && <span className="shrink-0 text-sm text-muted tabular-nums">{questionNo}/{questions}</span>}
         </div>
       </header>
 
@@ -144,28 +145,28 @@ export const SessionPlayer: React.FC<{ lesson: DuolingoLessonNode; mode: Session
           <div className="rounded-xl border border-line bg-surface px-4 pt-5 sm:px-8 sm:pt-7">
             <div className="mb-5 flex min-h-9 items-center justify-between gap-3">
               <p className="text-sm font-medium text-muted">
-                {step.type === 'exercise' && step.source === 'wrong' ? 'Câu từng sai' : step.type === 'exercise' && step.source === 'retry' ? 'Làm lại câu vừa sai' : section ? skillLabel(section.skill) : ''}
+                {step.type === 'exercise' && step.source === 'wrong' ? 'A past mistake' : step.type === 'exercise' && step.source === 'retry' ? 'Try this one again' : section ? skillLabel(section.skill) : ''}
               </p>
               {step.type === 'exercise' && step.source !== 'wrong' && section && (
-                <Button size="sm" variant="quiet" onClick={() => setTheoryOpen(true)}><BookOpen className="size-4" /> Lý thuyết</Button>
+                <Button size="sm" variant="quiet" onClick={() => setTheoryOpen(true)}><BookOpen className="size-4" /> Notes</Button>
               )}
             </div>
 
-            {step.type === 'theory' && <TheoryPanel key={step.id} card={getResolvedTheoryCard(lesson.sections[step.secIdx], lesson)} tips={lesson.sections[step.secIdx].logicTips} cta="Làm bài" onStart={next} />}
+            {step.type === 'theory' && <TheoryPanel key={step.id} card={getResolvedTheoryCard(lesson.sections[step.secIdx], lesson)} tips={lesson.sections[step.secIdx].logicTips} cta="Start questions" onStart={next} />}
 
             {step.type === 'exercise' && (
               <>
                 {section?.readingPassage && step.source === 'main' && <Passage key={step.secIdx} passage={section.readingPassage} />}
-                <ExercisePanel key={step.id} exercise={step.exercise} salt={step.id} onAnswer={answer} onNext={next} onSkip={step.source === 'main' ? skip : undefined} nextLabel="Tiếp" />
+                <ExercisePanel key={step.id} exercise={step.exercise} salt={step.id} onAnswer={answer} onNext={next} onSkip={step.source === 'main' ? skip : undefined} nextLabel="Next" />
               </>
             )}
 
             {step.type === 'output' && (
               <div className="space-y-7">
-                <h2 className="text-2xl font-bold">{lesson.sections[step.secIdx].skill === 'Speaking' ? 'Nói thành tiếng' : 'Viết và nói'}</h2>
+                <h2 className="text-2xl font-bold">{lesson.sections[step.secIdx].skill === 'Speaking' ? 'Speak aloud' : 'Write and speak'}</h2>
                 {lesson.sections[step.secIdx].speakingModels && <SpeakingPanel models={lesson.sections[step.secIdx].speakingModels!} />}
-                {lesson.sections[step.secIdx].writingPrompt && <WritingPanel prompt={lesson.sections[step.secIdx].writingPrompt!} />}
-                <div className="flex justify-end py-3 pb-[max(1rem,env(safe-area-inset-bottom))]"><Button size="lg" onClick={next}>Xong phần này</Button></div>
+                {lesson.sections[step.secIdx].writingPrompt && <WritingPanel prompt={en(lesson.sections[step.secIdx].writingPrompt!)} />}
+                <div className="flex justify-end py-3 pb-[max(1rem,env(safe-area-inset-bottom))]"><Button size="lg" onClick={next}>Done</Button></div>
               </div>
             )}
           </div>
@@ -173,8 +174,8 @@ export const SessionPlayer: React.FC<{ lesson: DuolingoLessonNode; mode: Session
       </main>
 
       {theoryOpen && section && (
-        <Dialog title="Lý thuyết" onClose={() => setTheoryOpen(false)}>
-          <TheoryPanel card={getResolvedTheoryCard(section, lesson)} tips={section.logicTips} cta="Quay lại câu hỏi" onStart={() => setTheoryOpen(false)} />
+        <Dialog title="Notes" onClose={() => setTheoryOpen(false)}>
+          <TheoryPanel card={getResolvedTheoryCard(section, lesson)} tips={section.logicTips} cta="Back to the question" onStart={() => setTheoryOpen(false)} />
         </Dialog>
       )}
     </div>
@@ -186,7 +187,7 @@ const Passage: React.FC<{ passage: { title: string; paragraphs: string[]; glossa
     <summary className="min-h-9 font-semibold">{passage.title}</summary>
     <div className="mt-2 max-w-[65ch] space-y-3 text-lg leading-relaxed">{passage.paragraphs.map((p, i) => <p key={i}>{p}</p>)}</div>
     {!!passage.glossary?.length && (
-      <details className="mt-3"><summary className="min-h-9 text-sm font-medium text-brand">Xem nghĩa từ khó</summary>
+      <details className="mt-3"><summary className="min-h-9 text-sm font-medium text-brand">Show difficult words</summary>
         <dl className="mt-1 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">{passage.glossary.map((g, i) => <div key={i}><dt className="inline font-semibold">{g.term}</dt>: <dd className="inline text-muted">{g.meaning}</dd></div>)}</dl>
       </details>
     )}
@@ -195,14 +196,14 @@ const Passage: React.FC<{ passage: { title: string; paragraphs: string[]; glossa
 
 const Done: React.FC<{ score: { first: number; firstOk: number; fixed: number }; mode: SessionMode; lesson: DuolingoLessonNode; empty: boolean; onClose: () => void }> = ({ score, mode, lesson, empty, onClose }) => (
   <div className="notebook rounded-xl border border-line px-6 py-10 sm:px-12">
-    <h2 className="text-3xl font-bold text-balance">{empty ? 'Không còn câu nào ở đây' : mode === 'fix' ? 'Đã chữa xong lượt này' : 'Xong buổi học'}</h2>
+    <h2 className="text-3xl font-bold text-balance">{empty ? 'No questions left here' : mode === 'fix' ? 'Mistakes fixed' : 'Lesson done'}</h2>
     {!empty && (
       <p className="mt-3 text-lg leading-relaxed">
-        {score.first > 0 && <>Đúng ngay lần đầu <strong>{score.firstOk}/{score.first}</strong> câu. </>}
-        {score.fixed > 0 && <>Chữa được <strong>{score.fixed}</strong> câu từng sai. </>}
-        {mode === 'core' && lesson.lessonNumber % 7 === 6 && 'Hết 6 ngày học của tuần này, mai nghỉ.'}
+        {score.first > 0 && <>Correct the first time: <strong>{score.firstOk}/{score.first}</strong>. </>}
+        {score.fixed > 0 && <>Past mistakes fixed: <strong>{score.fixed}</strong>. </>}
+        {mode === 'core' && lesson.lessonNumber % 7 === 6 && 'That was the last lesson this week. Tomorrow is a rest day.'}
       </p>
     )}
-    <Button size="lg" className="mt-7" onClick={onClose} autoFocus>Đóng buổi học</Button>
+    <Button size="lg" className="mt-7" onClick={onClose} autoFocus>Close lesson</Button>
   </div>
 );

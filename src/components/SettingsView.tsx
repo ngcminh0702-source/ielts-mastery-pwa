@@ -42,11 +42,11 @@ export const SettingsView: React.FC = () => {
     setPending(null);
   };
   const loadModels = async () => {
-    setModelNote('Đang tải…');
+    setModelNote('Loading…');
     try {
       const list = await fetchAvailableGeminiModels(settings.geminiApiKey);
       setModels(list);
-      setModelNote(`Có ${list.length} model`);
+      setModelNote(`${list.length} models`);
     } catch (err) {
       setModelNote(err instanceof Error ? err.message : 'Không tải được danh sách model.');
     }
@@ -56,63 +56,63 @@ export const SettingsView: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="text-3xl font-bold">Cài đặt</h1>
+      <h1 className="text-3xl font-bold">Settings</h1>
       {placement && <PlacementTest onClose={() => setPlacement(false)} />}
-      <Group title="Học">
-        <Row label="Mỗi ngày học bao lâu" hint="Đổi số câu, số từ mới và số phút nghe">
-          <div className="flex flex-wrap gap-1" role="group" aria-label="Số phút mỗi ngày"><Button size="sm" variant={settings.autoMinutes ? 'primary' : 'secondary'} aria-pressed={!!settings.autoMinutes} onClick={() => updateSettings({ autoMinutes: true })}>Theo lộ trình</Button>{STUDY_MINUTES.map((m) => <Button key={m} size="sm" variant={!settings.autoMinutes && settings.dailyMinutes === m ? 'primary' : 'secondary'} aria-pressed={!settings.autoMinutes && settings.dailyMinutes === m} onClick={() => updateSettings({ dailyMinutes: m })}>{m} phút</Button>)}</div>
+      <Group title="Study">
+        <Row label="Study time per day" hint="Đổi số câu, số từ mới và số phút nghe">
+          <div className="flex flex-wrap gap-1" role="group" aria-label="Minutes per day"><Button size="sm" variant={settings.autoMinutes ? 'primary' : 'secondary'} aria-pressed={!!settings.autoMinutes} onClick={() => updateSettings({ autoMinutes: true })}>Follow the plan</Button>{STUDY_MINUTES.map((m) => <Button key={m} size="sm" variant={!settings.autoMinutes && settings.dailyMinutes === m ? 'primary' : 'secondary'} aria-pressed={!settings.autoMinutes && settings.dailyMinutes === m} onClick={() => updateSettings({ dailyMinutes: m })}>{m} min</Button>)}</div>
         </Row>
-        <Row label="Kiểm tra đầu vào" hint="Khoảng 30 phút, ra tuần nên bắt đầu. Dừng giữa chừng được"><Button variant="secondary" onClick={() => setPlacement(true)}>Mở bài kiểm tra</Button></Row>
-        <Row label="Hiện sẵn nghĩa tiếng Việt" hint="Nên tắt: phải bấm mới thấy nghĩa thì đỡ quen dịch trong đầu"><Switch label="Hiện sẵn nghĩa tiếng Việt" on={settings.showVietnamese} onChange={(v) => updateSettings({ showVietnamese: v })} /></Row>
-        <Row label="Nền tối"><Switch label="Nền tối" on={settings.darkMode} onChange={(v) => updateSettings({ darkMode: v })} /></Row>
-        <Row label="Giờ học" hint="Tải file lịch rồi mở bằng Google Calendar hoặc lịch iPhone để được nhắc">
-          <div className="flex items-center gap-2"><input type="time" aria-label="Giờ học" value={settings.studyReminderTime} onChange={(e) => updateSettings({ studyReminderTime: e.target.value })} className={`${field} !mt-0 !w-36`} /><Button variant="secondary" onClick={() => downloadIcsFile(generateStudyIcs(settings.studyReminderTime, progress.startDate))}><CalendarPlus className="size-4" /> Tải lịch</Button></div>
+        <Row label="Placement test" hint="Khoảng 30 phút, ra tuần nên bắt đầu. Dừng giữa chừng được"><Button variant="secondary" onClick={() => setPlacement(true)}>Open the test</Button></Row>
+        <Row label="Always show Vietnamese" hint="Nên tắt: phải bấm mới thấy nghĩa thì đỡ quen dịch trong đầu"><Switch label="Always show Vietnamese" on={settings.showVietnamese} onChange={(v) => updateSettings({ showVietnamese: v })} /></Row>
+        <Row label="Dark mode"><Switch label="Dark mode" on={settings.darkMode} onChange={(v) => updateSettings({ darkMode: v })} /></Row>
+        <Row label="Study reminder" hint="Tải file lịch rồi mở bằng Google Calendar hoặc lịch iPhone để được nhắc">
+          <div className="flex items-center gap-2"><input type="time" aria-label="Study reminder" value={settings.studyReminderTime} onChange={(e) => updateSettings({ studyReminderTime: e.target.value })} className={`${field} !mt-0 !w-36`} /><Button variant="secondary" onClick={() => downloadIcsFile(generateStudyIcs(settings.studyReminderTime, progress.startDate))}><CalendarPlus className="size-4" /> Get calendar file</Button></div>
         </Row>
       </Group>
 
-      <Group title="Sao lưu" note="Dữ liệu học nằm trong trình duyệt này. Xóa dữ liệu trình duyệt là mất, nên tải một bản về mỗi tuần.">
-        <Row label="Tải bản sao lưu" hint="Tiến độ, từ vựng, sổ lỗi, điểm thi. Không kèm API key và audio"><Button variant="secondary" onClick={exportBackupJson}><Download className="size-4" /> Tải về</Button></Row>
-        <Row label="Khôi phục từ file" hint="Dữ liệu trong file sẽ thay dữ liệu đang có">
-          <input ref={input} type="file" accept=".json,application/json" className="sr-only" tabIndex={-1} aria-label="File sao lưu" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; setRestoreError(''); if (f) f.text().then((text) => setPending({ name: f.name, text }), () => setRestoreError('Không đọc được file này.')); }} />
-          <Button variant="secondary" onClick={() => input.current?.click()}><Upload className="size-4" /> Chọn file</Button>
+      <Group title="Backup" note="Dữ liệu học nằm trong trình duyệt này. Xóa dữ liệu trình duyệt là mất, nên tải một bản về mỗi tuần.">
+        <Row label="Download a backup" hint="Tiến độ, từ vựng, sổ lỗi, điểm thi. Không kèm API key và audio"><Button variant="secondary" onClick={exportBackupJson}><Download className="size-4" /> Download</Button></Row>
+        <Row label="Restore from a file" hint="Dữ liệu trong file sẽ thay dữ liệu đang có">
+          <input ref={input} type="file" accept=".json,application/json" className="sr-only" tabIndex={-1} aria-label="Backup file" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; setRestoreError(''); if (f) f.text().then((text) => setPending({ name: f.name, text }), () => setRestoreError('Không đọc được file này.')); }} />
+          <Button variant="secondary" onClick={() => input.current?.click()}><Upload className="size-4" /> Choose file</Button>
         </Row>
         {restoreError && <p role="alert" className="px-4 pb-3 text-pen sm:px-5">{restoreError}</p>}
       </Group>
 
-      <Group title="Gói audio và đề" note="Mỗi máy nhập một lần. File không gửi đi đâu.">
-        {all.length === 0 && <Row label="Chưa có gói nào">{null}</Row>}
-        {packs.map((p) => <PackLine key={p.id} id={p.id} title={p.title} detail={`Luyện nghe, ${p.tracks.length} bài`} />)}
-        {exams.map((p) => <PackLine key={p.id} id={p.id} title={p.title} detail={`${(p.tests?.length ?? 0) + (p.papers?.length ?? 0)} đề`} />)}
-        {all.map((p) => p.format === 'ielts-audio-pack' && <PackLine key={p.id} id={p.id} title={p.title} detail={`Nghe thêm khi mất mạng, ${p.tracks.length} bài`} />)}
-        <div className="px-4 pb-1 pt-4 sm:px-5"><PackImport label="Nhập gói" variant="secondary" /></div>
+      <Group title="Audio and test packs" note="Mỗi máy nhập một lần. File không gửi đi đâu.">
+        {all.length === 0 && <Row label="No packs yet">{null}</Row>}
+        {packs.map((p) => <PackLine key={p.id} id={p.id} title={p.title} detail={`Listening, ${p.tracks.length} tracks`} />)}
+        {exams.map((p) => <PackLine key={p.id} id={p.id} title={p.title} detail={`${(p.tests?.length ?? 0) + (p.papers?.length ?? 0)} tests`} />)}
+        {all.map((p) => p.format === 'ielts-audio-pack' && <PackLine key={p.id} id={p.id} title={p.title} detail={`Extra listening, works offline, ${p.tracks.length} tracks`} />)}
+        <div className="px-4 pb-1 pt-4 sm:px-5"><PackImport label="Import packs" variant="secondary" /></div>
       </Group>
 
-      <Group title="AI chấm bài" note="Dùng để chấm bài viết và dịch đoạn bôi đen. Key chỉ lưu trên máy này.">
+      <Group title="AI marking" note="Dùng để chấm bài viết và dịch đoạn bôi đen. Key chỉ lưu trên máy này.">
         <div className="space-y-4 p-4 sm:p-5">
           <label className="block font-medium">Gemini API key<input type="password" autoComplete="off" value={settings.geminiApiKey} onChange={(e) => updateSettings({ geminiApiKey: e.target.value })} className={field} /></label>
           <label className="block font-medium">Model<select value={settings.geminiModel} onChange={(e) => updateSettings({ geminiModel: e.target.value })} className={field}>{modelIds.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}</select></label>
-          <div className="flex flex-wrap items-center gap-3"><Button size="sm" variant="secondary" disabled={!settings.geminiApiKey} onClick={() => void loadModels()}>Tải danh sách model</Button><span aria-live="polite" className="text-sm text-muted">{modelNote}</span></div>
+          <div className="flex flex-wrap items-center gap-3"><Button size="sm" variant="secondary" disabled={!settings.geminiApiKey} onClick={() => void loadModels()}>Load models</Button><span aria-live="polite" className="text-sm text-muted">{modelNote}</span></div>
         </div>
       </Group>
 
-      <Group title="Đồng bộ nhiều máy" note="Không bắt buộc. Cần một dự án Supabase đã chạy file schema.sql. Chạy thêm schema-v2.sql thì đồng bộ cả bài viết, nhật ký học và nghe thêm. Câu trả lời từng bài và file ghi âm chỉ ở máy này; đổi máy thì dùng Sao lưu.">
+      <Group title="Sync devices" note="Không bắt buộc. Cần một dự án Supabase đã chạy file schema.sql. Chạy thêm schema-v2.sql thì đồng bộ cả bài viết, nhật ký học và nghe thêm. Câu trả lời từng bài và file ghi âm chỉ ở máy này; đổi máy thì dùng Backup.">
         <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
           <label className="font-medium">Project URL<input value={settings.supabaseUrl} onChange={(e) => updateSettings({ supabaseUrl: e.target.value })} placeholder="https://xxxx.supabase.co" className={field} /></label>
           <label className="font-medium">Anon key<input type="password" autoComplete="off" value={settings.supabaseAnonKey} onChange={(e) => updateSettings({ supabaseAnonKey: e.target.value })} className={field} /></label>
-          <label className="font-medium">Mã đồng bộ<input value={settings.syncCode} onChange={(e) => updateSettings({ syncCode: e.target.value })} className={field} /></label>
-          <div className="flex flex-wrap items-end gap-3"><Button variant="secondary" disabled={!settings.supabaseUrl || !settings.supabaseAnonKey || syncStatus === 'syncing'} onClick={() => void syncNow()}><RefreshCw className={`size-4 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} /> Đồng bộ ngay</Button></div>
+          <label className="font-medium">Sync code<input value={settings.syncCode} onChange={(e) => updateSettings({ syncCode: e.target.value })} className={field} /></label>
+          <div className="flex flex-wrap items-end gap-3"><Button variant="secondary" disabled={!settings.supabaseUrl || !settings.supabaseAnonKey || syncStatus === 'syncing'} onClick={() => void syncNow()}><RefreshCw className={`size-4 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} /> Sync now</Button></div>
           {lastSyncMessage && <p aria-live="polite" className={`text-sm sm:col-span-2 ${syncStatus === 'error' ? 'text-pen' : 'text-muted'}`}>{lastSyncMessage}</p>}
         </div>
       </Group>
 
       {Object.keys(translationCache).length > 0 && (
-        <Group title="Đoạn đã dịch"><details><summary className="flex min-h-13 items-center px-4 font-medium text-brand sm:px-5">Xem {Object.keys(translationCache).length} đoạn</summary><ul className="max-h-80 divide-y divide-line overflow-y-auto border-t border-line">{Object.values(translationCache).map((c) => <li key={c.normalizedKey} className="px-4 py-2.5 sm:px-5"><p className="font-medium">{c.originalText}</p><p className="text-muted">{c.translation}</p></li>)}</ul></details></Group>
+        <Group title="Saved translations"><details><summary className="flex min-h-13 items-center px-4 font-medium text-brand sm:px-5">Show {Object.keys(translationCache).length}</summary><ul className="max-h-80 divide-y divide-line overflow-y-auto border-t border-line">{Object.values(translationCache).map((c) => <li key={c.normalizedKey} className="px-4 py-2.5 sm:px-5"><p className="font-medium">{c.originalText}</p><p className="text-muted">{c.translation}</p></li>)}</ul></details></Group>
       )}
 
       {pending && (
-        <Dialog title="Khôi phục bản sao lưu?" onClose={() => setPending(null)}>
+        <Dialog title="Restore this backup?" onClose={() => setPending(null)}>
           <p>Dữ liệu trong {pending.name} sẽ thay tiến độ, từ vựng, sổ lỗi và điểm thi đang có trên máy này. Nếu chưa chắc, tải bản sao lưu hiện tại trước.</p>
-          <div className="mt-5 flex flex-wrap justify-end gap-2"><Button variant="secondary" onClick={exportBackupJson}>Sao lưu hiện tại</Button><Button onClick={restore}>Khôi phục</Button></div>
+          <div className="mt-5 flex flex-wrap justify-end gap-2"><Button variant="secondary" onClick={exportBackupJson}>Back up first</Button><Button onClick={restore}>Restore</Button></div>
         </Dialog>
       )}
     </div>
@@ -120,5 +120,5 @@ export const SettingsView: React.FC = () => {
 };
 
 const PackLine: React.FC<{ id: string; title: string; detail: string }> = ({ id, title, detail }) => (
-  <Row label={title} hint={detail}><Button size="sm" variant="danger" onClick={() => { if (window.confirm(`Xóa ${title} khỏi trình duyệt này? File gốc và tiến độ vẫn còn.`)) void deletePack(id); }}>Xóa</Button></Row>
+  <Row label={title} hint={detail}><Button size="sm" variant="danger" onClick={() => { if (window.confirm(`Xóa ${title} khỏi trình duyệt này? File gốc và tiến độ vẫn còn.`)) void deletePack(id); }}>Delete</Button></Row>
 );

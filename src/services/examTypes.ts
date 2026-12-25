@@ -5,20 +5,20 @@ import { MOCK_WEEKS } from './weekPlan';
 
 export type QuestionType = 'gap' | 'tfng' | 'ynng' | 'heading' | 'matching' | 'choice' | 'map' | 'letter' | 'other';
 export const TYPE_LABEL: Record<QuestionType, string> = {
-  gap: 'Điền từ', tfng: 'True, False, Not Given', ynng: 'Yes, No, Not Given', heading: 'Chọn tiêu đề đoạn',
-  matching: 'Nối thông tin', choice: 'Trắc nghiệm', map: 'Bản đồ, sơ đồ', letter: 'Chọn chữ cái', other: 'Dạng khác',
+  gap: 'Gap fill', tfng: 'True, False, Not Given', ynng: 'Yes, No, Not Given', heading: 'Matching headings',
+  matching: 'Matching information', choice: 'Multiple choice', map: 'Maps and plans', letter: 'Choose a letter', other: 'Other types',
 };
 /** Một câu nhắc cách làm cho từng dạng, hiện khi đó là dạng yếu nhất. */
 export const TYPE_TIP: Record<QuestionType, string> = {
-  gap: 'Trước khi nghe hoặc đọc, đoán xem chỗ trống cần loại từ gì, số ít hay số nhiều.',
-  tfng: 'FALSE là bài nói ngược lại. NOT GIVEN là bài không hề nói. Tìm đúng câu trong bài rồi mới chọn.',
-  ynng: 'Hỏi ý kiến người viết, không hỏi sự thật. NO là người viết nói ngược lại.',
-  heading: 'Đọc câu đầu và câu cuối của đoạn, chọn tiêu đề bao được cả đoạn chứ không chỉ một chi tiết.',
-  matching: 'Gạch tên riêng và từ khóa trong câu hỏi, câu trong bài gần như luôn dùng từ khác.',
-  choice: 'Nghe hoặc đọc hết ý rồi mới chọn. Lựa chọn dùng lại đúng từ trong bài thường là bẫy.',
-  map: 'Tìm điểm xuất phát và hướng Bắc trước, rồi đi theo lời tả.',
-  letter: 'Tìm bằng chứng cho lựa chọn đúng và lý do loại từng lựa chọn sai.',
-  other: 'Đọc kỹ yêu cầu của đề trước khi trả lời.',
+  gap: 'Before you start, guess the type of word for each gap: noun or verb, singular or plural.',
+  tfng: 'FALSE means the text says the opposite. NOT GIVEN means the text does not say. Find the sentence first.',
+  ynng: 'These ask for the opinion of the writer, not facts. NO means the writer says the opposite.',
+  heading: 'Read the first and last sentences. Choose the heading for the whole paragraph, not one detail.',
+  matching: 'Underline names and key words. The text almost always uses different words.',
+  choice: 'Get the full idea before you choose. An option with the same words as the text is often a trap.',
+  map: 'Find the starting point and north first, then follow the directions.',
+  letter: 'Find proof for the right option and a reason to reject each wrong one.',
+  other: 'Read the instructions carefully before you answer.',
 };
 
 const ROMAN = /^(x{0,1})(ix|iv|v?i{0,3})$/;
@@ -88,10 +88,10 @@ export const weakestType = (stats: TypeStat[]): TypeStat | null => stats.find((s
 export interface ExamTarget { packId: string; testId: string; skill: 'Listening' | 'Reading'; /** 0 là cả đề. */ scope: number; label: string; purpose?: 'focus' | 'mock' }
 /** Cam 19 và 20 để dành cho các tuần thi thử, làm trước thì điểm thi thử không còn đúng. */
 export const isReserved = (packId: string): boolean => /cam(19|20)$/.test(packId);
-const SHORT: Record<'Listening' | 'Reading', string> = { Listening: 'Nghe', Reading: 'Đọc' };
+const SHORT: Record<'Listening' | 'Reading', string> = { Listening: 'Listening', Reading: 'Reading' };
 
 const label = (pack: ExamPack, test: ExamPackTest, skill: 'Listening' | 'Reading', scope: number) =>
-  `${pack.title.replace(/^Cambridge IELTS /, 'Cam ')} ${test.title}, ${SHORT[skill]}${scope ? ` phần ${scope}` : ' cả đề'}`;
+  `${pack.title.replace(/^Cambridge IELTS /, 'Cam ')} ${test.title}, ${SHORT[skill]}${scope ? `, part ${scope}` : ', full test'}`;
 const packNo = (p: ExamPack) => Number(/(\d+)$/.exec(p.id)?.[1] ?? 0);
 
 export function mockTarget(week: number, skill: 'Listening' | 'Reading', exams: ExamPack[]): ExamTarget | null {

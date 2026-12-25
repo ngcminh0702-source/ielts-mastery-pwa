@@ -1,3 +1,4 @@
+import { en, enOptions } from '../../services/en';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Volume2, X } from 'lucide-react';
 import type { DuolingoExercise } from '../../data/duolingoPath';
@@ -78,32 +79,33 @@ export const ExercisePanel: React.FC<Props> = ({ exercise: ex, salt, onAnswer, o
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  const shownOptions = enOptions(ex.options ?? []);
   const answerText = ex.targetSentence ?? ex.acceptedAnswers?.[0] ?? (ex.options && ex.correctIndex !== undefined ? ex.options[ex.correctIndex] : '');
 
   return (
     <div>
-      <h2 className="text-xl font-semibold leading-snug text-balance">{ex.prompt}</h2>
+      <h2 className="text-xl font-semibold leading-snug text-balance">{en(ex.prompt)}</h2>
 
       {ex.kind === 'listen' && ex.audioText && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Button onClick={() => speak(ex.audioText!, { rate })}>
-            <Volume2 className="size-5" /> Nghe câu này
+            <Volume2 className="size-5" /> Play
           </Button>
-          <div className="flex items-center gap-1" role="group" aria-label="Tốc độ đọc">
+          <div className="flex items-center gap-1" role="group" aria-label="Speed">
             {[0.8, 1, 1.15].map((r) => (
               <Button key={r} size="sm" variant={rate === r ? 'secondary' : 'quiet'} aria-pressed={rate === r} onClick={() => setRate(r)}>
-                {String(r).replace('.', ',')}x
+                {String(r)}x
               </Button>
             ))}
           </div>
-          <span className="text-sm text-muted">Giọng máy</span>
+          <span className="text-sm text-muted">Computer voice</span>
         </div>
       )}
 
       {ex.sentenceWithBlank && <p className="mt-4 text-lg leading-relaxed">{ex.sentenceWithBlank}</p>}
 
       {isChoice(ex) && (
-        <div className="mt-5 grid gap-2.5" role="radiogroup" aria-label={ex.prompt}>
+        <div className="mt-5 grid gap-2.5" role="radiogroup" aria-label={en(ex.prompt)}>
           {order.map((originalIdx, shownIdx) => {
             const isRight = locked && originalIdx === ex.correctIndex;
             const isWrongPick = locked && picked === originalIdx && !isRight;
@@ -127,7 +129,7 @@ export const ExercisePanel: React.FC<Props> = ({ exercise: ex, salt, onAnswer, o
                 <span className="grid size-7 shrink-0 place-items-center rounded-md border border-current text-sm font-semibold text-muted">
                   {isRight ? <Check className="size-4 text-ok" /> : isWrongPick ? <X className="size-4 text-pen" /> : shownIdx + 1}
                 </span>
-                {ex.options![originalIdx]}
+                {shownOptions[originalIdx]}
               </button>
             );
           })}
@@ -140,8 +142,8 @@ export const ExercisePanel: React.FC<Props> = ({ exercise: ex, salt, onAnswer, o
           value={typed}
           disabled={locked}
           onChange={(e) => setTyped(e.target.value)}
-          aria-label="Đáp án của bạn"
-          placeholder="Gõ đáp án"
+          aria-label="Your answer"
+          placeholder="Type your answer"
           autoCapitalize="none"
           autoCorrect="off"
           autoComplete="off"
@@ -154,7 +156,7 @@ export const ExercisePanel: React.FC<Props> = ({ exercise: ex, salt, onAnswer, o
       {ex.kind === 'order' && (
         <div className="mt-5 space-y-4">
           <div className="flex min-h-16 flex-wrap items-center gap-2 rounded-lg border-2 border-dashed border-line p-3">
-            {tiles.length === 0 && <span className="text-sm text-muted">Bấm các từ bên dưới theo đúng thứ tự</span>}
+            {tiles.length === 0 && <span className="text-sm text-muted">Press the words below in the right order</span>}
             {tiles.map((t) => (
               <button key={t.id} type="button" disabled={locked} onClick={() => setTiles((p) => p.filter((x) => x.id !== t.id))} className="min-h-11 rounded-lg bg-brand px-3 font-medium text-on-brand">
                 {t.word}
@@ -177,9 +179,9 @@ export const ExercisePanel: React.FC<Props> = ({ exercise: ex, salt, onAnswer, o
       <div aria-live="polite">
         {locked && (
           <div className={`mt-6 rounded-lg p-4 ${result ? 'bg-ok-soft' : 'bg-pen-soft'}`}>
-            <p className={`font-semibold ${result ? 'text-ok' : 'text-pen'}`}>{result ? 'Đúng rồi' : 'Chưa đúng'}</p>
-            {!result && answerText && <p className="mt-1">Đáp án: <strong>{answerText}</strong></p>}
-            {ex.kind === 'listen' && ex.audioText && <p className="mt-1">Câu vừa đọc: “{ex.audioText}”</p>}
+            <p className={`font-semibold ${result ? 'text-ok' : 'text-pen'}`}>{result ? 'Correct' : 'Not correct'}</p>
+            {!result && answerText && <p className="mt-1">Answer: <strong>{ex.options && ex.correctIndex !== undefined && answerText === ex.options[ex.correctIndex] ? shownOptions[ex.correctIndex] : answerText}</strong></p>}
+            {ex.kind === 'listen' && ex.audioText && <p className="mt-1">You heard: “{ex.audioText}”</p>}
             {ex.explanation && <p className="mt-1 text-sm leading-relaxed">{ex.explanation}</p>}
           </div>
         )}
@@ -192,8 +194,8 @@ export const ExercisePanel: React.FC<Props> = ({ exercise: ex, salt, onAnswer, o
           </button>
         ) : (
           <>
-            {onSkip && <Button variant="quiet" size="lg" onClick={onSkip}>Để sau</Button>}
-            <Button size="lg" disabled={!ready} onClick={check} className="flex-1 sm:flex-none sm:px-8">Kiểm tra</Button>
+            {onSkip && <Button variant="quiet" size="lg" onClick={onSkip}>Later</Button>}
+            <Button size="lg" disabled={!ready} onClick={check} className="flex-1 sm:flex-none sm:px-8">Check</Button>
           </>
         )}
       </div>

@@ -318,7 +318,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (run !== syncRun.current) return;
 
       setSyncStatus('synced');
-      setLastSyncMessage(`Đã đồng bộ 2 chiều lúc ${new Date().toLocaleTimeString('vi-VN')}${study === 'missing-table' ? '. Bài viết, nhật ký học và nghe thêm chưa đồng bộ: dự án Supabase cần chạy thêm file schema-v2.sql' : ''}`);
+      setLastSyncMessage(`Đã đồng bộ 2 chiều lúc ${new Date().toLocaleTimeString('en-GB')}${study === 'missing-table' ? '. Bài viết, nhật ký học và nghe thêm chưa đồng bộ: dự án Supabase cần chạy thêm file schema-v2.sql' : ''}`);
     } catch (err) {
       if (run !== syncRun.current) return;
       setSyncStatus('error');

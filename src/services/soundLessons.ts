@@ -19,7 +19,7 @@ export const loadSounds = (): Promise<SoundLesson[]> => {
 };
 
 /** Tên các bài, để lịch học ghi được tên mà không phải tải cả bộ câu. */
-export const SOUND_TITLES = ['Phụ âm dính vào nguyên âm', 'Nghe số: -teen hay -ty', 'Từ to đọc rất nhẹ', "Will rút còn 'll", 'Of, a, and bị đọc lướt', 'Đuôi -s và -es', "Can và can't", 'Đánh vần tên, email, mã số', 'T và d cuối từ bị nuốt', 'Đuôi -ed', 'And, as, than trong câu so sánh', 'Từ nào mang ý chính thì đọc mạnh', 'Gonna, wanna, gotta, lemme', 'Used to và supposed to', 'Have, has, had bị rút ngắn', 'Did you thành didja', 'H trong he, him, her biến mất', 'T giữa hai nguyên âm nghe như d', 'Hai âm giống nhau đọc làm một', 'Nguyên âm gặp nguyên âm', 'Was, were, are đọc nhẹ', 'For, from, but, that', 'Nhấn lạ là có ý', 'Trộn tất cả ở tốc độ thường'];
+export const SOUND_TITLES = ["Consonant to vowel links", "Numbers: -teen or -ty", "Small words are very weak", "Will becomes 'll", "Of, a, and are weak", "Endings -s and -es", "Can and can't", "Spelling names, emails, codes", "Final t and d disappear", "The -ed ending", "And, as, than in comparisons", "Main words are strong", "Gonna, wanna, gotta, lemme", "Used to and supposed to", "Have, has, had get short", "Did you becomes didja", "H disappears in he, him, her", "T between vowels sounds like d", "Two same sounds become one", "Vowel to vowel links", "Was, were, are are weak", "For, from, but, that", "Unusual stress has a meaning", "Everything at normal speed"];
 export const SOUND_MINUTES = 6;
 export const SOUND_WEEKS = 12;
 /** Tuần 1 đến 12, ngày 1 và ngày 4. */

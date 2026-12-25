@@ -13,7 +13,7 @@ import { useRecorder } from '../lesson/OutputPanels';
 import { Button, Meter } from '../ui';
 import { useClipPlayer, type ClipPlayer } from './useClipPlayer';
 
-const STEPS = ['Bắt ý', 'Chép câu', 'Xem chữ', 'Nói theo'];
+const STEPS = ['Main idea', 'Write', 'Read', 'Speak'];
 const RATES = [0.75, 0.9, 1];
 type MissReason = 'word' | 'link';
 
@@ -47,12 +47,12 @@ export const ClipSession: React.FC<{ target: ClipRef; relisten?: boolean; onClos
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Luyện nghe ${pack.title}`} className="fixed inset-0 z-50 overflow-y-auto bg-paper">
+    <div role="dialog" aria-modal="true" aria-label={`Listening: ${pack.title}`} className="fixed inset-0 z-50 overflow-y-auto bg-paper">
       <div ref={top} />
       <header className="sticky top-0 z-10 border-b border-line bg-surface pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-16 max-w-3xl items-center gap-3 px-4">
-          <button type="button" onClick={onClose} aria-label="Đóng" className="grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-brand-soft"><X className="size-5" /></button>
-          {relisten ? <p className="font-semibold">Nghe lại đoạn hôm trước</p> : (
+          <button type="button" onClick={onClose} aria-label="Close" className="grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-brand-soft"><X className="size-5" /></button>
+          {relisten ? <p className="font-semibold">Listen again</p> : (
             <ol className="flex flex-1 gap-1.5">
               {STEPS.map((s, i) => (
                 <li key={s} aria-current={i === step && !finished ? 'step' : undefined} className="flex-1">
@@ -66,14 +66,14 @@ export const ClipSession: React.FC<{ target: ClipRef; relisten?: boolean; onClos
       </header>
       <main className="mx-auto max-w-3xl px-3 py-5 sm:px-4 sm:py-8">
         {player.status === 'missing' ? (
-          <div className="rounded-xl border border-line bg-surface p-6"><h2 className="text-xl font-bold">Không mở được audio của đoạn này</h2><p className="mt-2 text-muted">Trình duyệt có thể đã dọn bộ nhớ. Nhập lại gói {pack.title} là nghe tiếp được, tiến độ vẫn còn.</p><Button className="mt-5" onClick={onClose}>Quay lại</Button></div>
+          <div className="rounded-xl border border-line bg-surface p-6"><h2 className="text-xl font-bold">This audio did not open</h2><p className="mt-2 text-muted">Trình duyệt có thể đã dọn bộ nhớ. Nhập lại gói {pack.title} là nghe tiếp được, tiến độ vẫn còn.</p><Button className="mt-5" onClick={onClose}>Go back</Button></div>
         ) : finished ? (
           <div className="notebook rounded-xl border border-line px-6 py-10 sm:px-12">
-            <h2 className="text-3xl font-bold text-balance">{relisten ? 'Nghe lại xong' : `Nghe được ${total ? Math.round((heard / total) * 100) : 0}% số từ`}</h2>
-            <p className="mt-3 max-w-prose text-lg leading-relaxed">{relisten ? 'Lần này thấy dễ hơn hôm trước là não đang bắt nhịp được rồi.' : 'Mai web sẽ mở lại đúng đoạn này để nghe thêm một lần.'}</p>
+            <h2 className="text-3xl font-bold text-balance">{relisten ? 'Done' : `You heard ${total ? Math.round((heard / total) * 100) : 0}% of the words`}</h2>
+            <p className="mt-3 max-w-prose text-lg leading-relaxed">{relisten ? 'If it felt easier than last time, your ears are getting faster.' : 'You will hear this part again tomorrow.'}</p>
             <div className="mt-7 flex flex-wrap gap-2">
-              {onNext && <Button size="lg" onClick={onNext}>Đoạn tiếp theo</Button>}
-              <Button size="lg" variant={onNext ? 'secondary' : 'primary'} onClick={onClose}>Nghỉ ở đây</Button>
+              {onNext && <Button size="lg" onClick={onNext}>Next part</Button>}
+              <Button size="lg" variant={onNext ? 'secondary' : 'primary'} onClick={onClose}>Stop here</Button>
             </div>
           </div>
         ) : (
@@ -91,18 +91,18 @@ export const ClipSession: React.FC<{ target: ClipRef; relisten?: boolean; onClos
 };
 
 const Speed: React.FC<{ player: ClipPlayer }> = ({ player }) => (
-  <div className="flex items-center" role="group" aria-label="Tốc độ">
-    {RATES.map((r) => <Button key={r} size="sm" variant={player.rate === r ? 'secondary' : 'quiet'} aria-pressed={player.rate === r} onClick={() => player.setRate(r)}>{String(r).replace('.', ',')}x</Button>)}
+  <div className="flex items-center" role="group" aria-label="Speed">
+    {RATES.map((r) => <Button key={r} size="sm" variant={player.rate === r ? 'secondary' : 'quiet'} aria-pressed={player.rate === r} onClick={() => player.setRate(r)}>{String(r)}x</Button>)}
   </div>
 );
 
 const PlayRange: React.FC<{ player: ClipPlayer; start: number; end: number; label: string; onEnd?: () => void }> = ({ player, start, end, label, onEnd }) => (
   <div className="flex flex-wrap items-center gap-3">
     <Button size="lg" disabled={player.status !== 'ready'} onClick={() => (player.playing ? player.stop() : player.play(start, end, onEnd))}>
-      {player.playing ? <Pause className="size-5" /> : <Play className="size-5" />} {player.status === 'loading' ? 'Đang mở audio' : player.playing ? 'Dừng' : label}
+      {player.playing ? <Pause className="size-5" /> : <Play className="size-5" />} {player.status === 'loading' ? 'Loading audio' : player.playing ? 'Stop' : label}
     </Button>
     <Speed player={player} />
-    <Meter value={player.position * 100} label="Vị trí đang nghe" className="w-full" />
+    <Meter value={player.position * 100} label="Audio position" className="w-full" />
   </div>
 );
 
@@ -115,8 +115,8 @@ const Gist: React.FC<{ target: ClipRef; player: ClipPlayer; relisten: boolean; o
   const toggle = (w: string) => setPicked((p) => { const n = new Set(p); if (!n.delete(w)) n.add(w); return n; });
   return (
     <div className="space-y-6">
-      <div><h2 className="text-2xl font-bold text-balance">Nghe cả đoạn, đừng dịch</h2><p className="mt-2 max-w-prose leading-relaxed text-muted">Nhắm mắt nghe một lượt, sót cũng kệ. Sau đó chọn những từ có trong đoạn.</p></div>
-      <PlayRange player={player} start={target.clip.start} end={target.clip.end} label={plays ? 'Nghe lại' : 'Nghe'} onEnd={() => setPlays((n) => n + 1)} />
+      <div><h2 className="text-2xl font-bold text-balance">Listen to it all. Do not translate.</h2><p className="mt-2 max-w-prose leading-relaxed text-muted">Close your eyes and listen once. It is fine to miss some words. Then choose the words you heard.</p></div>
+      <PlayRange player={player} start={target.clip.start} end={target.clip.end} label={plays ? 'Play again' : 'Play'} onEnd={() => setPlays((n) => n + 1)} />
       {plays > 0 && (
         <>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -127,8 +127,8 @@ const Gist: React.FC<{ target: ClipRef; player: ClipPlayer; relisten: boolean; o
             })}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p aria-live="polite" className="font-medium">{checked ? `Đúng ${right}/${words.length}. Từ có trong đoạn được tô xanh.` : ''}</p>
-            {checked ? <Button size="lg" onClick={onDone}>{relisten ? 'Xong' : 'Sang bước chép câu'}</Button> : <Button size="lg" onClick={() => setChecked(true)}>Kiểm tra</Button>}
+            <p aria-live="polite" className="font-medium">{checked ? `${right}/${words.length} correct. Words from the audio are green.` : ''}</p>
+            {checked ? <Button size="lg" onClick={onDone}>{relisten ? 'Done' : 'Next: write'}</Button> : <Button size="lg" onClick={() => setChecked(true)}>Check</Button>}
           </div>
         </>
       )}
@@ -145,8 +145,8 @@ const Questions: React.FC<{ list: PackQuestion[]; target: ClipRef; player: ClipP
   const set = (i: number, v: string) => setAnswers((p) => ({ ...p, [i]: v }));
   return (
     <div className="space-y-6">
-      <div><h2 className="text-2xl font-bold text-balance">Đọc câu hỏi rồi nghe</h2><p className="mt-2 max-w-prose leading-relaxed text-muted">Lướt qua {list.length} câu dưới đây trước, sau đó mới bấm nghe. Không cần hiểu hết cả đoạn.</p></div>
-      <PlayRange player={player} start={target.clip.start} end={target.clip.end} label="Nghe" />
+      <div><h2 className="text-2xl font-bold text-balance">Read the questions, then listen</h2><p className="mt-2 max-w-prose leading-relaxed text-muted">Read the {list.length} questions first, then press play. You do not need to understand everything.</p></div>
+      <PlayRange player={player} start={target.clip.start} end={target.clip.end} label="Play" />
       <ol className="space-y-6">
         {list.map((q, i) => {
           const ok = isRight(q, i);
@@ -166,13 +166,13 @@ const Questions: React.FC<{ list: PackQuestion[]; target: ClipRef; player: ClipP
                 </fieldset>
               ) : (
                 <label className="block font-semibold leading-loose">{i + 1}. {before}
-                  <input value={answers[i] ?? ''} disabled={checked} onChange={(e) => set(i, e.target.value)} aria-label={`Câu ${i + 1}`} autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} className={`mx-1 h-11 w-40 max-w-full rounded-lg border-2 bg-surface px-3 font-normal focus:border-brand focus:outline-none ${checked ? (ok ? 'border-ok bg-ok-soft' : 'border-pen bg-pen-soft') : 'border-line'}`} />{after}
+                  <input value={answers[i] ?? ''} disabled={checked} onChange={(e) => set(i, e.target.value)} aria-label={`Question ${i + 1}`} autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} className={`mx-1 h-11 w-40 max-w-full rounded-lg border-2 bg-surface px-3 font-normal focus:border-brand focus:outline-none ${checked ? (ok ? 'border-ok bg-ok-soft' : 'border-pen bg-pen-soft') : 'border-line'}`} />{after}
                 </label>
               )}
               {checked && (
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <p className="min-w-0 flex-1 basis-60 text-sm"><span className={`font-semibold ${ok ? 'text-ok' : 'text-pen'}`}>{ok ? 'Đúng.' : `Đáp án: ${q.answer}.`}</span> {q.vi}</p>
-                  <Button size="sm" variant="secondary" disabled={player.status !== 'ready'} onClick={() => { const s = target.track.sentences[q.sentence]; void player.play(Math.max(0, s.start - 0.12), s.end + 0.15); }}><Play className="size-4" /> Nghe chỗ này</Button>
+                  <p className="min-w-0 flex-1 basis-60 text-sm"><span className={`font-semibold ${ok ? 'text-ok' : 'text-pen'}`}>{ok ? 'Correct.' : `Answer: ${q.answer}.`}</span> {q.vi}</p>
+                  <Button size="sm" variant="secondary" disabled={player.status !== 'ready'} onClick={() => { const s = target.track.sentences[q.sentence]; void player.play(Math.max(0, s.start - 0.12), s.end + 0.15); }}><Play className="size-4" /> Play this part</Button>
                 </div>
               )}
             </li>
@@ -180,8 +180,8 @@ const Questions: React.FC<{ list: PackQuestion[]; target: ClipRef; player: ClipP
         })}
       </ol>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p aria-live="polite" className="font-medium">{checked ? `Đúng ${right}/${list.length}` : ''}</p>
-        {checked ? <Button size="lg" onClick={onDone}>Sang bước chép câu</Button> : <Button size="lg" onClick={() => { player.stop(); setChecked(true); }}>Kiểm tra</Button>}
+        <p aria-live="polite" className="font-medium">{checked ? `${right}/${list.length} correct` : ''}</p>
+        {checked ? <Button size="lg" onClick={onDone}>Next: write</Button> : <Button size="lg" onClick={() => { player.stop(); setChecked(true); }}>Check</Button>}
       </div>
     </div>
   );
@@ -195,7 +195,7 @@ export const Marks: React.FC<{ result: DictationResult }> = ({ result }) => (
   </p>
 );
 
-export const Dictation: React.FC<{ sentences: PackSentence[]; player: ClipPlayer; onDone: (r: Record<number, DictationResult>) => void; doneLabel?: string }> = ({ sentences, player, onDone, doneLabel = 'Xem lời thoại' }) => {
+export const Dictation: React.FC<{ sentences: PackSentence[]; player: ClipPlayer; onDone: (r: Record<number, DictationResult>) => void; doneLabel?: string }> = ({ sentences, player, onDone, doneLabel = 'See the script' }) => {
   const [i, setI] = useState(0);
   const [text, setText] = useState('');
   const [results, setResults] = useState<Record<number, DictationResult>>({});
@@ -215,12 +215,12 @@ export const Dictation: React.FC<{ sentences: PackSentence[]; player: ClipPlayer
   const next = () => { if (i + 1 < sentences.length) { setI(i + 1); setText(''); } else onDone(results); };
   return (
     <div className="space-y-6">
-      <div><h2 className="text-2xl font-bold">Chép lại câu vừa nghe</h2><p className="mt-2 text-muted">Câu {i + 1}/{sentences.length}. Nghe mấy lần cũng được, chỗ nào không ra thì bỏ trống.</p></div>
-      <PlayRange player={player} start={Math.max(0, s.start - 0.12)} end={s.end + 0.15} label="Nghe câu này" />
+      <div><h2 className="text-2xl font-bold">Write what you hear</h2><p className="mt-2 text-muted">Sentence {i + 1}/{sentences.length}. Play it as many times as you like. Leave a gap for words you miss.</p></div>
+      <PlayRange player={player} start={Math.max(0, s.start - 0.12)} end={s.end + 0.15} label="Play" />
       <form onSubmit={submit} className="space-y-4">
-        <input ref={input} value={text} onChange={(e) => setText(e.target.value)} disabled={!!result} aria-label="Câu bạn nghe được" placeholder="Gõ những gì nghe được" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} className="min-h-13 w-full rounded-lg border-2 border-line bg-surface px-4 text-lg focus:border-brand focus:outline-none" />
-        <div aria-live="polite">{result && <div className="space-y-1"><Marks result={result} /><p className="text-sm text-muted">Nghe được {result.heard}/{result.total} từ{result.marks.some((m) => m.mark === 'near') ? '. Từ tô vàng là nghe đúng, gõ sai một chữ' : ''}</p></div>}</div>
-        <div className="flex justify-end">{result ? <Button size="lg" onClick={next} autoFocus>{i + 1 < sentences.length ? 'Câu tiếp' : doneLabel}</Button> : <Button size="lg" type="submit">So với bản gốc</Button>}</div>
+        <input ref={input} value={text} onChange={(e) => setText(e.target.value)} disabled={!!result} aria-label="The sentence you heard" placeholder="Type what you hear" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} className="min-h-13 w-full rounded-lg border-2 border-line bg-surface px-4 text-lg focus:border-brand focus:outline-none" />
+        <div aria-live="polite">{result && <div className="space-y-1"><Marks result={result} /><p className="text-sm text-muted">{result.heard}/{result.total} words{result.marks.some((m) => m.mark === 'near') ? '. Yellow means right word, small spelling mistake' : ''}</p></div>}</div>
+        <div className="flex justify-end">{result ? <Button size="lg" onClick={next} autoFocus>{i + 1 < sentences.length ? 'Next' : doneLabel}</Button> : <Button size="lg" type="submit">Check</Button>}</div>
       </form>
     </div>
   );
@@ -259,9 +259,9 @@ const Reveal: React.FC<{ target: ClipRef; sentences: PackSentence[]; results: Re
   };
   return (
     <div className="space-y-7">
-      <div><h2 className="text-2xl font-bold">Lời thoại</h2><p className="mt-2 text-muted">Bấm vào câu để nghe lại. Tốc độ người nói: {wordsPerMinute(sentences)} từ mỗi phút.</p></div>
+      <div><h2 className="text-2xl font-bold">Script</h2><p className="mt-2 text-muted">Press a sentence to hear it again. Speed: {wordsPerMinute(sentences)} words a minute.</p></div>
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="secondary" disabled={player.status !== 'ready'} onClick={() => (player.playing ? player.stop() : player.play(target.clip.start, target.clip.end))}>{player.playing ? <Pause className="size-4" /> : <Play className="size-4" />}{player.playing ? 'Dừng' : 'Nghe cả đoạn'}</Button>
+        <Button variant="secondary" disabled={player.status !== 'ready'} onClick={() => (player.playing ? player.stop() : player.play(target.clip.start, target.clip.end))}>{player.playing ? <Pause className="size-4" /> : <Play className="size-4" />}{player.playing ? 'Stop' : 'Play all'}</Button>
         <Speed player={player} />
       </div>
       <div className="space-y-0.5 text-lg leading-relaxed">
@@ -273,23 +273,23 @@ const Reveal: React.FC<{ target: ClipRef; sentences: PackSentence[]; results: Re
       </div>
       {missed.length > 0 && (
         <div>
-          <h3 className="text-lg font-semibold">Vì sao sót?</h3>
-          <p className="mt-1 text-sm text-muted">Từ chưa biết sẽ vào phần ôn, kèm đúng câu audio này.</p>
+          <h3 className="text-lg font-semibold">Why did you miss it?</h3>
+          <p className="mt-1 text-sm text-muted">New words go to your review list with this audio.</p>
           <ul className="mt-3 divide-y divide-line border-y border-line">
             {missed.map((m) => (
               <li key={m.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
                 <strong className="min-w-24 flex-1 text-lg font-semibold">{m.word}</strong>
-                {([['word', 'Không biết từ'], ['link', 'Biết mà nghe không ra']] as const).map(([id, label]) => (
+                {([['word', 'New word'], ['link', 'I know it but did not hear it']] as const).map(([id, label]) => (
                   <Button key={id} size="sm" variant={reasons[m.key] === id ? 'primary' : 'secondary'} aria-pressed={reasons[m.key] === id} onClick={() => setReasons((r) => ({ ...r, [m.key]: id }))}>{label}</Button>
                 ))}
-                {reasons[m.key] === 'word' && <input value={meanings[m.key] ?? ''} onChange={(e) => setMeanings((p) => ({ ...p, [m.key]: e.target.value }))} aria-label={`Nghĩa của ${m.word}`} placeholder={known.has(m.key) ? 'Đã có trong phần ôn' : 'Gõ nghĩa tiếng Việt để lưu'} disabled={known.has(m.key)} className="min-h-11 w-full rounded-lg border border-line bg-surface px-3 focus:border-brand focus:outline-none" />}
-                {reasons[m.key] === 'link' && <p className="w-full text-sm text-muted">Bấm câu đó nghe ở 0,75x, chú ý âm cuối dính sang từ sau, rồi nghe lại 1x.</p>}
+                {reasons[m.key] === 'word' && <input value={meanings[m.key] ?? ''} onChange={(e) => setMeanings((p) => ({ ...p, [m.key]: e.target.value }))} aria-label={`Nghĩa của ${m.word}`} placeholder={known.has(m.key) ? 'Already in your list' : 'Gõ nghĩa tiếng Việt để lưu'} disabled={known.has(m.key)} className="min-h-11 w-full rounded-lg border border-line bg-surface px-3 focus:border-brand focus:outline-none" />}
+                {reasons[m.key] === 'link' && <p className="w-full text-sm text-muted">Play that sentence at 0.75x. Notice how the last sound joins the next word. Then play it at 1x.</p>}
               </li>
             ))}
           </ul>
         </div>
       )}
-      <div className="flex justify-end"><Button size="lg" onClick={finish}>Sang bước nói theo</Button></div>
+      <div className="flex justify-end"><Button size="lg" onClick={finish}>Next: speak</Button></div>
     </div>
   );
 };
@@ -302,15 +302,15 @@ const Shadow: React.FC<{ sentences: PackSentence[]; player: ClipPlayer; onDone: 
   const stop = () => { rec.stop(); addToLog({ shadowed: 1 }); };
   return (
     <div className="space-y-6">
-      <div><h2 className="text-2xl font-bold">Nói theo cho giống</h2><p className="mt-2 text-muted">Câu {i + 1}/{sentences.length}. Nghe, rồi nói lại ngay theo đúng nhịp. Miệng nói được thì tai dễ nghe ra.</p></div>
+      <div><h2 className="text-2xl font-bold">Copy the speaker</h2><p className="mt-2 text-muted">Sentence {i + 1}/{sentences.length}. Listen, then say it with the same rhythm. If you can say it, you can hear it.</p></div>
       <p className="text-xl leading-relaxed">{s.text}</p>
-      <PlayRange player={player} start={Math.max(0, s.start - 0.12)} end={s.end + 0.15} label="Nghe mẫu" />
+      <PlayRange player={player} start={Math.max(0, s.start - 0.12)} end={s.end + 0.15} label="Play" />
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="secondary" size="lg" onClick={rec.recording ? stop : start}>{rec.recording ? <Square className="size-4" /> : rec.url ? <RotateCcw className="size-4" /> : <Mic className="size-4" />}{rec.recording ? 'Dừng thu' : rec.url ? 'Thu lại' : 'Thu giọng mình'}</Button>
+        <Button variant="secondary" size="lg" onClick={rec.recording ? stop : start}>{rec.recording ? <Square className="size-4" /> : rec.url ? <RotateCcw className="size-4" /> : <Mic className="size-4" />}{rec.recording ? 'Stop' : rec.url ? 'Record again' : 'Record my voice'}</Button>
         {rec.url && !rec.recording && <audio key={rec.url} src={rec.url} controls className="h-11 max-w-full" />}
       </div>
       {rec.error && <p className="text-sm text-pen">{rec.error}</p>}
-      <div className="flex justify-end"><Button size="lg" disabled={rec.recording} onClick={() => (i + 1 < sentences.length ? setI(i + 1) : onDone())}>{i + 1 < sentences.length ? 'Câu tiếp' : 'Xong đoạn này'}</Button></div>
+      <div className="flex justify-end"><Button size="lg" disabled={rec.recording} onClick={() => (i + 1 < sentences.length ? setI(i + 1) : onDone())}>{i + 1 < sentences.length ? 'Next' : 'Finish'}</Button></div>
     </div>
   );
 };

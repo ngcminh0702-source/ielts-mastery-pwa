@@ -27,8 +27,8 @@ export interface ExtraItem {
 export interface ExtraSlot { id: string; later?: 'bbc' }
 export interface ExtraData { slots: ExtraSlot[]; items: ExtraItem[] }
 
-export type Level = 'Dễ' | 'Vừa' | 'Khó';
-export const levelOf = (score: number): Level => (score < 30 ? 'Dễ' : score < 40 ? 'Vừa' : 'Khó');
+export type Level = 'Easy' | 'Medium' | 'Hard';
+export const levelOf = (score: number): Level => (score < 30 ? 'Easy' : score < 40 ? 'Medium' : 'Hard');
 
 /** 0 chưa hiểu, 1 hiểu một nửa, 2 hiểu gần hết. */
 export type Feel = 0 | 1 | 2;
@@ -132,8 +132,8 @@ export const clock = (sec: number): string => `${Math.floor(sec / 60)}:${String(
 
 /** Mỗi tuần đầu có thêm một bài ELLLO khớp ngữ pháp, không bắt buộc. */
 const ELLLO: [string, string][] = [
-  ['A1-01-Be-Verbs-Introductions', 'Động từ be, tự giới thiệu'], ['A2-04-Will', 'Will'], ['A2-23-Much-Many', 'Much và many'], ['A2-12-May-Might', 'May và might'],
-  ['A2-13-Connectors', 'Từ nối câu'], ['A2-09-Comparatives', 'So sánh hơn'], ['A2-06-Past-Tense-Ed', 'Quá khứ đơn đuôi -ed'], ['A2-10-Superlatives', 'So sánh nhất'],
+  ['A1-01-Be-Verbs-Introductions', 'The verb be, introductions'], ['A2-04-Will', 'Will'], ['A2-23-Much-Many', 'Much and many'], ['A2-12-May-Might', 'May and might'],
+  ['A2-13-Connectors', 'Linking words'], ['A2-09-Comparatives', 'Comparatives'], ['A2-06-Past-Tense-Ed', 'Past simple with -ed'], ['A2-10-Superlatives', 'Superlatives'],
 ];
 export const BBC_LIST = 'https://www.bbc.co.uk/learningenglish/features/6-minute-english';
 export function moreListening(lesson: number): { label: string; url: string } {

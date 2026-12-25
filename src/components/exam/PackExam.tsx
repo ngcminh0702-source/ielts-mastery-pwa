@@ -26,7 +26,7 @@ function readDraft(testId: string, skill: Skill, scope: number): Draft | null {
     return null;
   }
 }
-const PART_NAME: Record<Skill, string> = { Listening: 'Phần', Reading: 'Bài đọc' };
+const PART_NAME: Record<Skill, string> = { Listening: 'Part', Reading: 'Passage' };
 
 interface Props { pack: ExamPack; test: ExamPackTest; skill: Skill; target?: ExamTarget; onClose: () => void }
 
@@ -41,7 +41,7 @@ export const PackExam: React.FC<Props> = (props) => {
   const parts = test.parts.filter((p) => p.skill === skill);
   const begin = () => {
     const old = countFilled(drafts.find((d) => d.scope === scope) ?? null);
-    if (old && !window.confirm(`Phần này đang làm dở ${old} câu. Làm lại từ đầu thì các câu đó sẽ mất.`)) return;
+    if (old && !window.confirm(`You have ${old} saved answers for this part. Start again and lose them?`)) return;
     setStart({ scope, real: skill === 'Listening' && real, draft: null });
   };
   const option = (value: number, label: string, detail: string) => (
@@ -54,25 +54,25 @@ export const PackExam: React.FC<Props> = (props) => {
     <ExamShell title={`${pack.title}, ${test.title}`} onClose={onClose}>
       <main className="flex-1 overflow-y-auto px-3 py-6 sm:py-10">
         <div className="mx-auto max-w-xl rounded-xl border border-line bg-surface p-5 sm:p-8">
-          <h2 className="text-2xl font-bold">{skill === 'Listening' ? 'Bài nghe' : 'Bài đọc'}</h2>
+          <h2 className="text-2xl font-bold">{skill === 'Listening' ? 'Listening' : 'Reading'}</h2>
           {drafts.map((draft) => (
             <div key={draft.scope} className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-marker p-4 text-marker-ink">
-              <p>Đang làm dở {draft.scope ? `${PART_NAME[skill].toLowerCase()} ${draft.scope}` : 'cả đề'}, đã điền {countFilled(draft)} câu.</p>
-              <Button size="sm" onClick={() => setStart({ scope: draft.scope, real: false, draft })}>Làm tiếp</Button>
+              <p>Unfinished: {draft.scope ? `${PART_NAME[skill].toLowerCase()} ${draft.scope}` : 'full test'}, {countFilled(draft)} answered.</p>
+              <Button size="sm" onClick={() => setStart({ scope: draft.scope, real: false, draft })}>Continue</Button>
             </div>
           ))}
           <fieldset className="mt-5 space-y-2">
-            <legend className="mb-2 font-medium">Làm bao nhiêu?</legend>
-            {option(0, 'Cả đề, 40 câu', skill === 'Listening' ? 'Khoảng 32 phút' : '60 phút, tính band chuẩn nhất')}
-            {parts.map((p) => option(p.part, `${PART_NAME[skill]} ${p.part}, câu ${p.from} đến ${p.to}`, skill === 'Listening' ? `Khoảng ${Math.max(1, Math.round((p.durationSec ?? 480) / 60))} phút` : '20 phút'))}
+            <legend className="mb-2 font-medium">How much?</legend>
+            {option(0, 'Full test, 40 questions', skill === 'Listening' ? 'About 32 minutes' : '60 minutes, best for your band')}
+            {parts.map((p) => option(p.part, `${PART_NAME[skill]} ${p.part}, questions ${p.from} to ${p.to}`, skill === 'Listening' ? `About ${Math.max(1, Math.round((p.durationSec ?? 480) / 60))} minutes` : '20 minutes'))}
           </fieldset>
           {skill === 'Listening' && (
             <label className="mt-4 flex min-h-11 cursor-pointer items-center gap-3">
               <input type="checkbox" checked={real} onChange={(e) => setReal(e.target.checked)} className="size-5 accent-[var(--brand)]" />
-              <span>Nghe một lần như thi thật, không tua lại</span>
+              <span>Listen once, like the real test</span>
             </label>
           )}
-          <Button size="lg" className="mt-6 w-full" onClick={begin}>Bắt đầu làm</Button>
+          <Button size="lg" className="mt-6 w-full" onClick={begin}>Start</Button>
         </div>
       </main>
     </ExamShell>
@@ -129,25 +129,25 @@ const Running: React.FC<Props & { scope: number; real: boolean; draft: Draft | n
         // Câu bỏ trống không có gì để phân tích nên không ghi vào sổ lỗi.
         if (right[n] || !user) continue;
         const key = test.answers[skill][n];
-        addErrorLog({ skill, errorType: guessErrorType(user, key, kinds[n]), source: `${name}, câu ${n}`, note: `Trả lời "${user}", đúng là "${key.join(' / ')}"`, fixStrategy: '' });
+        addErrorLog({ skill, errorType: guessErrorType(user, key, kinds[n]), source: `${name}, question ${n}`, note: `You wrote "${user}". Correct answer: "${key.join(' / ')}"`, fixStrategy: '' });
       }
     }
   };
   const close = () => {
-    if (!result && filled > 0 && !window.confirm('Thoát đề? Câu đã điền vẫn được giữ, lần sau làm tiếp được.')) return;
+    if (!result && filled > 0 && !window.confirm('Leave the test? Your answers are saved and you can continue later.')) return;
     onClose();
   };
   const overtime = limit > 0 && sec > limit;
 
   return (
     <ExamShell title={`${pack.title}, ${test.title}`} onClose={close}
-      clock={result ? undefined : limit ? (overtime ? `Quá ${formatClock(sec - limit)}` : formatClock(limit - sec)) : formatClock(sec)} clockAlert={overtime}
-      tools={<button type="button" onClick={() => setZoom(!zoom)} aria-pressed={zoom} aria-label={zoom ? 'Thu nhỏ trang đề' : 'Phóng to trang đề'} className="grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-brand-soft">{zoom ? <ZoomOut className="size-5" /> : <ZoomIn className="size-5" />}</button>}>
+      clock={result ? undefined : limit ? (overtime ? `Over ${formatClock(sec - limit)}` : formatClock(limit - sec)) : formatClock(sec)} clockAlert={overtime}
+      tools={<button type="button" onClick={() => setZoom(!zoom)} aria-pressed={zoom} aria-label={zoom ? 'Zoom out' : 'Zoom in'} className="grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-brand-soft">{zoom ? <ZoomOut className="size-5" /> : <ZoomIn className="size-5" />}</button>}>
       {result && <ResultBar result={result} skill={skill} blank={total - filled} missed={missedTypes(test, parts, result)} onClose={onClose} />}
       {!result && skill === 'Listening' && <ExamAudio packId={pack.id} parts={parts} index={index} real={real} onIndex={setIndex} />}
       <div className="grid min-h-0 flex-1 grid-rows-[3fr_2fr] lg:grid-cols-[minmax(0,1fr)_23rem] lg:grid-rows-1">
         <div ref={pagesRef} className="overflow-auto p-2 sm:p-4"><Pages packId={pack.id} names={part.pages} zoom={zoom} /></div>
-        <section aria-label="Phiếu trả lời" className="flex min-h-0 flex-col border-t border-line bg-surface lg:border-l lg:border-t-0">
+        <section aria-label="Answer sheet" className="flex min-h-0 flex-col border-t border-line bg-surface lg:border-l lg:border-t-0">
           {parts.length > 1 && (
             <div className="flex shrink-0 gap-1 border-b border-line p-2">
               {parts.map((p, i) => <button key={p.part} type="button" aria-current={i === index ? 'true' : undefined} onClick={() => setIndex(i)} className={`min-h-10 flex-1 rounded-md text-sm font-semibold ${i === index ? 'bg-brand text-on-brand' : 'text-muted hover:bg-brand-soft'}`}>{PART_NAME[skill]} {p.part}</button>)}
@@ -159,9 +159,9 @@ const Running: React.FC<Props & { scope: number; real: boolean; draft: Draft | n
           {!result && (
             <div className="shrink-0 border-t border-line p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
               {confirming ? (
-                <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm">Còn {total - filled} câu trống. Nộp luôn?</p><span className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => setConfirming(false)}>Làm tiếp</Button><Button size="sm" onClick={submit}>Nộp</Button></span></div>
+                <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm">{total - filled} answers are empty. Submit anyway?</p><span className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => setConfirming(false)}>Continue</Button><Button size="sm" onClick={submit}>Submit</Button></span></div>
               ) : (
-                <div className="flex items-center justify-between gap-3"><p className="text-sm text-muted tabular-nums">Đã điền {filled}/{total}</p><Button onClick={() => (filled < total ? setConfirming(true) : submit())}>Nộp bài</Button></div>
+                <div className="flex items-center justify-between gap-3"><p className="text-sm text-muted tabular-nums">{filled}/{total} answered</p><Button onClick={() => (filled < total ? setConfirming(true) : submit())}>Submit</Button></div>
               )}
             </div>
           )}
@@ -181,11 +181,11 @@ function missedTypes(test: ExamPackTest, parts: ExamPackPart[], result: ExamResu
 const ResultBar: React.FC<{ result: ExamResult; skill: Skill; blank: number; missed: string; onClose: () => void }> = ({ result, skill, blank, missed, onClose }) => (
   <div aria-live="polite" className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line bg-ok-soft px-4 py-3">
     <div>
-      <p className="text-lg font-bold">Đúng {result.correct}/{result.total}, band khoảng {estimateIeltsBand(result.correct, result.total, skill).toFixed(1)}</p>
-      <p className="text-sm">{result.total < 40 ? 'Mới làm một phần nên band chỉ để tham khảo. ' : ''}{result.correct + blank < result.total ? 'Câu sai đã vào sổ lỗi trong Thư viện.' : ''}</p>
-      {missed && <p className="text-sm">Mất điểm nhiều nhất: {missed}.</p>}
+      <p className="text-lg font-bold">{result.correct}/{result.total} correct, about band {estimateIeltsBand(result.correct, result.total, skill).toFixed(1)}</p>
+      <p className="text-sm">{result.total < 40 ? 'This is only one part, so the band is a rough guess. ' : ''}{result.correct + blank < result.total ? 'Your mistakes are saved in Library.' : ''}</p>
+      {missed && <p className="text-sm">Most points lost: {missed}.</p>}
     </div>
-    <Button size="sm" onClick={onClose}>Xong</Button>
+    <Button size="sm" onClick={onClose}>Done</Button>
   </div>
 );
 
@@ -208,18 +208,18 @@ const AnswerSheet: React.FC<{ test: ExamPackTest; part: ExamPackPart; answers: R
             <span className="w-7 shrink-0 pt-2.5 text-right font-semibold tabular-nums">{n}</span>
             <div className="min-w-0 flex-1">
               {kind === 'tfng' || kind === 'ynng' ? (
-                <select data-n={n} aria-label={`Câu ${n}`} disabled={!!result} value={value} onChange={(e) => onAnswer(n, e.target.value)} className={field}>
-                  <option value="">Chọn</option>
+                <select data-n={n} aria-label={`Question ${n}`} disabled={!!result} value={value} onChange={(e) => onAnswer(n, e.target.value)} className={field}>
+                  <option value="">Choose</option>
                   {CHOICES[kind].map((c) => <option key={c}>{c}</option>)}
                 </select>
               ) : (
-                <input data-n={n} aria-label={`Câu ${n}`} disabled={!!result} value={value} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
+                <input data-n={n} aria-label={`Question ${n}`} disabled={!!result} value={value} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
                   onChange={(e) => onAnswer(n, kind === 'letter' ? e.target.value.toUpperCase() : e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); focusNext(n); } }} className={field} />
               )}
-              {result && !right && <p className="mt-0.5 text-sm">Đáp án: <strong>{test.answers[part.skill][n].join(' / ')}</strong></p>}
+              {result && !right && <p className="mt-0.5 text-sm">Answer: <strong>{test.answers[part.skill][n].join(' / ')}</strong></p>}
             </div>
-            {result && <span className="pt-3">{right ? <Check aria-label="Đúng" className="size-5 text-ok" /> : <X aria-label="Sai" className="size-5 text-pen" />}</span>}
+            {result && <span className="pt-3">{right ? <Check aria-label="Correct" className="size-5 text-ok" /> : <X aria-label="Wrong" className="size-5 text-pen" />}</span>}
           </li>
         );
       })}
@@ -241,11 +241,11 @@ const Pages: React.FC<{ packId: string; names: string[]; zoom: boolean }> = ({ p
     });
     return () => { alive = false; made.forEach((u) => URL.revokeObjectURL(u)); };
   }, [packId, names]);
-  if (!urls) return <p className="py-10 text-center text-muted">Đang mở trang đề…</p>;
-  if (urls.some((u) => !u)) return <p className="mx-auto max-w-md py-10 text-center">Trình duyệt đã dọn mất ảnh đề. Vào Thi thử, nhập lại gói này là làm tiếp được.</p>;
+  if (!urls) return <p className="py-10 text-center text-muted">Loading the test…</p>;
+  if (urls.some((u) => !u)) return <p className="mx-auto max-w-md py-10 text-center">Trình duyệt đã dọn mất ảnh đề. Vào Tests, nhập lại gói này là làm tiếp được.</p>;
   return (
     <div className={`mx-auto space-y-3 ${zoom ? 'w-[72rem] max-w-none' : 'max-w-3xl'}`}>
-      {urls.map((u, i) => <img key={u} src={u!} alt={`Trang đề ${i + 1}`} className="w-full rounded-lg border border-line bg-white dark:brightness-90" />)}
+      {urls.map((u, i) => <img key={u} src={u!} alt={`Test page ${i + 1}`} className="w-full rounded-lg border border-line bg-white dark:brightness-90" />)}
     </div>
   );
 };
@@ -275,11 +275,11 @@ const ExamAudio: React.FC<{ packId: string; parts: ExamPackPart[]; index: number
     <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-3 border-b border-line bg-surface px-4 py-2">
       {state.missing ? <p className="text-pen">Không mở được audio. Nhập lại gói đề này rồi làm tiếp.</p> : real ? (
         <>
-          {playing < 0 && !done && <Button size="sm" disabled={!state.url} onClick={() => { onIndex(0); setPlaying(0); }}><Headphones className="size-4" /> Bắt đầu nghe</Button>}
-          <p className="text-sm text-muted" aria-live="polite">{done ? 'Hết phần nghe. Soát lại rồi nộp bài.' : playing < 0 ? 'Audio chạy một lượt, không dừng.' : `Đang phát phần ${parts[playing].part}`}</p>
+          {playing < 0 && !done && <Button size="sm" disabled={!state.url} onClick={() => { onIndex(0); setPlaying(0); }}><Headphones className="size-4" /> Start listening</Button>}
+          <p className="text-sm text-muted" aria-live="polite">{done ? 'The audio is finished. Check your answers and submit.' : playing < 0 ? 'The audio plays once and does not stop.' : `Playing part ${parts[playing].part}`}</p>
           <audio ref={audio} src={state.url || undefined} onEnded={() => { if (playing + 1 < parts.length) { onIndex(playing + 1); setPlaying(playing + 1); } else { setPlaying(-1); setDone(true); } }} />
         </>
-      ) : <audio controls src={state.url || undefined} className="h-11 w-full max-w-xl" aria-label={`Audio phần ${parts[current].part}`} />}
+      ) : <audio controls src={state.url || undefined} className="h-11 w-full max-w-xl" aria-label={`Audio, part ${parts[current].part}`} />}
     </div>
   );
 };

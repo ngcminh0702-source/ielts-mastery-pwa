@@ -102,7 +102,7 @@ export function scorePlacement(words: PlacementWord[], state: PlacementState, de
   const mid = half(2.5 + (parts.reduce((a, p) => a + p, 0) / parts.length / 100) * 3.5);
   const band: [number, number] = [Math.max(2, Math.min(5.5, mid - 0.5)), Math.min(6, Math.max(2.5, mid))];
 
-  const named: [string, number][] = [['Từ vựng khi nghe', vocabPct], ['Ngữ pháp', grammarPct], ['Đọc hiểu', readingPct], ...(listenPct === null ? [] : [['Nghe chép câu', listenPct] as [string, number]])];
+  const named: [string, number][] = [['Listening vocabulary', vocabPct], ['Grammar', grammarPct], ['Reading', readingPct], ...(listenPct === null ? [] : [['Dictation', listenPct] as [string, number]])];
   return {
     vocabPct, vocabSize, grammar, grammarPct, readingPct, listenPct, band, week, minutes: minutesForWeek(week),
     strong: named.filter(([, p]) => p >= 75).map(([n]) => n),
