@@ -16,7 +16,7 @@ const Row: React.FC<{ verb: IrregularVerb }> = ({ verb: v }) => {
     <li className="p-3 sm:px-4">
       <div className="grid grid-cols-3 gap-2 text-lg"><strong className="break-words">{v.base}</strong><span className="break-words">{forms(v.past)}</span><span className="break-words">{forms(v.pp)}</span></div>
       <div className="mt-1 flex items-center gap-1">
-        <p className="min-w-0 flex-1 text-muted">{v.meaning}</p>
+        <p className="min-w-0 flex-1 text-muted">{v.meaning}{v.rare && <span className="ml-2 rounded bg-brand-soft px-1.5 py-0.5 text-xs">rare</span>}</p>
         <button type="button" onClick={() => speak(sayVerb(v), { rate: 0.85 })} aria-label={`Play: ${v.base}`} className="grid size-10 shrink-0 place-items-center rounded-lg text-brand hover:bg-brand-soft"><Volume2 className="size-5" /></button>
         {saved ? <span className="inline-flex min-h-10 items-center gap-1 px-2 text-sm font-medium text-ok"><Check className="size-4" /> Saved</span>
           : <Button size="sm" variant="quiet" aria-label={`Save to my words: ${v.base}`} onClick={() => addSrsItem({ type: 'grammar', front, back: `${forms(v.past)}, ${forms(v.pp)}`, structureNote: v.meaning })}><Plus className="size-4" /> Save</Button>}
@@ -27,9 +27,9 @@ const Row: React.FC<{ verb: IrregularVerb }> = ({ verb: v }) => {
 
 export const IrregularVerbs: React.FC = () => {
   const [query, setQuery] = useState('');
-  const [show, setShow] = useState<'all' | 'common' | VerbGroup>('all');
+  const [show, setShow] = useState<'all' | 'common' | 'useful' | VerbGroup>('all');
   // Đang tìm thì tìm trong cả bảng, không để bộ lọc giấu mất từ cần tra.
-  const verbs = useMemo(() => (query.trim() ? searchVerbs(query) : IRREGULAR_VERBS.filter((v) => show === 'all' || (show === 'common' ? v.common : v.group === show))), [query, show]);
+  const verbs = useMemo(() => (query.trim() ? searchVerbs(query) : IRREGULAR_VERBS.filter((v) => show === 'all' || (show === 'common' ? v.common : show === 'useful' ? !v.rare : v.group === show))), [query, show]);
   return (
     <div className="mt-5">
       <div className="flex flex-wrap gap-2">
@@ -37,6 +37,7 @@ export const IrregularVerbs: React.FC = () => {
         <select aria-label="Show" value={show} disabled={!!query.trim()} onChange={(e) => setShow(e.target.value as typeof show)} className={`${field} sm:!w-auto`}>
           <option value="all">All {IRREGULAR_VERBS.length} verbs</option>
           <option value="common">Most common ({IRREGULAR_VERBS.filter((v) => v.common).length})</option>
+          <option value="useful">Without rare verbs ({IRREGULAR_VERBS.filter((v) => !v.rare).length})</option>
           {(Object.keys(GROUPS) as VerbGroup[]).map((g) => <option key={g} value={g}>{GROUPS[g]}</option>)}
         </select>
       </div>
