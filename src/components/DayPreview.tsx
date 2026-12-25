@@ -30,8 +30,8 @@ const Section: React.FC<{ section: LessonSection; lesson: number; questions: Duo
   const card = getResolvedTheoryCard(s, DUOLINGO_LESSONS[lesson - 1]);
   return (
     <Fold title={s.skill === 'Vocab' ? 'Vocabulary' : s.skill} hint={pl(questions.length, 'question')}>
-      <div><p className="font-semibold">{en(card.title)}</p><p className="mt-1 leading-relaxed">{card.bilingualSummary.vi}</p></div>
-      {card.formulas?.slice(0, 4).map((f, i) => <div key={i}><p className="text-sm text-muted">{en(f.label)}</p><p className="font-semibold">{f.pattern}</p>{f.exampleEn && <p>{en(f.exampleEn)}</p>}<HiddenVi text={f.exampleVi} /></div>)}
+      <div><p className="font-semibold">{en(card.title)}</p>{card.bilingualSummary.vi && <p className="mt-1 leading-relaxed">{card.bilingualSummary.vi}</p>}</div>
+      {card.formulas?.slice(0, Math.max(4, card.lead ?? 0)).map((f, i) => <div key={i}><p className="text-sm text-muted">{en(f.label)}</p><p className="font-semibold">{f.pattern}</p>{f.exampleEn && <p>{en(f.exampleEn)}</p>}<HiddenVi text={f.exampleVi} /></div>)}
       {s.readingPassage && <div><p className="font-semibold">{s.readingPassage.title}</p>{s.readingPassage.paragraphs.map((p, i) => <p key={i} className="mt-2 leading-relaxed">{p}</p>)}</div>}
       <div><p className="font-semibold">Questions</p><ol className="mt-2 list-decimal space-y-3 pl-6">{questions.map((ex, i) => <Question key={i} ex={ex} />)}</ol></div>
     </Fold>

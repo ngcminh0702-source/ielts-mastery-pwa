@@ -23,6 +23,10 @@ export function isDueToday(item: SrsItem): boolean {
   return item.nextReviewDate <= getTodayISO();
 }
 
+/** Thẻ đến hạn, thẻ mới học (dễ quên nhất) lên trước, cùng mốc thì thẻ quá hạn lâu hơn lên trước. */
+export const dueItems = (items: SrsItem[]): SrsItem[] =>
+  items.filter(isDueToday).sort((a, b) => a.stepIndex - b.stepIndex || a.nextReviewDate.localeCompare(b.nextReviewDate));
+
 export function getIntervalLabel(stepIndex: number): string {
   if (stepIndex >= SRS_INTERVALS.length) return 'Mastered';
   return `${SRS_INTERVALS[stepIndex]}-day step`;

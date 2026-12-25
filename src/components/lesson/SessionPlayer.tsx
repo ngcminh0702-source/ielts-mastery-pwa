@@ -4,6 +4,7 @@ import { BookOpen, X } from 'lucide-react';
 import { getResolvedTheoryCard, type DuolingoExercise, type DuolingoLessonNode } from '../../data/duolingoPath';
 import { exerciseSignature } from '../../services/exercise';
 import { cleanTitle, getFixSet, getSession, getWrongItems, isCompleted, markFixed, readSaved, saveAnswer, setCompleted, skillLabel } from '../../services/lessonStore';
+import { lessonOutput } from '../../services/sessionBuilder';
 import { getDayKind, type StudyMinutes } from '../../services/weekPlan';
 import { addToLog, markTask } from '../../services/studyLog';
 import { useApp } from '../../context/AppContext';
@@ -53,7 +54,7 @@ function buildSteps(lesson: DuolingoLessonNode, mode: SessionMode, minutes: Stud
     }
     steps.push({ type: 'exercise', id: `m-${item.key}`, source: 'main', lessonNumber: lesson.lessonNumber, secIdx: item.secIdx, key: item.key, exercise: lesson.sections[item.secIdx].exercises[item.exIdx] });
   }
-  if (mode === 'core') {
+  if (mode === lessonOutput(lesson.lessonNumber)) {
     lesson.sections.forEach((s, secIdx) => {
       if (s.writingPrompt || s.speakingModels?.length) steps.push({ type: 'output', id: `o-${secIdx}`, secIdx });
     });
@@ -152,7 +153,7 @@ export const SessionPlayer: React.FC<{ lesson: DuolingoLessonNode; mode: Session
               )}
             </div>
 
-            {step.type === 'theory' && <TheoryPanel key={step.id} card={getResolvedTheoryCard(lesson.sections[step.secIdx], lesson)} tips={lesson.sections[step.secIdx].logicTips} cta="Start questions" onStart={next} />}
+            {step.type === 'theory' && <TheoryPanel key={step.id} card={getResolvedTheoryCard(lesson.sections[step.secIdx], lesson)} cta="Start questions" onStart={next} />}
 
             {step.type === 'exercise' && (
               <>
@@ -175,7 +176,7 @@ export const SessionPlayer: React.FC<{ lesson: DuolingoLessonNode; mode: Session
 
       {theoryOpen && section && (
         <Dialog title="Notes" onClose={() => setTheoryOpen(false)}>
-          <TheoryPanel card={getResolvedTheoryCard(section, lesson)} tips={section.logicTips} cta="Back to the question" onStart={() => setTheoryOpen(false)} />
+          <TheoryPanel card={getResolvedTheoryCard(section, lesson)} cta="Back to the question" onStart={() => setTheoryOpen(false)} />
         </Dialog>
       )}
     </div>

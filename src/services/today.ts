@@ -2,7 +2,8 @@ import { pl } from './en';
 import type { ExamAttempt, SrsItem } from '../types';
 import type { StudyDay, TaskId } from './studyLog';
 import { SOUND_MINUTES, SOUND_TITLES, soundLessonOf } from './soundLessons';
-import { isDueToday } from './srs';
+import { isPhrase, phrasesPerDay } from './phrases';
+import { dueItems } from './srs';
 import { BRIDGE_FROM_WEEK, dayInWeek, TAPER_WEEK, getDayKind, mockSkill, outputSlot, weekOf, type DayKind, type StudyMinutes } from './weekPlan';
 
 export interface TodayTask {
@@ -17,14 +18,12 @@ export interface TodayTask {
   blocked?: boolean;
 }
 
-/** Nghỉ lâu thì từ đến hạn dồn lại, mỗi buổi chỉ ôn chừng này rồi hôm sau ôn tiếp. */
-export const MAX_REVIEW = 40;
 export const NEW_WORDS: Record<StudyMinutes, number> = { 30: 8, 60: 12, 90: 15, 120: 15 };
 const BASE: Record<StudyMinutes, { vocab: number; listen: number }> = {
   30: { vocab: 8, listen: 10 },
   60: { vocab: 12, listen: 18 },
   90: { vocab: 15, listen: 30 },
-  120: { vocab: 15, listen: 35 },
+  120: { vocab: 20, listen: 35 },
 };
 /** Số câu làm được trong một phút, theo cỡ buổi học. */
 const PER_MINUTE: Record<StudyMinutes, number> = { 30: 1.25, 60: 25 / 30, 90: 35 / 45, 120: 35 / 45 };
@@ -38,7 +37,9 @@ export function outputMinutes(lessonNumber: number): number {
   if (!slot) return 0;
   if (slot.skill === 'Speaking') return mockSkill(lessonNumber) ? MOCK_MINUTES.Speaking : slot.week <= 8 ? 8 : slot.week <= 20 ? 10 : 15;
   if (slot.week <= 8) return 10;
-  return slot.week <= 20 ? 20 : slot.slot === 'a' ? 20 : 40;
+  // Tuần 19, 20 viết bài ngắn đủ bốn đoạn, cần lâu hơn một đoạn.
+  if (slot.week <= 20) return slot.week >= 19 && slot.slot === 'a' ? 30 : 20;
+  return slot.slot === 'a' ? 20 : 40;
 }
 
 /** Chia số phút của ngày. Tổng luôn bằng mức đã chọn, trừ ngày thi thử dài hơn cả buổi học và tuần cuối học nhẹ. */
@@ -70,6 +71,34 @@ export function planDay(lessonNumber: number, chosen: StudyMinutes): Partial<Rec
   return { vocab, ...(listen > sound && { listen: listen - sound }), ...(sound && { sound }), lesson: left - focus, ...(output && { output }), ...(focus && { focus }) };
 }
 
+/** Số giây trung bình: ôn một từ, gõ lại một cụm, học một từ mới, học một cụm mới. */
+const SEC = { word: 7, phrase: 12, newWord: 20, newPhrase: 30 };
+/** Hôm bận chỉ ôn chừng này phút, không học từ mới. */
+export const BUSY_VOCAB = 5;
+/**
+ * Hôm nay ôn thẻ nào, học mấy từ mới. Ôn trước cho kịp hạn, còn giờ mới thêm từ mới,
+ * không thì từ cũ dồn lại mỗi ngày một nhiều và học trước quên sau.
+ */
+export function vocabToday(lessonNumber: number, minutes: StudyMinutes, items: SrsItem[], day?: StudyDay): { due: SrsItem[]; review: SrsItem[]; newWords: number } {
+  const due = dueItems(items);
+  const learnedNew = (day?.wordsNew ?? 0) * SEC.newWord + (day?.phrasesNew ?? 0) * SEC.newPhrase;
+  const reviewed = Math.max(0, (day?.wordsReviewed ?? 0) - (day?.wordsNew ?? 0) - (day?.phrasesNew ?? 0)) * SEC.word;
+  const phrases = day?.busy ? 0 : Math.max(0, phrasesPerDay(weekOf(lessonNumber)) - (day?.phrasesNew ?? 0)) * SEC.newPhrase;
+  const total = (day?.busy ? BUSY_VOCAB : planDay(lessonNumber, minutes).vocab ?? BASE[minutes].vocab) * 60;
+  let left = total - learnedNew - reviewed - phrases;
+  // Mở lại trong ngày khi đã học đủ giờ thì vẫn cho ôn tiếp một lượt ngắn.
+  if (left < total / 4) left = total / 4;
+  const review: SrsItem[] = [];
+  for (const i of due) {
+    left -= isPhrase(i) ? SEC.phrase : SEC.word;
+    if (left < 0) break;
+    review.push(i);
+  }
+  const room = Math.floor((total - learnedNew - reviewed - phrases - review.reduce((s, i) => s + (isPhrase(i) ? SEC.phrase : SEC.word), 0)) / SEC.newWord);
+  const newWords = day?.busy || weekOf(lessonNumber) >= TAPER_WEEK ? 0 : Math.max(0, Math.min(NEW_WORDS[minutes] - (day?.wordsNew ?? 0), room));
+  return { due, review, newWords };
+}
+
 /** Mỗi đoạn nghe đủ các bước mất khoảng 12 phút. */
 export const clipGoal = (listenMinutes: number): number => Math.max(1, Math.floor(listenMinutes / 12));
 
@@ -91,8 +120,10 @@ export function buildToday(input: {
   srsItems: SrsItem[];
   hasListeningPack: boolean;
   hasExamPack?: boolean;
-  /** Số từ mới thật sự còn để học, bỏ trống thì lấy theo mức phút. */
+  /** Số từ mới hôm nay, bỏ trống thì lấy theo mức phút. */
   newWords?: number;
+  /** Ngày chưa tới: số từ mới còn tùy hôm đó phải ôn bao nhiêu. */
+  ahead?: boolean;
   /** Số cụm từ mới hôm nay, tuần 5 đến 32. */
   newPhrases?: number;
   /** Tên đề viết hoặc nói của hôm nay. */
@@ -108,7 +139,7 @@ export function buildToday(input: {
   const kind = getDayKind(input.lessonNumber);
   const done = input.day?.tasks ?? {};
   if (kind === 'rest') return { kind, tasks: [] };
-  const due = Math.min(MAX_REVIEW, input.srsItems.filter(isDueToday).length);
+  const due = vocabToday(input.lessonNumber, input.minutes, input.srsItems, input.day).review.length;
   const plan = planDay(input.lessonNumber, input.minutes);
   const left = input.coreCount - input.answeredCount;
   const mock = mockSkill(input.lessonNumber);
@@ -124,7 +155,7 @@ export function buildToday(input: {
   const goal = clipGoal(plan.listen ?? 0);
   const heard = Math.min(goal, input.day?.clips ?? 0);
   const words = input.newWords ?? NEW_WORDS[input.minutes];
-  const vocabTitle = [words ? `learn ${pl(words, 'new word')}${input.newPhrases ? ` and ${pl(input.newPhrases, 'phrase')}` : ''}` : input.newPhrases ? `learn ${pl(input.newPhrases, 'phrase')}` : '', due || (!words && !input.newPhrases) ? `review ${due ? pl(due, 'word') : 'words'}` : ''].filter(Boolean).join(', ');
+  const vocabTitle = [words ? `learn ${input.ahead ? 'up to ' : ''}${pl(words, 'new word')}${input.newPhrases ? ` and ${pl(input.newPhrases, 'phrase')}` : ''}` : input.newPhrases ? `learn ${pl(input.newPhrases, 'phrase')}` : '', due || input.ahead || (!words && !input.newPhrases) ? `review ${due ? pl(due, 'word') : 'words'}` : ''].filter(Boolean).join(', ');
   const all: (Omit<TodayTask, 'minutes' | 'done'> | null)[] = [
     { id: 'vocab', title: vocabTitle[0].toUpperCase() + vocabTitle.slice(1), detail: '' },
     { id: 'listen', title: input.clip ? `Listen: ${input.clip.title}` : input.hasListeningPack ? 'Listen again to your hardest part' : 'Listening with real audio', detail: !input.hasListeningPack ? 'Bấm vào để nhập gói audio trước' : [goal > 1 ? (heard && heard < goal ? `${goal - heard} of ${goal} clips left` : `${goal} clips`) : '', input.clip?.detail ?? ''].filter(Boolean).join('. '), blocked: !input.hasListeningPack },

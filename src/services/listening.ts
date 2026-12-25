@@ -56,21 +56,33 @@ export function clipTest(ref: ClipRef): string | null {
   const n = /Test (\d+)/.exec(trackName(ref.track.title))?.[1];
   return n ? `${ref.pack.id}-t${n}` : ref.pack.id;
 }
-/** Đã làm phần Nghe của đề này trong Thi thử chưa, cả đề hay từng phần. */
-export const testHeard = (testId: string, history: { examId?: string }[]): boolean => history.some((a) => a.examId === `${testId}-Listening` || !!a.examId?.startsWith(`${testId}-Listening-p`));
+const clipPart = (ref: ClipRef): number => Number(/part (\d)/.exec(trackName(ref.track.title))?.[1] ?? 0);
+/** Lần gần nhất đã làm đúng phần này của đề, cả đề hay làm lẻ. Mới làm một phần thì các phần khác vẫn phải giữ kín. -1 là chưa làm. */
+export const heardAt = (ref: ClipRef, history: { examId?: string }[]): number => {
+  const id = `${clipTest(ref)}-Listening`;
+  return history.findIndex((a) => a.examId === id || a.examId === `${id}-p${clipPart(ref)}`);
+};
 
 /** Các đoạn chưa nghe, xếp theo thứ tự nên học: gói đang chọn, gói luyện thường, rồi audio đề. */
 export function clipQueue(packs: ListeningPack[], progress: Record<string, ClipProgress>, chosen = ''): ClipRef[] {
   const rank = (p: ListeningPack) => (p.id === chosen ? 0 : isExamAudio(p) ? 2 : 1);
   return [...packs].sort((a, b) => rank(a) - rank(b) || a.id.localeCompare(b.id, 'en', { numeric: true })).flatMap(listClips).filter((c) => !progress[c.key]?.done);
 }
+/** Từ tuần này nghe kỹ lại audio của đề vừa làm, vì gói luyện thường dễ hơn đề thật. */
+export const EXAM_CLIPS_FROM_WEEK = 21;
+/** Audio đề đã làm lên trước, đề mới làm nhất đầu tiên. Mỗi tuần bắt đầu từ một phần khác (2, 3 rồi 4) để không chỉ nghe mãi một phần. */
+export function examClipsFirst(queue: ClipRef[], history: { examId?: string }[], week: number): ClipRef[] {
+  if (week < EXAM_CLIPS_FROM_WEEK) return queue;
+  const rank = (c: ClipRef) => { const at = clipTest(c) ? heardAt(c, history) : -1; return at < 0 ? Infinity : at * 4 + ((clipPart(c) + 6 - (week % 3)) % 4); };
+  const ranked = queue.map((c) => ({ c, r: rank(c) }));
+  return [...ranked.filter((x) => x.r < Infinity).sort((a, b) => a.r - b.r), ...ranked.filter((x) => x.r === Infinity)].map((x) => x.c);
+}
 /** Lấy vài đoạn đầu hàng. Audio của đề chưa làm thì bỏ qua để khỏi lộ đề, trừ khi người học tự chọn gói đó. */
-export function takeClips(queue: ClipRef[], history: { examId?: string }[], count: number, chosen = ''): ClipRef[] {
+export function takeClips(queue: ClipRef[], history: { examId?: string }[], count: number, chosen = '', week = 0): ClipRef[] {
   const out: ClipRef[] = [];
-  for (const c of queue) {
+  for (const c of chosen ? queue : examClipsFirst(queue, history, week)) {
     if (out.length >= count) break;
-    const test = clipTest(c);
-    if (!test || c.pack.id === chosen || testHeard(test, history)) out.push(c);
+    if (!clipTest(c) || c.pack.id === chosen || heardAt(c, history) >= 0) out.push(c);
   }
   return out;
 }

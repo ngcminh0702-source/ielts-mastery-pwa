@@ -333,7 +333,7 @@ export const WEEK_12_DAY_7 = buildRichLesson({
     ['Balanced funding prevents costly social and economic bottlenecks.', 'S + V + O.'],
     ['By 2035, digital literacy will have become universal.', 'will have V3.'],
   ],
-  swTip: 'Thi thử Writing Task 2 cuối Tháng 3 (bấm giờ 40p, mục tiêu 200–250 từ)!',
+  swTip: 'Đề hỏi nên ưu tiên cái nào: chọn một phía ngay ở mở bài, mỗi đoạn thân một lý do, và nói vì sao phía kia kém cần hơn.',
   writingPrompt: 'MONTH 3 FINAL CHECKPOINT — Full Task 2 Essay (200–250 words, 40 min timer): If a government has a limited budget, should it invest most heavily in Education, Healthcare, or Technology? Choose your stance, discuss alternatives, and conclude clearly.',
   swOrders: baseSwOrders,
   swFills: [

@@ -4,6 +4,9 @@ import { useApp } from '../context/AppContext';
 import { deletePack, useListeningPacks } from '../services/packStore';
 import { CHOSEN_KEY, clipQueue, dueRelisten, isExamAudio, listClips, nextClip, readClipProgress, takeClips, takeRequestedClip, type ClipRef, trackName } from '../services/listening';
 import { getTodayISO } from '../services/srs';
+import { useStudyLog } from '../services/studyLog';
+import { lessonForToday } from '../services/today';
+import { weekOf } from '../services/weekPlan';
 import type { ListeningPack } from '../services/packTypes';
 import { ClipSession } from './listening/ClipSession';
 import { SoundSession } from './listening/SoundSession';
@@ -14,11 +17,12 @@ import { Button, Card, Meter } from './ui';
 export const ListeningView: React.FC = () => {
   const { ready, packs } = useListeningPacks();
   const [active, setActive] = useState<{ ref: ClipRef; relisten: boolean } | null>(takeRequestedClip);
-  const { examHistory } = useApp();
+  const { examHistory, progress: study } = useApp();
+  const week = weekOf(lessonForToday(study.currentLessonDay || 1, useStudyLog()[getTodayISO()]));
   const [chosen, setChosen] = useState(() => localStorage.getItem(CHOSEN_KEY) ?? '');
   const progress = useMemo(readClipProgress, [active, packs]);
   const inOrder = useMemo(() => [...packs].sort((a, b) => Number(isExamAudio(a)) - Number(isExamAudio(b))), [packs]);
-  const upcoming = useMemo(() => takeClips(clipQueue(packs, progress, chosen), examHistory, 1, chosen)[0], [packs, progress, chosen, examHistory]);
+  const upcoming = useMemo(() => takeClips(clipQueue(packs, progress, chosen), examHistory, 1, chosen, week)[0], [packs, progress, chosen, examHistory, week]);
   const pack = packs.find((p) => p.id === chosen) ?? upcoming?.pack ?? inOrder[0];
   const due = useMemo(() => dueRelisten(packs, progress, getTodayISO()), [packs, progress]);
   const next = !pack ? null : upcoming?.pack.id === pack.id ? upcoming : nextClip(pack, progress);
@@ -89,7 +93,7 @@ export const ListeningView: React.FC = () => {
 
       {active && (
         <ClipSession key={`${active.ref.key}-${active.relisten}`} target={active.ref} relisten={active.relisten} onClose={() => setActive(null)}
-          onNext={() => { const fresh = readClipProgress(); const again = dueRelisten(packs, fresh, getTodayISO())[0]; const n = takeClips(clipQueue(packs, fresh, chosen), examHistory, 1, chosen)[0]; setActive(active.relisten && again ? { ref: again, relisten: true } : n ? { ref: n, relisten: false } : null); }} />
+          onNext={() => { const fresh = readClipProgress(); const again = dueRelisten(packs, fresh, getTodayISO())[0]; const n = takeClips(clipQueue(packs, fresh, chosen), examHistory, 1, chosen, week)[0]; setActive(active.relisten && again ? { ref: again, relisten: true } : n ? { ref: n, relisten: false } : null); }} />
       )}
     </div>
   );

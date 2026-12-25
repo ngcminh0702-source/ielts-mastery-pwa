@@ -2,10 +2,11 @@ import { mockSkill, outputSlot, weekOf, type OutputSlot } from './weekPlan';
 
 export type ChartRow = [string, ...number[]];
 export type TaskData =
-  | { type: 'line' | 'bar' | 'table'; title: string; unit: string; cols: string[]; rows: ChartRow[] }
+  | { type: 'line' | 'bar' | 'table' | 'pie'; title: string; unit: string; cols: string[]; rows: ChartRow[] }
   | { type: 'process'; title: string; steps: string[] }
   | { type: 'map'; title: string; before: string[]; after: string[] };
-export type WritingKind = 'sentences' | 'paragraph' | 'task1' | 'task2';
+/** essay: bài Task 2 rút ngắn, tuần 17 đến 20 tập ghép dần từng phần trước khi viết đủ 250 từ. */
+export type WritingKind = 'sentences' | 'paragraph' | 'essay' | 'task1' | 'task2';
 export interface WritingTask { week: number; slot: 'a' | 'b'; kind: WritingKind; topic: string; prompt: string; guide: string[]; phrases: string[]; sample: string; data?: TaskData }
 export interface SpeakingTask { week: number; slot: 'a' | 'b'; kind: 'minute' | 'part12' | 'part23'; topic: string; part1: string[]; card: string; bullets: string[]; part3: string[]; guide: string[]; phrases: string[]; sample: string }
 export interface MockOutput {
@@ -29,6 +30,7 @@ export const findSpeaking = (b: OutputBank, s: OutputSlot) => b.speaking.find((t
 export const WRITING_RULES: Record<WritingKind, { min: number; minutes: number; label: string }> = {
   sentences: { min: 40, minutes: 10, label: 'Write 5 to 8 sentences' },
   paragraph: { min: 100, minutes: 20, label: 'Write one paragraph' },
+  essay: { min: 120, minutes: 30, label: 'Build a Task 2 essay' },
   task1: { min: 150, minutes: 20, label: 'Writing Task 1' },
   task2: { min: 250, minutes: 40, label: 'Writing Task 2' },
 };

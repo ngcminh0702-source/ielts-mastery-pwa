@@ -2,8 +2,8 @@ import { dayInWeek, weekOf } from '../services/weekPlan';
 
 /** Tên từng buổi luyện câu, tuần 1 đến 16 đủ 6 ngày, từ tuần 17 chỉ có ngày 1, 3, 5. */
 const NAMES: string[][] = [
-  ['The verb be and present simple', 'Present simple with normal verbs', 'Present continuous', 'Past simple and irregular verbs', 'Present perfect or past simple', 'Passive voice for processes'],
-  ['Will and be going to', 'Must, have to, should, might', 'Future continuous and future perfect', 'Guessing about the past: must have, can\'t have', 'Regrets: should have, had better', 'Be about to and time clauses'],
+  ['The verb be and present simple', 'Present simple with normal verbs', 'Present continuous', 'Past simple and past continuous', 'Present perfect, simple and continuous', 'Passive voice for processes'],
+  ['Will and be going to', 'Must, have to, should, might', 'Future continuous and future perfect', 'Guessing about the past: must have, can\'t have', 'Regrets: should have, had better', 'Be about to, past perfect and time clauses'],
   ['Countable and uncountable nouns', 'A, an, the and no article', 'Much, many, some, any, few, little', 'One, another, other, plus go and bring', 'Subject and verb agreement', 'In, on, at for place and time'],
   ['Zero and first conditional, unless', 'Second and third conditional', 'Inversion in conditionals', 'I wish, if only and mixed conditionals', 'Provided, as long as, in case', 'Find the mistakes in conditionals'],
   ['Relative clauses: who, which, that, whose', 'Where, when, why and preposition + which', 'Shorter relative clauses', 'Which for the whole sentence', 'What or which and that', 'Participle clauses for time and reason'],

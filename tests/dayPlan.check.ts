@@ -7,7 +7,7 @@ import extra from '../src/data/voaListen.json';
 import { bookOfWeek, lessonName, WEEK_GOALS } from '../src/data/weekGuide';
 import { planDays, type DayPlan, type PlanContext } from '../src/services/dayPlan';
 import { isReserved } from '../src/services/examTypes';
-import { clipTest } from '../src/services/listening';
+import { clipTest, trackName } from '../src/services/listening';
 import { getSession } from '../src/services/lessonStore';
 import { readZipBlob, readZipEntries } from '../src/services/zipReader';
 import { getDayKind } from '../src/services/weekPlan';
@@ -68,11 +68,11 @@ describe('kế hoạch 252 ngày', () => {
         if (t.id === 'focus') expect(d.focus, `ngày ${d.lesson} hết đề luyện`).toBeTruthy();
       }
       if (d.kind === 'exam' && !d.tasks.some((t) => /Mock Writing test/.test(t.title))) expect(d.target, `ngày ${d.lesson} hết đề`).toBeTruthy();
-      for (const c of d.clips) { expect(clipsSeen.has(c.key)).toBe(false); clipsSeen.add(c.key); const x = clipTest(c); if (x) expect(heard.has(x), `${d.lesson}: ${c.key} lộ đề`).toBe(true); }
+      for (const c of d.clips) { expect(clipsSeen.has(c.key)).toBe(false); clipsSeen.add(c.key); const x = clipTest(c); const p = /part (\d)/.exec(trackName(c.track.title))?.[1]; if (x) expect(heard.has(x) || heard.has(`${x}-p${p}`), `${d.lesson}: ${c.key} lộ đề`).toBe(true); }
       for (const t of [d.target, d.focus]) if (t) {
         const id = `${t.testId}-${t.skill}-${t.scope}`; expect(tests.has(id), `${d.lesson} lặp ${id}`).toBe(false); tests.add(id);
         if (isReserved(t.packId)) expect(t.purpose).toBe('mock');
-        if (t.skill === 'Listening') heard.add(t.testId);
+        if (t.skill === 'Listening') heard.add(t.scope ? `${t.testId}-p${t.scope}` : t.testId);
       }
     }
     for (const n of [1, 57, 113, 114, 162, 225, 227]) console.log(n, days[n - 1].tasks.map((t) => `${t.minutes}' ${t.title} | ${t.detail} | ${t.how}`).join('\n    '));

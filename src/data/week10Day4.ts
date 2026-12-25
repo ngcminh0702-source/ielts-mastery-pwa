@@ -146,7 +146,7 @@ export const WEEK_10_DAY_4: DuolingoLessonNode = {
       id: 'w10-d4-sw',
       sectionLabel: 'SECTION 05: SPEAKING & WRITING (10 câu)',
       skill: 'Speaking',
-      logicTips: ['Luyện viết trọn vẹn 1 bài Mini Task 1 (150 từ — 20 phút bấm giờ ngay trên app!).'],
+      logicTips: ['Tả biểu đồ theo 4 bước: mở bài viết lại đề, tổng quan không có số, rồi hai đoạn thân có số liệu.'],
       writingPrompt: 'Full Writing Task 1 Practice (140–170 words, 20 min timer): In Greenford between 2000 and 2020, car trips fell from 60% to 34%, cycling rose from 5% to 28% (overtaking buses in 2015), and bus trips stayed around 20–25% (ending at 22%). Write: Introduction + Overview + 2 Body Paragraphs.',
       exercises: [
         order('The chart illustrates changes in commuting modes in Greenford.', 'Introduction.'),

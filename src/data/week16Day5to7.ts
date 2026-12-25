@@ -74,7 +74,7 @@ export const WEEK_16_DAY_5 = buildRichLesson({
   subtitle: 'Speaking Part 2 & 3 Fluency Lab (Cue Card Timer)',
   sourceBook: SRC_16,
   idPrefix: 'w16-d5',
-  grammarTip: 'Dùng bộ đếm giờ Cue Card `1p Chuẩn bị → 2p Nói` ngay trong Section 5 để luyện phản xạ thật!',
+  grammarTip: 'Khi nói Part 2 và 3: dùng thì quá khứ để kể chuyện, hiện tại đơn để nêu ý kiến, và câu điều kiện để nói chuyện giả định.',
   grammarFills: w16GF2,
   grammarMcqs: w16GM2,
   grammarOrders: w16GO2,

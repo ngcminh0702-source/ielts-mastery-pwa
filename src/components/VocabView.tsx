@@ -7,9 +7,9 @@ import { normalizeWord } from '../services/dictation';
 import { useListeningPacks } from '../services/packStore';
 import { canReverse, isPhrase, learnedWords, loadPhrases, phraseCard, phrasesPerDay, pickPhrases, reverseQuota, type Phrase } from '../services/phrases';
 import { speak } from '../services/speech';
-import { addDaysISO, FAST_MS, getTodayISO, isDueToday, SRS_INTERVALS, type SrsGrade } from '../services/srs';
+import { addDaysISO, FAST_MS, getTodayISO, SRS_INTERVALS, type SrsGrade } from '../services/srs';
 import { addToLog, markTask, useStudyLog } from '../services/studyLog';
-import { lessonForToday, MAX_REVIEW, NEW_WORDS } from '../services/today';
+import { lessonForToday, vocabToday } from '../services/today';
 import { weekOf } from '../services/weekPlan';
 import type { SrsItem, SrsType } from '../types';
 import type { NavTab } from '../App';
@@ -37,9 +37,9 @@ export const VocabView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
   useEffect(() => { loadDeck().then(setDeck, () => setDeckError(true)); loadPhrases().then(setPhrases, () => setDeckError(true)); }, []);
 
   const day = log[getTodayISO()];
-  const due = useMemo(() => srsItems.filter(isDueToday), [srsItems]);
-  const newLeft = day?.busy ? 0 : Math.max(0, NEW_WORDS[settings.dailyMinutes] - (day?.wordsNew ?? 0));
-  const week = weekOf(lessonForToday(progress.currentLessonDay || 1, day));
+  const lesson = lessonForToday(progress.currentLessonDay || 1, day);
+  const week = weekOf(lesson);
+  const { due, review, newWords: newLeft } = useMemo(() => vocabToday(lesson, settings.dailyMinutes, srsItems, day), [lesson, settings.dailyMinutes, srsItems, day]);
   const newPhrases = useMemo(() => pickPhrases(phrases, week, srsItems, day?.busy ? 0 : phrasesPerDay(week) - (day?.phrasesNew ?? 0)), [phrases, week, srsItems, day]);
   const phrasesKnown = srsItems.filter(isPhrase).length;
   const deckKnown = useMemo(() => { const f = new Set(srsItems.map((i) => i.front.toLowerCase())); return { common: deck.slice(0, COMMON_WORDS).filter((d) => f.has(d.w)).length, more: deck.slice(COMMON_WORDS).filter((d) => f.has(d.w)).length }; }, [deck, srsItems]);
@@ -48,7 +48,7 @@ export const VocabView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
   const begin = () => {
     const heard = new Set(packs.flatMap((p) => p.tracks.flatMap((t) => t.sentences.flatMap((s) => s.words.map((w) => normalizeWord(w.w))))));
     let reverse = reverseQuota(learnedWords(srsItems));
-    const reviews: QueueItem[] = due.slice(0, MAX_REVIEW).map((i) => ({
+    const reviews: QueueItem[] = review.map((i) => ({
       id: i.id, srsId: i.id, word: toQuizWord(i), mode: isPhrase(i) ? 'type' as const : canReverse(i) && reverse-- > 0 ? 'reverse' as const : undefined, flip: i.type === 'grammar' || deck.length === 0,
       choices: buildChoices({ front: i.front, back: i.back, pos: i.pos ?? (i.type === 'phrasal' ? 'v' : undefined) }, deck),
     }));
@@ -63,7 +63,7 @@ export const VocabView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
   if (queue) return <VocabSession initial={queue} newLimit={newLeft} onExit={() => { setQueue(null); }} onHome={() => onNavigate('today')} />;
 
   const nothing = due.length === 0 && newLeft === 0 && newPhrases.length === 0;
-  const parts = [due.length ? `${due.length > MAX_REVIEW ? `${MAX_REVIEW}/${due.length}` : due.length} to review` : '', newLeft ? pl(newLeft, 'new word') : '', newPhrases.length ? pl(newPhrases.length, 'new phrase') : ''].filter(Boolean);
+  const parts = [due.length ? `${review.length < due.length ? `${review.length} of ${due.length}` : due.length} to review` : '', newLeft ? pl(newLeft, 'new word') : '', newPhrases.length ? pl(newPhrases.length, 'new phrase') : ''].filter(Boolean);
   return (
     <div className="mx-auto max-w-3xl">
       <h1 className="text-3xl font-bold">Vocabulary</h1>
@@ -82,7 +82,7 @@ export const VocabView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
       </dl>
       <CompoundNote />
       <CardList />
-      <p className="mt-8 text-sm text-muted">Word lists: New General Service List 1.2 và New Academic Word List 1.2 (Browne, Culligan & Phillips), CC BY-SA 4.0 licence. Meanings and examples were written for this app, same licence.</p>
+      <p className="mt-8 text-sm text-muted">Word lists: New General Service List 1.2 and New Academic Word List 1.2 (Browne, Culligan & Phillips), CC BY-SA 4.0 licence. Meanings and examples were written for this app, same licence.</p>
     </div>
   );
 };

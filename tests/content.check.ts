@@ -13,7 +13,7 @@ const all = DUOLINGO_LESSONS.flatMap((l) =>
 
 describe('nội dung 252 bài', () => {
   it('câu soạn thêm tuần 17 đến 36 có đủ và không trùng câu nào', () => {
-    const plus = DUOLINGO_LESSONS.flatMap((l) => l.sections.filter((s) => s.id.startsWith('plus-')).flatMap((s) => s.exercises));
+    const plus = DUOLINGO_LESSONS.filter((l) => weekOf(l.lessonNumber) >= 17).flatMap((l) => l.sections.filter((s) => s.id.startsWith('plus-')).flatMap((s) => s.exercises));
     expect(plus.length).toBe(60 * 22);
     const sigs = plus.map(exerciseSignature);
     expect(sigs.filter((s, i) => sigs.indexOf(s) !== i)).toEqual([]);

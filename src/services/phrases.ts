@@ -1,6 +1,7 @@
 import type { SrsItem } from '../types';
 import { compareDictation, type DictationResult } from './dictation';
 import { FAST_MS } from './srs';
+import { TAPER_WEEK } from './weekPlan';
 
 export interface Phrase { week: number; text: string; meaning: string; example: string; compound?: boolean }
 /** Tuần 1 đến 4 chỉ có từ ghép, từ tuần 5 học thêm cụm từ. */
@@ -9,8 +10,8 @@ export const PHRASE_LAST_WEEK = 32;
 export const PHRASES_PER_WEEK = 15;
 export const COMPOUNDS_EARLY = 10;
 export const COMPOUNDS_LATER = 5;
-/** Tuần 1 đến 4: 2 từ ghép mỗi ngày. Từ tuần 5: 3 cụm và 1 từ ghép. */
-export const phrasesPerDay = (week: number): number => (week < PHRASE_FIRST_WEEK ? 2 : 4);
+/** Tuần 1 đến 4: 2 từ ghép mỗi ngày. Từ tuần 5: 3 cụm và 1 từ ghép. Tuần cuối không học gì mới. */
+export const phrasesPerDay = (week: number): number => (week >= TAPER_WEEK ? 0 : week < PHRASE_FIRST_WEEK ? 2 : 4);
 const NOTE = 'Cụm tuần ';
 
 let data: Promise<Phrase[]> | null = null;

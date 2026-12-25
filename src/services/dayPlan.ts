@@ -9,8 +9,8 @@ import { findSpeaking, findWriting, type OutputBank } from './outputTasks';
 import type { ExamPack, ListeningPack } from './packTypes';
 import type { StudyDay, TaskId } from './studyLog';
 import { isPhrase, phrasesLeft, phrasesPerDay } from './phrases';
-import { buildToday, clipGoal, NEW_WORDS, planDay, type TodayTask } from './today';
-import { dayInWeek, EXAM_PHASE_FROM_WEEK, FINAL_WEEKS_FROM, getDayKind, minutesForWeek, mockSkill, outputSlot, weekOf, type DayKind, type StudyMinutes } from './weekPlan';
+import { buildToday, clipGoal, NEW_WORDS, planDay, vocabToday, type TodayTask } from './today';
+import { dayInWeek, EXAM_PHASE_FROM_WEEK, FINAL_WEEKS_FROM, getDayKind, minutesForWeek, mockSkill, outputSlot, TAPER_WEEK, weekOf, type DayKind, type StudyMinutes } from './weekPlan';
 
 export interface PlanContext {
   /** Bài đang học và mức phút hôm nay. */
@@ -64,7 +64,6 @@ export function planDays(ctx: PlanContext, from: number, to: number): DayPlan[] 
   const weak = weakestType(typeStats(ctx.history));
   const chosen = ctx.chosenPack ?? '';
   let queue = clipQueue(ctx.packs, ctx.clipProgress, chosen);
-  let deckLeft = ctx.deckLeft;
   // Cụm học trong hôm nay đã thành thẻ, trừ ra để tên việc không đổi giữa buổi.
   let phrases = ctx.srsItems.filter(isPhrase).length - (ctx.day?.phrasesNew ?? 0);
   const wrong = getWrongItems().length;
@@ -78,15 +77,16 @@ export function planDays(ctx: PlanContext, from: number, to: number): DayPlan[] 
     const slot = outputSlot(lesson);
     const day = isToday ? ctx.day : undefined;
     const goal = plan.listen ? clipGoal(plan.listen) : 0;
-    const clips = past ? [] : takeClips(queue, history, Math.max(0, goal - (day?.clips ?? 0)) || (goal ? 1 : 0), chosen);
+    const clips = past ? [] : takeClips(queue, history, Math.max(0, goal - (day?.clips ?? 0)) || (goal ? 1 : 0), chosen, weekOf(lesson));
     const examSkill = dayInWeek(lesson) === 2 ? 'Listening' as const : 'Reading' as const;
     const target = kind !== 'exam' || past || mock === 'Writing' ? null
       : mock === 'Listening' || mock === 'Reading' ? mockTarget(weekOf(lesson), mock, ctx.exams) ?? fullExam(ctx.exams, history, mock)
         : nextExam(ctx.exams, history, examSkill, plan.lesson ?? 0, weekOf(lesson) >= FINAL_WEEKS_FROM);
     // Tuần 13 đến 16 mới tập làm quen, chỉ lấy bài đọc số 1 là bài dễ nhất của mỗi đề.
     const focus = !plan.focus || past ? null : weekOf(lesson) < EXAM_PHASE_FROM_WEEK ? focusExam(ctx.exams, history as ExamAttempt[], 'Reading', undefined, true) : focusExam(ctx.exams, history as ExamAttempt[], weak?.skill ?? (lesson % 2 ? 'Listening' : 'Reading'), weak?.type);
-    const newWords = deckLeft === undefined ? undefined : Math.min(deckLeft, NEW_WORDS[minutes]);
-    if (deckLeft !== undefined && !past && kind !== 'rest') deckLeft -= newWords ?? 0;
+    // Hôm nay tính cả từ đã học trong ngày, để con số trên màn không nhảy giữa buổi.
+    const most = isToday ? vocabToday(lesson, minutes, ctx.srsItems, day).newWords + (day?.wordsNew ?? 0) : weekOf(lesson) >= TAPER_WEEK ? 0 : NEW_WORDS[minutes];
+    const newWords = Math.min(ctx.deckLeft ?? most, most);
     const newPhrases = past || kind === 'rest' ? 0 : Math.min(phrasesPerDay(weekOf(lesson)), phrasesLeft(weekOf(lesson), phrases));
     phrases += newPhrases;
 
@@ -102,6 +102,7 @@ export function planDays(ctx: PlanContext, from: number, to: number): DayPlan[] 
         minutes,
         srsItems: isToday ? ctx.srsItems : [],
         newWords,
+        ahead: !isToday,
         newPhrases,
         hasListeningPack: ctx.packs.length > 0,
         hasExamPack: !!focus,
@@ -129,7 +130,7 @@ export function planDays(ctx: PlanContext, from: number, to: number): DayPlan[] 
     // Coi như ngày này học xong để tính ngày sau.
     const used = new Set(clips.map((c) => c.key));
     if (used.size) queue = queue.filter((c) => !used.has(c.key));
-    for (const t of [target, focus]) if (t) history.push({ examId: `${t.testId}-${t.skill}${t.scope ? `-p${t.scope}` : ''}` });
+    for (const t of [target, focus]) if (t) history.unshift({ examId: `${t.testId}-${t.skill}${t.scope ? `-p${t.scope}` : ''}` });
   }
   return out;
 }

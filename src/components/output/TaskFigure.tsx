@@ -89,6 +89,41 @@ const Plot: React.FC<{ d: Numeric }> = ({ d }) => {
   );
 };
 
+/** Mỗi cột số liệu là một hình tròn. Số ghi ngoài hình để miếng nhỏ vẫn đọc được. */
+const Pies: React.FC<{ d: Numeric }> = ({ d }) => {
+  const at = (turn: number, r: number) => [120 + r * Math.sin(turn * 2 * Math.PI), 120 - r * Math.cos(turn * 2 * Math.PI)].map((n) => n.toFixed(1)).join(',');
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-2">
+        {d.cols.map((col, c) => {
+          const values = d.rows.map((r) => r[c + 1] as number);
+          const total = values.reduce((a, b) => a + b, 0) || 1;
+          let from = 0;
+          return (
+            <div key={col} className="text-center">
+              <p className="font-semibold">{col}</p>
+              <svg viewBox="0 0 240 240" className="mx-auto w-full max-w-52" role="img" aria-label={`${col}: ${d.rows.map((r, i) => `${r[0]} ${values[i]}${d.unit}`).join(', ')}`}>
+                {values.map((v, i) => {
+                  const start = from, end = from + v / total;
+                  from = end;
+                  const [x, y] = at((start + end) / 2, 104).split(',').map(Number);
+                  return (
+                    <g key={d.rows[i][0]}>
+                      <path fill={color(i)} stroke="var(--surface)" strokeWidth="2" d={`M120,120L${at(start, 86)}A86,86 0 ${end - start > 0.5 ? 1 : 0} 1 ${at(end, 86)}Z`} />
+                      <text x={x} y={y + 7} textAnchor="middle" fontSize="21" fill="var(--ink)">{v}</text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+          );
+        })}
+      </div>
+      <Legend names={d.rows.map((r) => r[0])} />
+    </>
+  );
+};
+
 /** Hình của đề Task 1, vẽ từ số liệu tự soạn. */
 export const TaskFigure: React.FC<{ data: TaskData }> = ({ data: d }) => {
   const [table, setTable] = useState(false);
@@ -103,8 +138,8 @@ export const TaskFigure: React.FC<{ data: TaskData }> = ({ data: d }) => {
       {d.type === 'map' && (
         <div className="grid gap-3 sm:grid-cols-2">{([['Before', d.before], ['After', d.after]] as const).map(([name, items]) => <div key={name} className="rounded-lg border border-line p-3"><p className="font-semibold">{name}</p><ul className="mt-1 list-disc space-y-1 pl-5 text-sm">{items.map((x) => <li key={x}>{x}</li>)}</ul></div>)}</div>
       )}
-      {'cols' in d && (d.type === 'table' || table ? <Table d={d} /> : <Plot d={d} />)}
-      {(d.type === 'line' || d.type === 'bar') && <Button size="sm" variant="quiet" className="-ml-3 mt-1" onClick={() => setTable(!table)}>{table ? 'Show chart' : 'Show table'}</Button>}
+      {'cols' in d && (d.type === 'table' || table ? <Table d={d} /> : d.type === 'pie' ? <Pies d={d} /> : <Plot d={d} />)}
+      {(d.type === 'line' || d.type === 'bar' || d.type === 'pie') && <Button size="sm" variant="quiet" className="-ml-3 mt-1" onClick={() => setTable(!table)}>{table ? 'Show chart' : 'Show table'}</Button>}
     </figure>
   );
 };

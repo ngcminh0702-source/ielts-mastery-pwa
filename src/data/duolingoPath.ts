@@ -1,3 +1,5 @@
+import { en } from '../services/en';
+import { lessonName } from './weekGuide';
 import { plusSections } from './plus';
 import { IeltsSkill } from '../types';
 import { WEEK_1_DAY_1 } from './week1Day1';
@@ -151,6 +153,8 @@ export interface SectionTheoryCard {
     paraphrase?: string;
     exampleEn: string;
   }[];
+  /** Số ghi chú của riêng hôm nay ở đầu danh sách, luôn hiện hết. */
+  lead?: number;
   examTraps?: string[];
   ideaFramework?: {
     angle: string;
@@ -179,28 +183,31 @@ export interface LessonSection {
   exercises: DuolingoExercise[];
 }
 
+/** Đến tuần này mỗi ngày có bộ câu riêng, sau đó cả tuần chung một bộ nên ghi chú của tuần mới là cái cần đọc trước. */
+export const DAILY_NOTES_UNTIL = 11;
+const PLUS_TITLE: Partial<Record<IeltsSkill, string>> = { Grammar: 'A grammar point to review', Reading: 'Read this passage', Listening: 'Listen for the trap' };
+
+/**
+ * Ghi chú của một phần. Không lấy câu hỏi làm ví dụ: câu đó lát nữa sẽ hỏi, in ra trước là lộ đáp án.
+ */
 export function getResolvedTheoryCard(
   section: LessonSection,
   lesson: DuolingoLessonNode
 ): SectionTheoryCard {
   if (section.theoryCard) return section.theoryCard;
 
+  const plus = section.id.startsWith('plus-') && section.logicTips.length > 0 ? PLUS_TITLE[section.skill] : undefined;
+  if (plus) return { title: plus, bilingualSummary: { en: '', vi: section.logicTips.join(' ') } };
   const weekNum = Math.floor(Math.max(0, lesson.lessonNumber - 1) / 7) + 1;
   const packCard = ALL_WEEK_THEORY[weekNum]?.[section.skill];
   if (packCard) {
-    const extraTipFormulas =
-      section.logicTips.length > 0
-        ? section.logicTips.map((tip, i) => ({
-            label: `Ghi chú riêng bài ${lesson.lessonNumber} (#${i + 1})`,
-            pattern: tip,
-            exampleEn: section.exercises[i]?.targetSentence || '',
-            exampleVi: section.exercises[i]?.explanation || '',
-          }))
-        : [];
-    return {
-      ...packCard,
-      formulas: [...(packCard.formulas || []), ...extraTipFormulas],
-    };
+    const own = section.logicTips.map((tip, i, all) => ({ label: all.length > 1 ? `For this lesson, ${i + 1}` : 'For this lesson', pattern: tip, exampleEn: '', exampleVi: '' }));
+    if (own.length === 0) return packCard;
+    if (weekNum > DAILY_NOTES_UNTIL) return { ...packCard, formulas: [...(packCard.formulas ?? []), ...own] };
+    const name = section.skill === 'Grammar' ? lessonName(lesson.lessonNumber) : '';
+    // Bài ngữ pháp mang tên của hôm nay, phần chung của tuần lùi xuống dưới.
+    const week = { label: `This week: ${en(packCard.title)}`, pattern: packCard.bilingualSummary.vi, exampleEn: '', exampleVi: '' };
+    return { ...packCard, ...(name && { title: name, bilingualSummary: { en: '', vi: '' } }), lead: own.length, formulas: [...own, ...(name ? [week] : []), ...(packCard.formulas ?? [])] };
   }
 
   const skillMeta: Record<IeltsSkill, { en: string; vi: string; traps: string[] }> = {
@@ -271,8 +278,8 @@ export function getResolvedTheoryCard(
     formulas: section.logicTips.map((tip, idx) => ({
       label: `Quy tắc #${idx + 1}`,
       pattern: tip,
-      exampleEn: section.exercises[idx]?.targetSentence || section.exercises[idx]?.prompt || '',
-      exampleVi: section.exercises[idx]?.explanation || '',
+      exampleEn: '',
+      exampleVi: '',
     })),
     keyVocab: vocabFromGlossary.length > 0 ? vocabFromGlossary : undefined,
     examTraps: meta.traps,

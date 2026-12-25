@@ -40,7 +40,7 @@ export const WEEK_28_LESSONS = buildWeekLessons({
   stage: 3,
   unitTitle: 'Tuần 28 (Tháng 7) — Stage 3 Final & Simon Ideas 22–24 (Food / Science / Animals)',
   sourceBook: 'IELTS Advantage Writing + Simon Ideas 22–24 (Stage 3 Final)',
-  grammarTip: 'HOÀN TẤT GĐ 3! Sẵn sàng bước vào Tháng 8 (Cambridge IELTS 15–17 Mock Tests với bấm giờ chuẩn phòng thi).',
+  grammarTip: 'Ôn lại các cấu trúc nhấn mạnh: đảo ngữ sau Not only, Rarely, Never, Only by; câu chẻ It is... that; và What... is.',
   grammarFills: [
     ['Imported food adds ___ (substantial / substantially) carbon miles.', ['substantial'], 'adj + N.'],
     ['___ (Driven / Driving) by ethics, labs seek alternatives.', ['Driven'], 'Driven by.'],

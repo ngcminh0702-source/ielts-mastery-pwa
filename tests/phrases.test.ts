@@ -43,7 +43,7 @@ describe('thẻ cụm từ', () => {
     expect(items.every(isPhrase)).toBe(true);
     expect(pickPhrases(list, 6, items, 3).every((p) => p.week === 5)).toBe(true);
     expect(pickPhrases(list, 4, [], 2).every((p) => p.week === 4 && p.compound)).toBe(true);
-    expect([1, 4, 5, 36].map(phrasesPerDay)).toEqual([2, 2, 4, 4]);
+    expect([1, 4, 5, 36].map(phrasesPerDay)).toEqual([2, 2, 4, 0]);
     expect(recentPhrases(items)).toEqual(items.slice(-3).reverse().map((i) => i.front));
     expect([phrasesLeft(1, 0), phrasesLeft(4, 0), phrasesLeft(5, 40), phrasesLeft(36, 580)]).toEqual([10, 40, 20, 20]);
   });

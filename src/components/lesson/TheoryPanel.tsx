@@ -25,18 +25,19 @@ const Listen: React.FC<{ text: string }> = ({ text }) => (
   </button>
 );
 
-export const TheoryPanel: React.FC<{ card: SectionTheoryCard; tips?: string[]; cta: string; onStart: () => void }> = ({ card, tips = [], cta, onStart }) => {
+export const TheoryPanel: React.FC<{ card: SectionTheoryCard; cta: string; onStart: () => void }> = ({ card, cta, onStart }) => {
   const { addSrsItem, srsItems } = useApp();
   const [full, setFull] = useState(false);
-  const formulas = full ? card.formulas ?? [] : (card.formulas ?? []).slice(0, 2);
+  const first = Math.max(2, card.lead ?? 0);
+  const formulas = full ? card.formulas ?? [] : (card.formulas ?? []).slice(0, first);
   const known = new Set(srsItems.map((i) => i.front.toLowerCase()));
-  const hasMore = (card.formulas?.length ?? 0) > 2 || !!card.ideaFramework?.length || !!card.examTraps?.length || tips.length > 0;
+  const hasMore = (card.formulas?.length ?? 0) > first || !!card.ideaFramework?.length || !!card.examTraps?.length;
 
   return (
     <div className="space-y-7">
       <div>
         <h2 className="text-2xl font-bold leading-tight text-balance">{en(card.title)}</h2>
-        <p className="mt-3 max-w-[65ch] text-lg leading-relaxed">{card.bilingualSummary.vi}</p>
+        {card.bilingualSummary.vi && <p className="mt-3 max-w-[65ch] text-lg leading-relaxed">{card.bilingualSummary.vi}</p>}
       </div>
 
       {formulas.length > 0 && (
@@ -96,7 +97,6 @@ export const TheoryPanel: React.FC<{ card: SectionTheoryCard; tips?: string[]; c
               <ul className="mt-2 list-disc space-y-1.5 pl-5">{card.examTraps.map((t, i) => <li key={i}>{t}</li>)}</ul>
             </div>
           )}
-          {tips.length > 0 && <ul className="list-disc space-y-1.5 pl-5 text-muted">{tips.map((t, i) => <li key={i}>{t}</li>)}</ul>}
         </div>
       )}
 

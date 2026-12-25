@@ -4,13 +4,13 @@ import { ArrowRight, Check } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getDuolingoLesson } from '../data/duolingoPath';
 import { isCompleted, setCompleted } from '../services/lessonStore';
-import { addDaysISO, getTodayISO, isDueToday } from '../services/srs';
+import { addDaysISO, getTodayISO } from '../services/srs';
 import { daysOff, isStudied, markTask, setBusy, useStudyLog, type TaskId } from '../services/studyLog';
 import { bookOfWeek } from '../data/weekGuide';
 import { planDays } from '../services/dayPlan';
 import { hardestClip, requestClip } from '../services/listening';
 import { usePlanContext } from '../services/usePlanContext';
-import { lessonForToday, MAX_REVIEW, outputMinutes, planDay } from '../services/today';
+import { BUSY_VOCAB, lessonForToday, outputMinutes, planDay, vocabToday } from '../services/today';
 import { dayInWeek, mockSkill, weekOf } from '../services/weekPlan';
 import { requestExam } from '../services/examTypes';
 import { unfinishedEssay } from '../services/outputTasks';
@@ -46,9 +46,9 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
   const { kind, target, focus, clips } = plan0;
   // Hôm nay bận: chỉ ôn từ đến hạn và một bài nghe. Bài học giữ nguyên chỗ, hôm sau học tiếp.
   const busy = !!day?.busy && kind !== 'rest';
-  const due = Math.min(MAX_REVIEW, srsItems.filter(isDueToday).length);
+  const due = vocabToday(lessonNumber, minutes, srsItems, day).review.length;
   const tasks = !busy ? plan0.tasks : due || day?.tasks.vocab
-    ? [{ id: 'vocab' as const, title: due ? `Review ${pl(due, 'word')}` : 'Review words', detail: '', how: 'Listen and choose the meaning in 3 seconds. No new words today.', minutes: Math.max(2, Math.ceil(due / 5)), done: !!day?.tasks.vocab }] : [];
+    ? [{ id: 'vocab' as const, title: due ? `Review ${pl(due, 'word')}` : 'Review words', detail: '', how: 'Listen and choose the meaning in 3 seconds. No new words today.', minutes: Math.min(BUSY_VOCAB, Math.max(2, Math.ceil(due / 8))), done: !!day?.tasks.vocab }] : [];
   const off = daysOff(log, progress.completedDays, today);
   const [sound, setSound] = useState<number | null>(null);
   const [showWeek, setShowWeek] = useState(false);
