@@ -9,6 +9,7 @@ import { loadDriveCurriculum } from '../services/curriculum';
 import { skillLabel } from '../services/lessonStore';
 import { speak } from '../services/speech';
 import type { DriveResource, ErrorSkill, SrsItem } from '../types';
+import { IrregularVerbs } from './IrregularVerbs';
 import { Button, Dialog } from './ui';
 
 const ERROR_TYPES = [
@@ -36,15 +37,15 @@ const SaveCard: React.FC<{ card: Pick<SrsItem, 'type' | 'front' | 'back'> & Part
 
 export const LibraryView: React.FC = () => {
   const { errorLogs } = useApp();
-  const [tab, setTab] = useState<'book' | 'output' | 'errors'>('book');
-  const tabs = [['book', 'Handbook'], ['output', 'Writing and speaking'], ['errors', `Mistakes${errorLogs.length ? ` (${errorLogs.length})` : ''}`]] as const;
+  const [tab, setTab] = useState<'book' | 'verbs' | 'output' | 'errors'>('book');
+  const tabs = [['book', 'Handbook'], ['verbs', 'Irregular verbs'], ['output', 'Writing and speaking'], ['errors', `Mistakes${errorLogs.length ? ` (${errorLogs.length})` : ''}`]] as const;
   return (
     <div className="mx-auto max-w-3xl">
       <h1 className="text-3xl font-bold">Library</h1>
-      <div className="mt-4 flex gap-1 border-b border-line" role="group" aria-label="Library sections">
+      <div className="mt-4 flex flex-wrap gap-x-1 border-b border-line" role="group" aria-label="Library sections">
         {tabs.map(([id, label]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} className={`-mb-px min-h-11 border-b-3 px-3 font-semibold ${tab === id ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink'}`}>{label}</button>)}
       </div>
-      {tab === 'book' ? <Handbook /> : tab === 'output' ? <OutputGuides /> : <ErrorBook />}
+      {tab === 'book' ? <Handbook /> : tab === 'verbs' ? <IrregularVerbs /> : tab === 'output' ? <OutputGuides /> : <ErrorBook />}
     </div>
   );
 };
