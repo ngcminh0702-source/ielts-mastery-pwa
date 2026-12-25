@@ -6,6 +6,10 @@ export type DayKind = 'drill' | 'exam' | 'fix' | 'rest';
 /** Từ tuần này trở đi, câu luyện ít dần và chuyển trọng tâm sang đề thật. */
 export const EXAM_PHASE_FROM_WEEK = 17;
 export const FINAL_WEEKS_FROM = 33;
+/** Từ tuần này tập làm từng bài đọc của đề thật, để tuần 17 không phải nhảy thẳng vào cả đề. */
+export const BRIDGE_FROM_WEEK = 13;
+/** Tuần sát ngày thi học nhẹ, nhiều nhất 60 phút. */
+export const TAPER_WEEK = 36;
 
 export const weekOf = (lessonNumber: number): number => Math.ceil(lessonNumber / 7);
 export const dayInWeek = (lessonNumber: number): number => ((lessonNumber - 1) % 7) + 1;
@@ -22,7 +26,7 @@ export function getDayKind(lessonNumber: number): DayKind {
 export type StudyMinutes = 30 | 60 | 90 | 120;
 export const STUDY_MINUTES: StudyMinutes[] = [30, 60, 90, 120];
 /** Số phút mỗi ngày theo lộ trình, dùng khi người học không tự chọn. */
-export const minutesForWeek = (week: number): StudyMinutes => (week <= 8 ? 60 : week <= 20 ? 90 : 120);
+export const minutesForWeek = (week: number): StudyMinutes => (week <= 8 || week === TAPER_WEEK ? 60 : week <= 20 ? 90 : 120);
 
 /** Tuần thi thử đủ bốn kỹ năng, chia ra bốn ngày để ngày nào cũng vừa sức. */
 export const MOCK_WEEKS = [20, 24, 28, 32, 35];

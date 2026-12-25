@@ -106,9 +106,11 @@ export function mockTarget(week: number, skill: 'Listening' | 'Reading', exams: 
 }
 
 /** Đề kế tiếp chưa làm. Đủ giờ thì cả đề, không thì từng phần. */
-export function nextExam(exams: ExamPack[], history: Pick<ExamAttempt, 'examId'>[], skill: 'Listening' | 'Reading', minutes: number): ExamTarget | null {
+export function nextExam(exams: ExamPack[], history: Pick<ExamAttempt, 'examId'>[], skill: 'Listening' | 'Reading', minutes: number, newest = false): ExamTarget | null {
   const done = new Set(history.map((a) => a.examId));
-  const packs = exams.filter((p) => p.tests?.length && !isReserved(p.id)).sort((a, b) => packNo(a) - packNo(b));
+  // Mấy tuần cuối làm đề mới trước. Cam 17, 18 đã dùng để luyện từng phần nên xếp sau.
+  const order = (p: ExamPack) => (newest ? (packNo(p) <= 16 ? -packNo(p) : packNo(p)) : packNo(p));
+  const packs = exams.filter((p) => p.tests?.length && !isReserved(p.id)).sort((a, b) => order(a) - order(b));
   const whole = minutes >= (skill === 'Listening' ? 35 : 60);
   for (const pack of packs) for (const test of pack.tests) {
     const id = `${test.id}-${skill}`;
@@ -132,7 +134,7 @@ export function fullExam(exams: ExamPack[], history: Pick<ExamAttempt, 'examId'>
 }
 
 /** Một phần đề có nhiều câu thuộc dạng yếu. Lấy từ cuốn mới nhất lùi về, để không giẫm vào đề của ngày thi. */
-export function focusExam(exams: ExamPack[], history: ExamAttempt[], skill: 'Listening' | 'Reading', type?: QuestionType): ExamTarget | null {
+export function focusExam(exams: ExamPack[], history: ExamAttempt[], skill: 'Listening' | 'Reading', type?: QuestionType, firstPartOnly = false): ExamTarget | null {
   const done = new Set(history.map((a) => a.examId));
   const packs = exams.filter((p) => p.tests?.length && !isReserved(p.id)).sort((a, b) => packNo(b) - packNo(a));
   for (const strict of type ? [true, false] : [false]) {
@@ -140,7 +142,7 @@ export function focusExam(exams: ExamPack[], history: ExamAttempt[], skill: 'Lis
       const id = `${test.id}-${skill}`;
       if (done.has(id)) continue;
       for (const part of test.parts.filter((p) => p.skill === skill)) {
-        if (done.has(`${id}-p${part.part}`)) continue;
+        if (done.has(`${id}-p${part.part}`) || (firstPartOnly && part.part !== 1)) continue;
         if (strict && Object.values(questionTypes(test, part)).filter((t) => t === type).length < 3) continue;
         return { packId: pack.id, testId: test.id, skill, scope: part.part, label: label(pack, test, skill, part.part), purpose: 'focus' };
       }

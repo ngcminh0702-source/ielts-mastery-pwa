@@ -63,7 +63,7 @@ export const ListeningView: React.FC = () => {
         <p className="text-muted">{pack.title}</p>
         {next ? (
           <>
-            <p className="mt-1 text-xl font-semibold">{trackName(next.track.title)}, part {next.track.clips.indexOf(next.clip) + 1}</p>
+            <p className="mt-1 text-xl font-semibold">{trackName(next.track.title)}, clip {next.track.clips.indexOf(next.clip) + 1}</p>
             <p className="mt-1 text-muted">{Math.round(next.clip.end - next.clip.start)} seconds of audio, about 12 minutes of work</p>
             <Button size="lg" className="mt-5 w-full sm:w-auto sm:px-8" onClick={() => setActive({ ref: next, relisten: false })}><Headphones className="size-5" /> Start this part</Button>
           </>
@@ -101,18 +101,18 @@ const PackRow: React.FC<{ pack: ListeningPack; current: boolean; progress: Retur
   return (
     <li className="px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="min-w-0 flex-1 basis-56"><p className="font-semibold">{pack.title}</p><p className="text-sm text-muted">Level {pack.level}, {done}/{clips.length} parts done</p>{isExamAudio(pack) && <p className="text-sm text-muted">Do this test in Tests first. Practising here will show you the answers.</p>}</div>
+        <div className="min-w-0 flex-1 basis-56"><p className="font-semibold">{pack.title}</p><p className="text-sm text-muted">Level {pack.level}, {done}/{clips.length} clips done</p>{isExamAudio(pack) && <p className="text-sm text-muted">Do this test in Tests first. Practising here will show you the answers.</p>}</div>
         {current ? <span className="inline-flex items-center gap-1 text-sm font-medium text-ok"><Check className="size-4" /> Current</span> : <Button size="sm" variant="secondary" onClick={onChoose}>Use this pack</Button>}
       </div>
       <Meter value={(done / Math.max(1, clips.length)) * 100} label={`Progress: ${pack.title}`} className="mt-3" />
       <details className="mt-2">
-        <summary className="inline-flex min-h-11 items-center text-sm font-medium text-brand">Choose another part</summary>
+        <summary className="inline-flex min-h-11 items-center text-sm font-medium text-brand">Choose another clip</summary>
         <div className="mt-1 max-h-96 space-y-2 overflow-y-auto">
           {pack.tracks.map((t) => {
             const list = clips.filter((c) => c.track.id === t.id);
             return list.length ? (
               <div key={t.id} className="flex flex-wrap items-center gap-1.5"><span className="w-28 shrink-0 truncate text-sm text-muted" title={t.title}>{trackName(t.title)}</span>
-                {list.map((c, i) => <button key={c.key} type="button" aria-label={`${trackName(t.title)}, part ${i + 1}`} onClick={() => onOpen(c)} className={`size-10 rounded-md border text-sm font-semibold ${progress[c.key]?.done ? 'border-transparent bg-ok-soft text-ok' : 'border-line hover:border-brand'}`}>{i + 1}</button>)}
+                {list.map((c, i) => <button key={c.key} type="button" aria-label={`${trackName(t.title)}, clip ${i + 1}`} onClick={() => onOpen(c)} className={`size-10 rounded-md border text-sm font-semibold ${progress[c.key]?.done ? 'border-transparent bg-ok-soft text-ok' : 'border-line hover:border-brand'}`}>{i + 1}</button>)}
               </div>) : null;
           })}
         </div>

@@ -72,7 +72,7 @@ export const ClipSession: React.FC<{ target: ClipRef; relisten?: boolean; onClos
             <h2 className="text-3xl font-bold text-balance">{relisten ? 'Done' : `You heard ${total ? Math.round((heard / total) * 100) : 0}% of the words`}</h2>
             <p className="mt-3 max-w-prose text-lg leading-relaxed">{relisten ? 'If it felt easier than last time, your ears are getting faster.' : 'You will hear this part again tomorrow.'}</p>
             <div className="mt-7 flex flex-wrap gap-2">
-              {onNext && <Button size="lg" onClick={onNext}>Next part</Button>}
+              {onNext && <Button size="lg" onClick={onNext}>Next clip</Button>}
               <Button size="lg" variant={onNext ? 'secondary' : 'primary'} onClick={onClose}>Stop here</Button>
             </div>
           </div>

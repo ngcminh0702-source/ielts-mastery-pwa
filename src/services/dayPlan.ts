@@ -10,7 +10,7 @@ import type { ExamPack, ListeningPack } from './packTypes';
 import type { StudyDay, TaskId } from './studyLog';
 import { isPhrase, phrasesLeft, phrasesPerDay } from './phrases';
 import { buildToday, clipGoal, NEW_WORDS, planDay, type TodayTask } from './today';
-import { dayInWeek, getDayKind, minutesForWeek, mockSkill, outputSlot, weekOf, type DayKind, type StudyMinutes } from './weekPlan';
+import { dayInWeek, EXAM_PHASE_FROM_WEEK, FINAL_WEEKS_FROM, getDayKind, minutesForWeek, mockSkill, outputSlot, weekOf, type DayKind, type StudyMinutes } from './weekPlan';
 
 export interface PlanContext {
   /** Bài đang học và mức phút hôm nay. */
@@ -54,7 +54,7 @@ const OUTPUT_HOW = { Writing: 'Read the tips, write without stopping, then compa
 export function clipLabel(ref: ClipRef): { title: string; detail: string } {
   const page = basicPage(ref.pack.id, ref.track.title);
   const name = ref.pack.title.replace(/ Listening \d+$/, '').replace(/^Cambridge IELTS /, 'Cam ');
-  return { title: `${name}, ${trackName(ref.track.title)}, part ${ref.track.clips.indexOf(ref.clip) + 1}`, detail: page ? `Basic IELTS Listening, page ${page}` : `${Math.round(ref.clip.end - ref.clip.start)} seconds` };
+  return { title: `${name}, ${trackName(ref.track.title)}, clip ${ref.track.clips.indexOf(ref.clip) + 1}`, detail: page ? `Basic IELTS Listening, page ${page}` : `${Math.round(ref.clip.end - ref.clip.start)} seconds` };
 }
 
 /** Kế hoạch của một dãy ngày. Ngày sau được tính như thể các ngày trước đã học đúng lịch. */
@@ -82,8 +82,9 @@ export function planDays(ctx: PlanContext, from: number, to: number): DayPlan[] 
     const examSkill = dayInWeek(lesson) === 2 ? 'Listening' as const : 'Reading' as const;
     const target = kind !== 'exam' || past || mock === 'Writing' ? null
       : mock === 'Listening' || mock === 'Reading' ? mockTarget(weekOf(lesson), mock, ctx.exams) ?? fullExam(ctx.exams, history, mock)
-        : nextExam(ctx.exams, history, examSkill, plan.lesson ?? 0);
-    const focus = plan.focus && !past ? focusExam(ctx.exams, history as ExamAttempt[], weak?.skill ?? (lesson % 2 ? 'Listening' : 'Reading'), weak?.type) : null;
+        : nextExam(ctx.exams, history, examSkill, plan.lesson ?? 0, weekOf(lesson) >= FINAL_WEEKS_FROM);
+    // Tuần 13 đến 16 mới tập làm quen, chỉ lấy bài đọc số 1 là bài dễ nhất của mỗi đề.
+    const focus = !plan.focus || past ? null : weekOf(lesson) < EXAM_PHASE_FROM_WEEK ? focusExam(ctx.exams, history as ExamAttempt[], 'Reading', undefined, true) : focusExam(ctx.exams, history as ExamAttempt[], weak?.skill ?? (lesson % 2 ? 'Listening' : 'Reading'), weak?.type);
     const newWords = deckLeft === undefined ? undefined : Math.min(deckLeft, NEW_WORDS[minutes]);
     if (deckLeft !== undefined && !past && kind !== 'rest') deckLeft -= newWords ?? 0;
     const newPhrases = past || kind === 'rest' ? 0 : Math.min(phrasesPerDay(weekOf(lesson)), phrasesLeft(weekOf(lesson), phrases));

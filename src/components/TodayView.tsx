@@ -25,7 +25,7 @@ import type { NavTab } from '../App';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-const SHORT: Record<string, string> = { vocab: 'Vocabulary', listen: 'Listening', sound: 'Connected speech', output: 'Writing or speaking', focus: 'Weak question type', drill: 'Lesson', exam: 'Test', fix: 'Fix mistakes' };
+const SHORT: Record<string, string> = { vocab: 'Vocabulary', listen: 'Listening', sound: 'Connected speech', output: 'Writing or speaking', focus: 'Short test practice', drill: 'Lesson', exam: 'Test', fix: 'Fix mistakes' };
 
 export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onNavigate }) => {
   const { progress, settings, todayActiveSeconds, completeCurrentLessonDay, srsItems } = useApp();
@@ -173,7 +173,7 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
             ))}
           </ol>
         </div>
-        <Button variant="secondary" onClick={() => onNavigate('roadmap')}>36-week plan</Button>
+        <Button variant="secondary" onClick={() => onNavigate('roadmap')}>See all 36 weeks</Button>
       </section>
 
       {sound && <SoundSession n={sound} onClose={() => setSound(null)} />}

@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
-import { BookOpen, ClipboardCheck, Headphones, Layers, Settings, Sun, TrendingUp } from 'lucide-react';
+import { BookOpen, CalendarDays, ClipboardCheck, Headphones, Layers, Settings, Sun, TrendingUp } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
 import { SelectionTranslator } from './components/SelectionTranslator';
 import { getTodayISO, isDueToday } from './services/srs';
@@ -23,6 +23,7 @@ export type NavTab = (typeof TABS)[number];
 
 const NAV: { id: NavTab; label: string; icon: React.FC<{ className?: string }> }[] = [
   { id: 'today', label: 'Today', icon: Sun },
+  { id: 'roadmap', label: 'Plan', icon: CalendarDays },
   { id: 'listen', label: 'Listening', icon: Headphones },
   { id: 'vocab', label: 'Vocabulary', icon: Layers },
   { id: 'exam', label: 'Tests', icon: ClipboardCheck },
@@ -105,7 +106,7 @@ const MainShell: React.FC = () => {
 
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
         {NAV.map((n) => (
-          <button key={n.id} type="button" onClick={() => go(n.id)} aria-current={tab === n.id ? 'page' : undefined} className={`relative flex min-h-15 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium ${tab === n.id ? 'text-brand' : 'text-muted'}`}>
+          <button key={n.id} type="button" onClick={() => go(n.id)} aria-current={tab === n.id ? 'page' : undefined} className={`relative flex min-h-15 flex-1 flex-col items-center justify-center gap-1 text-[0.6875rem] font-medium ${tab === n.id ? 'text-brand' : 'text-muted'}`}>
             <n.icon className="size-5" />{n.label}
             {n.id === 'vocab' && due > 0 && <span className="absolute right-[calc(50%-1.5rem)] top-1.5 size-2.5 rounded-full bg-pen"><span className="sr-only">{due} words to review</span></span>}
           </button>

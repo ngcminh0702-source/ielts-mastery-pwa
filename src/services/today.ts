@@ -3,7 +3,7 @@ import type { ExamAttempt, SrsItem } from '../types';
 import type { StudyDay, TaskId } from './studyLog';
 import { SOUND_MINUTES, SOUND_TITLES, soundLessonOf } from './soundLessons';
 import { isDueToday } from './srs';
-import { dayInWeek, EXAM_PHASE_FROM_WEEK, getDayKind, mockSkill, outputSlot, weekOf, type DayKind, type StudyMinutes } from './weekPlan';
+import { BRIDGE_FROM_WEEK, dayInWeek, TAPER_WEEK, getDayKind, mockSkill, outputSlot, weekOf, type DayKind, type StudyMinutes } from './weekPlan';
 
 export interface TodayTask {
   id: TaskId;
@@ -41,8 +41,9 @@ export function outputMinutes(lessonNumber: number): number {
   return slot.week <= 20 ? 20 : slot.slot === 'a' ? 20 : 40;
 }
 
-/** Chia số phút của ngày. Tổng luôn bằng mức đã chọn, trừ ngày thi thử dài hơn cả buổi học. */
-export function planDay(lessonNumber: number, minutes: StudyMinutes): Partial<Record<TaskId, number>> {
+/** Chia số phút của ngày. Tổng luôn bằng mức đã chọn, trừ ngày thi thử dài hơn cả buổi học và tuần cuối học nhẹ. */
+export function planDay(lessonNumber: number, chosen: StudyMinutes): Partial<Record<TaskId, number>> {
+  const minutes = weekOf(lessonNumber) === TAPER_WEEK ? (Math.min(chosen, 60) as StudyMinutes) : chosen;
   const kind = getDayKind(lessonNumber);
   if (kind === 'rest') return {};
   const base = BASE[minutes];
@@ -63,7 +64,7 @@ export function planDay(lessonNumber: number, minutes: StudyMinutes): Partial<Re
   const vocab = Math.min(base.vocab, Math.floor(rest / 3));
   const listen = Math.min(base.listen, Math.round(rest * 0.35));
   const left = rest - vocab - listen;
-  const focus = kind === 'drill' && weekOf(lessonNumber) >= EXAM_PHASE_FROM_WEEK && left >= 45 ? FOCUS_MINUTES : 0;
+  const focus = kind === 'drill' && weekOf(lessonNumber) >= BRIDGE_FROM_WEEK && left >= 45 ? FOCUS_MINUTES : 0;
   // Bài nối âm lấy giờ từ phần nghe. Buổi 30 phút thì hôm đó chỉ học bài nối âm.
   const sound = soundLessonOf(lessonNumber) ? (listen - SOUND_MINUTES >= 10 ? SOUND_MINUTES : listen) : 0;
   return { vocab, ...(listen > sound && { listen: listen - sound }), ...(sound && { sound }), lesson: left - focus, ...(output && { output }), ...(focus && { focus }) };
@@ -126,11 +127,11 @@ export function buildToday(input: {
   const vocabTitle = [words ? `learn ${pl(words, 'new word')}${input.newPhrases ? ` and ${pl(input.newPhrases, 'phrase')}` : ''}` : input.newPhrases ? `learn ${pl(input.newPhrases, 'phrase')}` : '', due || (!words && !input.newPhrases) ? `review ${due ? pl(due, 'word') : 'words'}` : ''].filter(Boolean).join(', ');
   const all: (Omit<TodayTask, 'minutes' | 'done'> | null)[] = [
     { id: 'vocab', title: vocabTitle[0].toUpperCase() + vocabTitle.slice(1), detail: '' },
-    { id: 'listen', title: input.clip ? `Listen: ${input.clip.title}` : input.hasListeningPack ? 'Listen again to your hardest part' : 'Listening with real audio', detail: !input.hasListeningPack ? 'Bấm vào để nhập gói audio trước' : [goal > 1 ? (heard && heard < goal ? `${goal - heard} of ${goal} parts left` : `${goal} parts`) : '', input.clip?.detail ?? ''].filter(Boolean).join('. '), blocked: !input.hasListeningPack },
+    { id: 'listen', title: input.clip ? `Listen: ${input.clip.title}` : input.hasListeningPack ? 'Listen again to your hardest part' : 'Listening with real audio', detail: !input.hasListeningPack ? 'Bấm vào để nhập gói audio trước' : [goal > 1 ? (heard && heard < goal ? `${goal - heard} of ${goal} clips left` : `${goal} clips`) : '', input.clip?.detail ?? ''].filter(Boolean).join('. '), blocked: !input.hasListeningPack },
     { id: 'sound', title: `Connected speech: ${SOUND_TITLES[(soundLessonOf(input.lessonNumber) ?? 1) - 1]}`, detail: '' },
     { id: 'lesson', ...lesson[kind] },
     slot && { id: 'output', title: `${mock === 'Speaking' ? 'Mock Speaking test' : slot.skill}${input.outputTitle ? `: ${input.outputTitle}` : ''}`, detail: '' },
-    { id: 'focus', title: input.focusTitle ? `Weak question type: ${input.focusTitle}` : 'Weak question type', detail: input.hasExamPack ? input.focusHint ?? '' : 'Cần nhập gói đề trước', blocked: !input.hasExamPack },
+    { id: 'focus', title: `${input.focusHint ? 'Weak question type' : 'Short test practice'}${input.focusTitle ? `: ${input.focusTitle}` : ''}`, detail: input.hasExamPack ? input.focusHint ?? '' : 'Cần nhập gói đề trước', blocked: !input.hasExamPack },
   ];
   return { kind, tasks: all.flatMap((t) => (t && plan[t.id] ? [{ ...t, minutes: plan[t.id]!, done: !!done[t.id] && (t.id !== 'listen' || heard >= goal) }] : [])) };
 }

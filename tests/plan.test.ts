@@ -11,7 +11,8 @@ describe('lịch 252 ngày', () => {
         if (getDayKind(n) === 'rest') return [];
         const total = Object.values(planDay(n, m)).reduce((a, b) => a + b, 0);
         const mock = mockSkill(n);
-        const want = mock && mock !== 'Speaking' ? Math.max(m, MOCK_MINUTES[mock]) : m;
+        const full = weekOf(n) === 36 ? Math.min(m, 60) : m;
+        const want = mock && mock !== 'Speaking' ? Math.max(full, MOCK_MINUTES[mock]) : full;
         return total === want ? [] : [`bài ${n}: ${total}`];
       });
       expect(wrong).toEqual([]);
@@ -35,5 +36,9 @@ describe('lịch 252 ngày', () => {
     expect(planDay(1, 60)).toEqual({ vocab: 12, listen: 12, sound: 6, lesson: 30 });
     expect(coreSize(1, 60)).toBe(25);
   });
-  it('số phút tự tăng theo giai đoạn', () => expect([1, 8, 9, 20, 21, 36].map(minutesForWeek)).toEqual([60, 60, 90, 90, 120, 120]));
+  it('tuần 13 đến 16 mỗi tuần tập hai bài đọc lẻ của đề thật, trước tuần 13 thì chưa', () => {
+    const n = (w: number) => days.filter((d) => weekOf(d) === w && planDay(d, 90).focus).length;
+    expect([12, 13, 14, 15, 16].map(n)).toEqual([0, 2, 2, 2, 2]);
+  });
+  it('số phút tự tăng theo giai đoạn', () => expect([1, 8, 9, 20, 21, 35, 36].map(minutesForWeek)).toEqual([60, 60, 90, 90, 120, 120, 60]));
 });
