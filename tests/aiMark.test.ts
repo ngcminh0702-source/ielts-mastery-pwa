@@ -29,11 +29,11 @@ describe('đọc kết quả chấm', () => {
   });
   it('thiếu tiêu chí thì dùng điểm chung; không có điểm nào thì báo chấm hỏng', () => {
     expect(parseMark('{"overall": 6.2}').overall).toBe(6);
-    for (const bad of ['', 'xin lỗi', '{"criteria": 5}', '{"overall": 45}', '{"overall": null}', '{hỏng', '[]']) expect(() => parseMark(bad), bad).toThrow(/bấm chấm lại/);
+    for (const bad of ['', 'xin lỗi', '{"criteria": 5}', '{"overall": 45}', '{"overall": null}', '{hỏng', '[]']) expect(() => parseMark(bad), bad).toThrow(/press mark again/);
   });
 });
 
-describe('gọi AI hỏng thì báo tiếng Việt dễ hiểu', () => {
+describe('gọi AI hỏng thì báo câu dễ hiểu', () => {
   it('đường bình thường', async () => { reply(wrap(JSON.stringify(good))); expect((await ask()).overall).toBe(5.5); });
   it('không có key thì không gọi mạng', async () => {
     reply({});
@@ -41,27 +41,27 @@ describe('gọi AI hỏng thì báo tiếng Việt dễ hiểu', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
   it('hết lượt, sai key, model lạ, máy chủ lỗi', async () => {
-    reply('{}', 429); await expect(ask()).rejects.toThrow(/Hết lượt AI/);
+    reply('{}', 429); await expect(ask()).rejects.toThrow(/No free AI requests/);
     reply('{"error":{"message":"API key not valid"}}', 400); await expect(ask()).rejects.toThrow(/API key không dùng được/);
     reply('{}', 404); await expect(ask()).rejects.toThrow(/Model/);
-    reply('<html>', 503); await expect(ask()).rejects.toThrow(/đang bận/);
+    reply('<html>', 503); await expect(ask()).rejects.toThrow(/is busy/);
   });
-  it('mất mạng', async () => { vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); })); await expect(ask()).rejects.toThrow(/Kiểm tra mạng/); });
+  it('mất mạng', async () => { vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); })); await expect(ask()).rejects.toThrow(/Check your internet/); });
   it('trả lời rỗng hoặc bị chặn', async () => {
-    reply({ promptFeedback: { blockReason: 'OTHER' } }); await expect(ask()).rejects.toThrow(/không trả lời/);
-    reply('không phải json'); await expect(ask()).rejects.toThrow(/không trả lời/);
+    reply({ promptFeedback: { blockReason: 'OTHER' } }); await expect(ask()).rejects.toThrow(/gave no answer/);
+    reply('không phải json'); await expect(ask()).rejects.toThrow(/gave no answer/);
   });
   it('lỗi không bao giờ chứa key', async () => { reply('khoa-gia', 500); await ask().catch((e) => expect(e.message).not.toContain('khoa-gia')); });
 });
 
 describe('chấm nói', () => {
-  it('gửi kèm bản thu đúng loại, quá dài thì chặn trước khi gửi', async () => {
+  it('gửi kèm bản thu đúng loại, too long thì chặn trước khi gửi', async () => {
     reply(wrap(JSON.stringify(good)));
     await markSpeaking('khoa-gia', 'm', speakingPrompt('đề'), new Blob(['abc'], { type: 'audio/webm;codecs=opus' }));
     const body = JSON.parse((vi.mocked(fetch).mock.calls[0][1] as RequestInit).body as string);
     expect(body.contents[0].parts[1].inline_data).toEqual({ mime_type: 'audio/webm', data: btoa('abc') });
     reply({});
-    await expect(markSpeaking('khoa-gia', 'm', 'x', { size: 15_000_000 } as Blob)).rejects.toThrow(/quá dài/);
+    await expect(markSpeaking('khoa-gia', 'm', 'x', { size: 15_000_000 } as Blob)).rejects.toThrow(/too long/);
     expect(fetch).not.toHaveBeenCalled();
   });
 });

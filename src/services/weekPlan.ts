@@ -44,8 +44,8 @@ export function outputSlot(lessonNumber: number): OutputSlot | null {
 }
 
 export const DAY_KIND_LABEL: Record<DayKind, string> = {
-  drill: 'Bài học',
-  exam: 'Làm đề',
-  fix: 'Chữa lỗi',
-  rest: 'Nghỉ',
+  drill: 'Lesson',
+  exam: 'Test',
+  fix: 'Fix mistakes',
+  rest: 'Rest',
 };

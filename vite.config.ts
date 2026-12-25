@@ -17,7 +17,7 @@ export default defineConfig({
       manifest: {
         name: 'IELTS Mastery',
         short_name: 'IELTS',
-        description: 'Tự học IELTS mỗi ngày một buổi: từ vựng, nghe audio thật, bài học và đề thi.',
+        description: 'A daily IELTS lesson: vocabulary, real audio, exercises and tests.',
         theme_color: '#eef3f7',
         background_color: '#eef3f7',
         display: 'standalone',

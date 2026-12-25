@@ -46,7 +46,7 @@ function common(days: DayPlan[]) {
 }
 describe('kế hoạch 252 ngày', () => {
   it('cụm từ: học hết đúng 420 cụm trong tuần 5 đến 32, không ngày nào quá 3 cụm', () => {
-    const n = planDays(ctx([]), 1, 252).map((d) => [Math.ceil(d.lesson / 7), Number(/(\d+) cụm từ/.exec(d.tasks[0]?.title ?? '')?.[1] ?? 0)]);
+    const n = planDays(ctx([]), 1, 252).map((d) => [Math.ceil(d.lesson / 7), Number(/(\d+) phrases?/.exec(d.tasks[0]?.title ?? '')?.[1] ?? 0)]);
     expect(n.reduce((a, [, x]) => a + x, 0)).toBe(420);
     for (const [w, x] of n) { expect(x).toBeLessThanOrEqual(3); if (x) { expect(w).toBeGreaterThan(4); expect(w).toBeLessThan(33); } }
   });
@@ -67,7 +67,7 @@ describe('kế hoạch 252 ngày', () => {
         if (t.id === 'listen') expect(d.clips.length, `ngày ${d.lesson} hết đoạn nghe`).toBeGreaterThan(0);
         if (t.id === 'focus') expect(d.focus, `ngày ${d.lesson} hết đề luyện`).toBeTruthy();
       }
-      if (d.kind === 'exam' && !d.tasks.some((t) => /Viết: Task/.test(t.title))) expect(d.target, `ngày ${d.lesson} hết đề`).toBeTruthy();
+      if (d.kind === 'exam' && !d.tasks.some((t) => /Mock Writing test/.test(t.title))) expect(d.target, `ngày ${d.lesson} hết đề`).toBeTruthy();
       for (const c of d.clips) { expect(clipsSeen.has(c.key)).toBe(false); clipsSeen.add(c.key); const x = clipTest(c); if (x) expect(heard.has(x), `${d.lesson}: ${c.key} lộ đề`).toBe(true); }
       for (const t of [d.target, d.focus]) if (t) {
         const id = `${t.testId}-${t.skill}-${t.scope}`; expect(tests.has(id), `${d.lesson} lặp ${id}`).toBe(false); tests.add(id);

@@ -2,7 +2,7 @@
  {
   "n": 1,
   "kind": "noi",
-  "title": "Phụ âm dính vào nguyên âm",
+  "title": "Consonant to vowel links",
   "rule": [
    "Từ trước hết bằng phụ âm, từ sau bắt đầu bằng nguyên âm thì đọc dính làm một.",
    "Look out nghe như \"lu-kao\", an idea nghe như \"ơ-nai-đia\".",
@@ -93,7 +93,7 @@
  {
   "n": 2,
   "kind": "so",
-  "title": "Nghe số: -teen hay -ty",
+  "title": "Numbers: -teen or -ty",
   "rule": [
    "Mười mấy nhấn ở cuối và kéo dài: thirTEEN. Chục nhấn ở đầu, đuôi ngắn: THIRty.",
    "Trong câu nhanh, t giữa của thirty, forty nghe gần như d.",
@@ -176,7 +176,7 @@
  {
   "n": 3,
   "kind": "to",
-  "title": "Từ to đọc rất nhẹ",
+  "title": "Small words are very weak",
   "rule": [
    "To đứng trước động từ thường chỉ còn \"tờ\" thật ngắn.",
    "Nghe thấy \"tờ\" lướt qua thì đó là to, không phải từ mới.",
@@ -267,7 +267,7 @@
  {
   "n": 4,
   "kind": "ll",
-  "title": "Will rút còn 'll",
+  "title": "Will becomes 'll",
   "rule": [
    "I'll nghe như \"ai-ồ\", we'll như \"uy-ồ\". Chữ will gần như biến mất.",
    "Có 'll là chuyện sắp làm. Sót nó là hiểu nhầm sang việc hằng ngày.",
@@ -358,7 +358,7 @@
  {
   "n": 5,
   "kind": "of",
-  "title": "Of, a, and bị đọc lướt",
+  "title": "Of, a, and are weak",
   "rule": [
    "Of còn \"ờv\", trước phụ âm có khi chỉ còn \"ờ\": kind of game nghe như \"kai-nờ game\".",
    "And hay mất d, nghe như \"ần\" hoặc chỉ còn \"n\".",
@@ -449,7 +449,7 @@
  {
   "n": 6,
   "kind": "s",
-  "title": "Đuôi -s và -es",
+  "title": "Endings -s and -es",
   "rule": [
    "Sau p, t, k, f đọc /s/: stamps, parks. Sau các âm rung đọc /z/: friends, trees.",
    "Sau s, z, sh, ch đọc thêm một tiếng /iz/: glasses.",
@@ -540,7 +540,7 @@
  {
   "n": 7,
   "kind": "can",
-  "title": "Can và can't",
+  "title": "Can and can't",
   "rule": [
    "Can trong câu thường đọc rất nhẹ, như \"kờn\", động từ sau nó mới mạnh.",
    "Can't đọc rõ và dài hơn, chữ t cuối hay bị nuốt.",
@@ -631,7 +631,7 @@
  {
   "n": 8,
   "kind": "spell",
-  "title": "Đánh vần tên, email, mã số",
+  "title": "Spelling names, emails, codes",
   "rule": [
    "Phần 1 của IELTS luôn có đánh vần tên hoặc mã số.",
    "Dễ nhầm nhất: A với E với I, G với J, B với V.",
@@ -686,7 +686,7 @@
  {
   "n": 9,
   "kind": "td",
-  "title": "T và d cuối từ bị nuốt",
+  "title": "Final t and d disappear",
   "rule": [
    "Từ tận cùng bằng t hoặc d, từ sau bắt đầu bằng phụ âm thì t, d thường mất.",
    "Next time nghe như \"nex time\", just look như \"jus look\".",
@@ -777,7 +777,7 @@
  {
   "n": 10,
   "kind": "ed",
-  "title": "Đuôi -ed",
+  "title": "The -ed ending",
   "rule": [
    "Sau t, d đọc thêm một tiếng /id/: started, painted.",
    "Sau âm không rung đọc /t/: passed. Còn lại đọc /d/: played.",
@@ -868,7 +868,7 @@
  {
   "n": 11,
   "kind": "as",
-  "title": "And, as, than trong câu so sánh",
+  "title": "And, as, than in comparisons",
   "rule": [
    "Than nghe như \"đần\" rất nhẹ, as chỉ còn \"ờz\".",
    "Từ quan trọng nằm ngay trước than và ngay sau than.",
@@ -959,7 +959,7 @@
  {
   "n": 12,
   "kind": "stress",
-  "title": "Từ nào mang ý chính thì đọc mạnh",
+  "title": "Main words are strong",
   "rule": [
    "Danh từ, động từ, tính từ đọc rõ. Từ nối, giới từ, đại từ đọc lướt.",
    "Bắt được các từ mạnh là đủ hiểu ý, chỗ sót dùng ngữ pháp đoán lại.",
@@ -1113,7 +1113,7 @@
  {
   "n": 14,
   "kind": "used",
-  "title": "Used to và supposed to",
+  "title": "Used to and supposed to",
   "rule": [
    "Chữ d trong used to và supposed to không đọc, nghe như \"yus-tờ\".",
    "I used to live: ngày trước có, giờ không. I am used to: đã quen.",
@@ -1160,7 +1160,7 @@
  {
   "n": 15,
   "kind": "ve",
-  "title": "Have, has, had bị rút ngắn",
+  "title": "Have, has, had get short",
   "rule": [
    "I've chỉ thêm một tiếng v rất khẽ. He's có thể là he is hoặc he has.",
    "Sau nó là động từ dạng ba như been, seen, lived thì đó là have, has.",
@@ -1251,7 +1251,7 @@
  {
   "n": 16,
   "kind": "dy",
-  "title": "Did you thành didja",
+  "title": "Did you becomes didja",
   "rule": [
    "D gặp y thành \"j\": did you nghe như \"đit-chờ\" hoặc \"đi-jờ\".",
    "T gặp y thành \"ch\": meet you nghe như \"mi-chiu\".",
@@ -1342,7 +1342,7 @@
  {
   "n": 17,
   "kind": "h",
-  "title": "H trong he, him, her biến mất",
+  "title": "H disappears in he, him, her",
   "rule": [
    "He, him, his, her đứng giữa câu thường mất h: tell her nghe như \"te-lờ\".",
    "Âm còn lại dính luôn vào từ trước.",
@@ -1409,7 +1409,7 @@
  {
   "n": 18,
   "kind": "flap",
-  "title": "T giữa hai nguyên âm nghe như d",
+  "title": "T between vowels sounds like d",
   "rule": [
    "Người Mỹ đọc water như \"wa-đờ\", city như \"xi-đi\".",
    "Giữa hai từ cũng vậy: get it nghe như \"ge-đit\", out of như \"ao-đờv\".",
@@ -1500,7 +1500,7 @@
  {
   "n": 19,
   "kind": "dup",
-  "title": "Hai âm giống nhau đọc làm một",
+  "title": "Two same sounds become one",
   "rule": [
    "Từ trước kết thúc và từ sau bắt đầu bằng cùng một âm thì chỉ đọc một lần, giữ hơi lâu hơn.",
    "Hot today nghe như \"ho-today\", that too như \"tha-too\".",
@@ -1591,7 +1591,7 @@
  {
   "n": 20,
   "kind": "vv",
-  "title": "Nguyên âm gặp nguyên âm",
+  "title": "Vowel to vowel links",
   "rule": [
    "Sau i, e chen một tiếng y nhỏ: see it nghe như \"xi-yit\".",
    "Sau o, u chen một tiếng w nhỏ: do it nghe như \"đu-wit\".",
@@ -1682,7 +1682,7 @@
  {
   "n": 21,
   "kind": "was",
-  "title": "Was, were, are đọc nhẹ",
+  "title": "Was, were, are are weak",
   "rule": [
    "Was còn \"wờz\", were còn \"wờ\", are chỉ còn \"ờ\".",
    "Nghe wờ là chuyện đã qua, nghe ờ là chuyện bây giờ. Khác nhau đúng một tiếng w.",
@@ -1864,7 +1864,7 @@
  {
   "n": 23,
   "kind": "contrast",
-  "title": "Nhấn lạ là có ý",
+  "title": "Unusual stress has a meaning",
   "rule": [
    "Bình thường nhấn vào từ mang nội dung. Nhấn vào từ nhỏ như not, this, my là đang sửa ý hoặc so sánh.",
    "This is NOT the gym: người nói đang bác điều người kia nghĩ.",
@@ -1955,7 +1955,7 @@
  {
   "n": 24,
   "kind": "mix",
-  "title": "Trộn tất cả ở tốc độ thường",
+  "title": "Everything at normal speed",
   "rule": [
    "Các câu này nói nhanh hơn, có đủ những kiểu đã học.",
    "Nghe trọn câu một lượt rồi mới gõ, đừng dừng giữa chừng.",

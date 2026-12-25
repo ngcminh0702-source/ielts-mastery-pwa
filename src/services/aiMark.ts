@@ -18,13 +18,13 @@ const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 export function parseMark(raw: string): AiMark {
   const body = raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1);
   let v: Record<string, unknown>;
-  try { v = JSON.parse(body); } catch { throw new AiError('AI trả lời không đúng mẫu nên chưa đọc được điểm. Bài vẫn còn nguyên, bấm chấm lại.'); }
+  try { v = JSON.parse(body); } catch { throw new AiError('The AI answer could not be read. Your text is safe, press mark again.'); }
   const list = (x: unknown): Record<string, unknown>[] => (Array.isArray(x) ? x.filter((i) => i && typeof i === 'object') : []);
   const criteria = list(v.criteria).map((c) => ({ name: text(c.name), band: half(c.band), note: text(c.note) })).filter((c) => c.name && !Number.isNaN(c.band)).slice(0, 4);
   // Thiếu tiêu chí thì trung bình không còn là band cả bài, lúc đó chỉ tin điểm chung AI đưa ra.
   const average = new Set(criteria.map((c) => c.name.toLowerCase())).size === 4 ? half(criteria.reduce((a, c) => a + c.band, 0) / criteria.length) : NaN;
   const overall = Number.isNaN(average) ? half(v.overall) : average;
-  if (Number.isNaN(overall)) throw new AiError('AI chưa cho điểm được bài này. Bài vẫn còn nguyên, bấm chấm lại.');
+  if (Number.isNaN(overall)) throw new AiError('The AI did not give a score. Your text is safe, press mark again.');
   const fixes = list(v.fixes).map((f) => ({ original: text(f.original), better: text(f.better), why: text(f.why), tag: (ERROR_TAGS as readonly string[]).includes(text(f.tag)) ? text(f.tag) : 'Cấu trúc câu' })).filter((f) => f.original && f.better).slice(0, 3);
   return { overall, criteria, fixes, next: text(v.next) };
 }
@@ -56,14 +56,14 @@ async function toBase64(blob: Blob): Promise<string> {
   return btoa(s);
 }
 export async function markSpeaking(key: string, model: string, prompt: string, audio: Blob): Promise<AiMark> {
-  if (audio.size > MAX_AUDIO) throw new AiError('Bản thu quá dài để gửi. Thu lại dưới 5 phút rồi chấm.');
+  if (audio.size > MAX_AUDIO) throw new AiError('The recording is too long. Record less than 5 minutes and try again.');
   const parts: GeminiPart[] = [{ text: prompt }, { inline_data: { mime_type: (audio.type || 'audio/webm').split(';')[0], data: await toBase64(audio) } }];
   return parseMark(await callGemini(key, model, parts, true));
 }
 
 /** Ghi lỗi vào sổ để lần sau thấy lỗi nào lặp lại. */
 export const fixesToLog = (mark: AiMark, skill: 'Writing' | 'Speaking', source: string): Omit<ErrorLogItem, 'id' | 'createdAt'>[] =>
-  mark.fixes.map((f) => ({ skill, errorType: f.tag, source, note: `Viết "${f.original}", nên là "${f.better}"`.replace(/^Viết/, skill === 'Writing' ? 'Viết' : 'Nói'), fixStrategy: f.why }));
+  mark.fixes.map((f) => ({ skill, errorType: f.tag, source, note: `You ${skill === 'Writing' ? 'wrote' : 'said'} "${f.original}". Better: "${f.better}"`, fixStrategy: f.why }));
 /** Lỗi đã gặp từ hai bài trở lên trong 30 lỗi gần nhất. */
 export function repeatedErrors(logs: ErrorLogItem[], skill: 'Writing' | 'Speaking'): { tag: string; count: number }[] {
   const count = new Map<string, Set<string>>();

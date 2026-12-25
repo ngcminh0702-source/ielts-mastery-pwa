@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Mic, Pause, Play, RotateCcw, Square, X } from 'lucide-react';
 import { getPackFile } from '../../services/packStore';
-import { checkTyped, finishSound, loadSounds, type SoundItem, type SoundLesson } from '../../services/soundLessons';
+import { checkTyped, finishSound, loadSounds, SOUND_TITLES, type SoundItem, type SoundLesson } from '../../services/soundLessons';
 import { speak, stopSpeaking } from '../../services/speech';
 import { getTodayISO } from '../../services/srs';
 import { addToLog, markTask } from '../../services/studyLog';
@@ -97,60 +97,60 @@ export const SoundSession: React.FC<{ n: number; onClose: () => void }> = ({ n, 
   };
   const player = item && (
     <div className="flex flex-wrap items-center gap-2">
-      <Button size="lg" onClick={() => (sound.playing ? sound.stop() : void sound.play(item, rate))}>{sound.playing ? <Pause className="size-5" /> : <Play className="size-5" />}{sound.playing ? 'Dừng' : 'Nghe lại'}</Button>
-      <div role="group" aria-label="Tốc độ">{RATES.map((r) => <Button key={r} size="sm" variant={rate === r ? 'secondary' : 'quiet'} aria-pressed={rate === r} onClick={() => { setRate(r); void sound.play(item, r); }}>{String(r).replace('.', ',')}x</Button>)}</div>
-      {(sound.machine || !item.mp3) && <span className="text-sm text-muted">Giọng máy đọc</span>}
+      <Button size="lg" onClick={() => (sound.playing ? sound.stop() : void sound.play(item, rate))}>{sound.playing ? <Pause className="size-5" /> : <Play className="size-5" />}{sound.playing ? 'Stop' : 'Play again'}</Button>
+      <div role="group" aria-label="Speed">{RATES.map((r) => <Button key={r} size="sm" variant={rate === r ? 'secondary' : 'quiet'} aria-pressed={rate === r} onClick={() => { setRate(r); void sound.play(item, r); }}>{String(r)}x</Button>)}</div>
+      {(sound.machine || !item.mp3) && <span className="text-sm text-muted">Computer voice</span>}
     </div>
   );
   return (
-    <div role="dialog" aria-modal="true" aria-label="Luyện nối âm" className="fixed inset-0 z-50 overflow-y-auto bg-paper">
+    <div role="dialog" aria-modal="true" aria-label="Connected speech" className="fixed inset-0 z-50 overflow-y-auto bg-paper">
       <header className="sticky top-0 z-10 border-b border-line bg-surface pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-16 max-w-3xl items-center gap-3 px-4">
-          <button type="button" onClick={onClose} aria-label="Đóng" className="grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-brand-soft"><X className="size-5" /></button>
-          <p className="min-w-0 flex-1 truncate font-semibold">Nối âm {n}/24</p>
-          {item && <span className="text-sm text-muted tabular-nums">Câu {i + 1}/{steps}</span>}
+          <button type="button" onClick={onClose} aria-label="Close" className="grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-brand-soft"><X className="size-5" /></button>
+          <p className="min-w-0 flex-1 truncate font-semibold">Connected speech {n}/24</p>
+          {item && <span className="text-sm text-muted tabular-nums">{i + 1}/{steps}</span>}
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-3 py-5 sm:px-4 sm:py-8">
         <div className="rounded-xl border border-line bg-surface px-4 py-6 sm:px-8 sm:py-8">
-          {failed && <p>Chưa tải được bài này. Kiểm tra mạng rồi mở lại.</p>}
+          {failed && <p>This lesson did not load. Check your internet and open it again.</p>}
           {lesson && i < 0 && (
             <>
-              <h1 className="text-2xl font-bold text-balance">{lesson.title}</h1>
+              <h1 className="text-2xl font-bold text-balance">{SOUND_TITLES[n - 1]}</h1>
               <ul className="mt-4 space-y-3 text-lg leading-relaxed">{lesson.rule.map((r) => <li key={r} className="border-l-2 border-marker pl-4">{r}</li>)}</ul>
-              <p className="mt-5 text-muted">Nghe 8 câu rồi gõ lại, sau đó nói theo 3 câu. Khoảng 6 phút.</p>
-              <Button size="lg" className="mt-5 w-full sm:w-auto" onClick={go}>Bắt đầu nghe</Button>
+              <p className="mt-5 text-muted">Listen and type 8 sentences, then copy 3 sentences aloud. About 6 minutes.</p>
+              <Button size="lg" className="mt-5 w-full sm:w-auto" onClick={go}>Start</Button>
             </>
           )}
           {typing && (
             <div className="space-y-5">
-              <h2 className="text-2xl font-bold">{typing.say ? 'Gõ tên hoặc mã nghe được' : 'Nghe rồi gõ lại cả câu'}</h2>
+              <h2 className="text-2xl font-bold">{typing.say ? 'Type the name or code you hear' : 'Listen and type the whole sentence'}</h2>
               {player}
               <form onSubmit={submit} className="space-y-4">
-                <input ref={input} value={text} disabled={!!result} onChange={(e) => setText(e.target.value)} aria-label="Câu nghe được" placeholder="Gõ những gì nghe được" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} className="min-h-13 w-full rounded-lg border-2 border-line bg-surface px-4 text-lg focus:border-brand focus:outline-none" />
-                <div aria-live="polite">{result && <><Marks result={result} /><p className="text-sm text-muted">{result.heard === result.total ? 'Đúng hết.' : `Nghe được ${result.heard}/${result.total} từ. Bấm nghe lại ở 0,75x, chú ý chỗ gạch đỏ.`}</p></>}</div>
-                <div className="flex justify-end">{result ? <Button size="lg" autoFocus onClick={go}>Tiếp</Button> : <Button size="lg" type="submit">Kiểm tra</Button>}</div>
+                <input ref={input} value={text} disabled={!!result} onChange={(e) => setText(e.target.value)} aria-label="The sentence you heard" placeholder="Type what you hear" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} className="min-h-13 w-full rounded-lg border-2 border-line bg-surface px-4 text-lg focus:border-brand focus:outline-none" />
+                <div aria-live="polite">{result && <><Marks result={result} /><p className="text-sm text-muted">{result.heard === result.total ? 'All correct.' : `${result.heard}/${result.total} words. Play it again at 0.75x and listen for the red words.`}</p></>}</div>
+                <div className="flex justify-end">{result ? <Button size="lg" autoFocus onClick={go}>Next</Button> : <Button size="lg" type="submit">Check</Button>}</div>
               </form>
             </div>
           )}
           {shadow && (
             <div className="space-y-5">
-              <h2 className="text-2xl font-bold">Nói theo cho giống</h2>
+              <h2 className="text-2xl font-bold">Copy the speaker</h2>
               <p className="text-xl leading-relaxed">{shadow.text}</p>
               {player}
               <div className="flex flex-wrap items-center gap-3">
-                <Button variant="secondary" size="lg" onClick={() => { if (rec.recording) { rec.stop(); addToLog({ shadowed: 1 }); } else { sound.stop(); void rec.start(); } }}>{rec.recording ? <Square className="size-4" /> : rec.url ? <RotateCcw className="size-4" /> : <Mic className="size-4" />}{rec.recording ? 'Dừng thu' : rec.url ? 'Thu lại' : 'Thu giọng mình'}</Button>
+                <Button variant="secondary" size="lg" onClick={() => { if (rec.recording) { rec.stop(); addToLog({ shadowed: 1 }); } else { sound.stop(); void rec.start(); } }}>{rec.recording ? <Square className="size-4" /> : rec.url ? <RotateCcw className="size-4" /> : <Mic className="size-4" />}{rec.recording ? 'Stop' : rec.url ? 'Record again' : 'Record my voice'}</Button>
                 {rec.url && !rec.recording && <audio key={rec.url} src={rec.url} controls className="h-11 max-w-full" />}
               </div>
               {rec.error && <p className="text-sm text-pen">{rec.error}</p>}
-              <div className="flex justify-end"><Button size="lg" disabled={rec.recording} onClick={go}>{i + 1 < steps ? 'Câu tiếp' : 'Xong bài'}</Button></div>
+              <div className="flex justify-end"><Button size="lg" disabled={rec.recording} onClick={go}>{i + 1 < steps ? 'Next' : 'Finish'}</Button></div>
             </div>
           )}
           {over && lesson && (
             <>
-              <h2 className="text-3xl font-bold">Nghe được {score.total ? Math.round((score.right / score.total) * 100) : 0}% số từ</h2>
+              <h2 className="text-3xl font-bold">You heard {score.total ? Math.round((score.right / score.total) * 100) : 0}% of the words</h2>
               <p className="mt-3 max-w-prose text-lg leading-relaxed">{lesson.rule[2]}</p>
-              <Button size="lg" className="mt-6" onClick={onClose}>Xong</Button>
+              <Button size="lg" className="mt-6" onClick={onClose}>Done</Button>
             </>
           )}
         </div>

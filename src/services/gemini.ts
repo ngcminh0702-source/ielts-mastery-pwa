@@ -5,14 +5,14 @@ export interface GeminiTranslationResult {
 }
 
 export const RECOMMENDED_GEMINI_MODELS = [
-  { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (Nhanh, mặc định)' },
-  { id: 'gemini-4-neon', label: 'Gemini 4 Neon (Cân bằng, thông minh)' },
-  { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash (Ổn định)' },
-  { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon (Chuyên sâu)' },
+  { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (fast, default)' },
+  { id: 'gemini-4-neon', label: 'Gemini 4 Neon (balanced)' },
+  { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash (stable)' },
+  { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon (deep)' },
 ];
 
 export async function fetchAvailableGeminiModels(apiKey: string): Promise<string[]> {
-  if (!apiKey.trim()) throw new Error('Vui lòng nhập Gemini API Key.');
+  if (!apiKey.trim()) throw new Error('Nhập Gemini API key trước đã.');
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey.trim())}`
   );
@@ -35,17 +35,17 @@ export type GeminiPart = { text: string } | { inline_data: { mime_type: string; 
 
 /** Đổi mã lỗi của Google thành lời dễ hiểu, kèm việc cần làm. */
 export function explainAiFailure(status: number, body = ''): string {
-  if (status === 429) return 'Hết lượt AI miễn phí lúc này. Đợi vài phút hoặc mai chấm lại, bài vẫn còn nguyên.';
-  if ((status === 400 && /api.?key/i.test(body)) || status === 401 || status === 403) return 'API key không dùng được. Kiểm tra lại key trong Cài đặt.';
-  if (status === 404) return 'Model đang chọn không còn dùng được. Vào Cài đặt chọn model khác.';
-  if (status === 400 || status === 413) return 'AI không nhận nội dung này. Thử lại với bài ngắn hơn hoặc đổi model trong Cài đặt.';
-  if (status >= 500) return 'Máy chủ AI đang bận. Vài phút nữa bấm lại, bài vẫn còn nguyên.';
-  return `AI báo lỗi ${status}. Thử lại sau, bài vẫn còn nguyên.`;
+  if (status === 429) return 'No free AI requests left now. Wait a few minutes or try tomorrow. Your work is safe.';
+  if ((status === 400 && /api.?key/i.test(body)) || status === 401 || status === 403) return 'API key không dùng được. Kiểm tra lại key trong Settings.';
+  if (status === 404) return 'Model đang chọn không còn dùng được. Vào Settings chọn model khác.';
+  if (status === 400 || status === 413) return 'The AI did not accept this. Try a shorter text or change the model in Settings.';
+  if (status >= 500) return 'The AI is busy. Try again in a few minutes. Your work is safe.';
+  return `AI error ${status}. Try again later. Your work is safe.`;
 }
 
 const AI_TIMEOUT_MS = 120_000;
 export async function callGemini(apiKey: string, model: string, prompt: string | GeminiPart[], jsonMode = false): Promise<string> {
-  if (!apiKey.trim()) throw new AiError('Chưa có Gemini API key. Nhập key trong Cài đặt rồi thử lại.');
+  if (!apiKey.trim()) throw new AiError('Chưa có Gemini API key. Nhập key trong Settings rồi thử lại.');
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model || 'gemini-4-hydrogen'
   )}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
@@ -61,7 +61,7 @@ export async function callGemini(apiKey: string, model: string, prompt: string |
     res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: abort.signal });
     raw = await res.text();
   } catch {
-    throw new AiError(abort.signal.aborted ? 'AI trả lời quá lâu nên đã dừng. Bấm lại lần nữa, bài vẫn còn nguyên.' : 'Không kết nối được tới AI. Kiểm tra mạng rồi thử lại, bài vẫn còn nguyên.');
+    throw new AiError(abort.signal.aborted ? 'The AI took too long. Try again. Your work is safe.' : 'Could not reach the AI. Check your internet and try again. Your work is safe.');
   } finally {
     clearTimeout(timer);
   }
@@ -71,7 +71,7 @@ export async function callGemini(apiKey: string, model: string, prompt: string |
     const parts = JSON.parse(raw)?.candidates?.[0]?.content?.parts;
     text = Array.isArray(parts) ? parts.map((p: { text?: string; thought?: boolean }) => (p.thought ? '' : p.text ?? '')).join('') : '';
   } catch { text = ''; }
-  if (typeof text !== 'string' || !text.trim()) throw new AiError('AI không trả lời nội dung nào. Bấm lại lần nữa, bài vẫn còn nguyên.');
+  if (typeof text !== 'string' || !text.trim()) throw new AiError('The AI gave no answer. Try again. Your work is safe.');
   return text;
 }
 
@@ -93,13 +93,13 @@ Trả về JSON thuần (không markdown) với đúng 3 khóa:
     const parsed = JSON.parse(raw);
     return {
       translation: parsed.translation || raw,
-      structureAnalysis: parsed.structureAnalysis || 'Không có phân tích cấu trúc.',
+      structureAnalysis: parsed.structureAnalysis || 'No structure notes.',
       vocabNotes: parsed.vocabNotes || '',
     };
   } catch {
     return {
       translation: raw,
-      structureAnalysis: 'Không thể tách JSON tự động.',
+      structureAnalysis: 'The AI answer had no structure notes.',
       vocabNotes: '',
     };
   }

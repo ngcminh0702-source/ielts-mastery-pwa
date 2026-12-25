@@ -4,7 +4,7 @@ import { extraKind, finishExtra, levelOf, openExtra, pickExtra, readExtra, slotI
 
 const data = raw as unknown as ExtraData;
 const empty: ExtraState = { done: {}, days: {} };
-const RANK = { Dễ: 0, Vừa: 1, Khó: 2 };
+const RANK = { Easy: 0, Medium: 1, Hard: 2 };
 let store: Record<string, string> = {};
 beforeEach(() => {
   store = {};

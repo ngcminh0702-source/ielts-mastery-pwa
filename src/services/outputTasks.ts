@@ -27,8 +27,8 @@ export const findWriting = (b: OutputBank, s: OutputSlot) => b.writing.find((t) 
 export const findSpeaking = (b: OutputBank, s: OutputSlot) => b.speaking.find((t) => t.week === s.week && t.slot === s.slot) ?? null;
 
 export const WRITING_RULES: Record<WritingKind, { min: number; minutes: number; label: string }> = {
-  sentences: { min: 40, minutes: 10, label: 'Viết 5 đến 8 câu' },
-  paragraph: { min: 100, minutes: 20, label: 'Viết một đoạn văn' },
+  sentences: { min: 40, minutes: 10, label: 'Write 5 to 8 sentences' },
+  paragraph: { min: 100, minutes: 20, label: 'Write one paragraph' },
   task1: { min: 150, minutes: 20, label: 'Writing Task 1' },
   task2: { min: 250, minutes: 40, label: 'Writing Task 2' },
 };
@@ -46,16 +46,16 @@ export function dataAsText(d?: TaskData): string {
 export interface CheckItem { name: string; levels: { band: number; text: string }[] }
 const L = (a: string, b: string, c: string, d: string) => [{ band: 4, text: a }, { band: 5, text: b }, { band: 6, text: c }, { band: 7, text: d }];
 export const WRITING_CHECK: CheckItem[] = [
-  { name: 'Trả lời đúng đề', levels: L('Thiếu số từ, hoặc bỏ sót một phần đề', 'Có trả lời nhưng ý chung chung, thiếu ví dụ hay số liệu', 'Trả lời đủ các phần, ý chính rõ', 'Đủ, rõ, ý nào cũng có giải thích hoặc số liệu đi kèm') },
-  { name: 'Mạch bài', levels: L('Chưa chia đoạn, ý nhảy lung tung', 'Có chia đoạn nhưng từ nối lặp hoặc gượng', 'Mỗi đoạn một ý, đọc trôi', 'Đọc liền mạch, dùng this/these/such để nối thay vì chỉ dùng từ nối') },
-  { name: 'Từ vựng', levels: L('Lặp vài từ rất cơ bản', 'Đủ từ để nói ý, còn dịch từng chữ', 'Có cụm từ theo chủ đề, sai ít', 'Từ chính xác, ít lặp, dùng cụm tự nhiên') },
-  { name: 'Ngữ pháp', levels: L('Câu nào cũng có lỗi, đọc phải đoán', 'Câu đơn đúng, câu dài hay sai', 'Trộn câu đơn và câu phức, lỗi không làm khó hiểu', 'Phần lớn câu không có lỗi') },
+  { name: 'Answering the task', levels: L('Too short, or one part of the task is missing', 'I answered, but with general ideas and few examples or numbers', 'All parts answered, main ideas are clear', 'Complete and clear, every idea has a reason or numbers') },
+  { name: 'Organisation', levels: L('No paragraphs, ideas jump around', 'Paragraphs, but linking words repeat or feel forced', 'One idea in each paragraph, easy to follow', 'Flows well, uses this/these/such as well as linking words') },
+  { name: 'Vocabulary', levels: L('I repeat a few basic words', 'Enough words, but I translate word by word', 'Some topic phrases, few mistakes', 'Exact words, little repetition, natural phrases') },
+  { name: 'Grammar', levels: L('Mistakes in every sentence, hard to understand', 'Short sentences are right, long ones are often wrong', 'A mix of short and long sentences, still easy to understand', 'Most sentences have no mistakes') },
 ];
 export const SPEAKING_CHECK: CheckItem[] = [
-  { name: 'Trôi chảy', levels: L('Dừng lâu giữa câu nhiều lần', 'Nói được hết ý nhưng hay lặp lại hoặc ậm ừ', 'Nói liền, thỉnh thoảng dừng để nghĩ', 'Nói liền mạch đủ thời gian, nối ý tự nhiên') },
-  { name: 'Từ vựng', levels: L('Thiếu từ nên bỏ dở câu', 'Đủ từ cho chuyện quen thuộc', 'Diễn đạt vòng được khi quên từ', 'Có cụm từ tự nhiên, ít lặp') },
-  { name: 'Ngữ pháp', levels: L('Hay thiếu động từ hoặc sai thì', 'Câu ngắn đúng, câu dài hay sai', 'Có câu phức, lỗi không gây hiểu nhầm', 'Phần lớn câu đúng') },
-  { name: 'Phát âm', levels: L('Nghe lại chính mình cũng khó hiểu', 'Hiểu được nhưng hay thiếu âm cuối', 'Dễ hiểu, có âm cuối, có nhấn', 'Rõ, có ngữ điệu, nối âm tự nhiên') },
+  { name: 'Fluency', levels: L('Many long stops in the middle of sentences', 'I finish my ideas but repeat or say um a lot', 'I keep talking and sometimes stop to think', 'Smooth for the full time, ideas link naturally') },
+  { name: 'Vocabulary', levels: L('I leave sentences unfinished because I lack words', 'Enough words for familiar topics', 'I can explain another way when I forget a word', 'Natural phrases, little repetition') },
+  { name: 'Grammar', levels: L('I often miss verbs or use the wrong tense', 'Short sentences are right, long ones are often wrong', 'Some long sentences, mistakes do not confuse', 'Most sentences are right') },
+  { name: 'Pronunciation', levels: L('Hard to understand, even for me', 'Clear enough, but final sounds are often missing', 'Easy to understand, with final sounds and stress', 'Clear, with natural rhythm and linking') },
 ];
 export function selfBand(items: CheckItem[], picks: Record<number, number>): number | null {
   if (items.some((_, i) => picks[i] === undefined)) return null;

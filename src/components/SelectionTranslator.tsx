@@ -76,7 +76,7 @@ export const SelectionTranslator: React.FC = () => {
       saveTranslationCache(entry);
       setResult(entry);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không dịch được. Kiểm tra mạng rồi thử lại.');
+      setError(err instanceof Error ? err.message : 'Could not translate. Check your internet and try again.');
     } finally {
       setLoading(false);
     }
@@ -102,24 +102,24 @@ export const SelectionTranslator: React.FC = () => {
     <div
       id="ai-translator-popup"
       role="region"
-      aria-label="Dịch đoạn đã chọn"
+      aria-label="Translate the selected text"
       style={{ left: pos.x, top: pos.y, transform: 'translateX(-50%)' }}
       className="fixed z-[60] w-80 rounded-xl border border-line bg-surface p-4 text-ink shadow-xl"
     >
       <div className="flex items-start gap-2">
         <p className="line-clamp-2 min-w-0 flex-1 pt-1.5 font-medium">{selectedText}</p>
-        <button type="button" aria-label="Đóng" onClick={() => { setPos(null); setResult(null); }} className="-mr-2 -mt-1 grid size-10 shrink-0 place-items-center rounded-lg text-muted hover:bg-brand-soft"><X className="size-4" /></button>
+        <button type="button" aria-label="Close" onClick={() => { setPos(null); setResult(null); }} className="-mr-2 -mt-1 grid size-10 shrink-0 place-items-center rounded-lg text-muted hover:bg-brand-soft"><X className="size-4" /></button>
       </div>
       {result ? (
         <div className="mt-2 max-h-64 space-y-2 overflow-y-auto">
           <p className="text-lg font-semibold">{result.translation}</p>
           <p className="rounded-md bg-brand-soft px-3 py-2 text-sm">{result.structureAnalysis}</p>
           {result.vocabNotes && <p className="text-sm text-muted">{result.vocabNotes}</p>}
-          <Button size="sm" className="w-full" disabled={savedNotice} onClick={handleSaveToSrs}>{savedNotice ? 'Đã thêm vào phần ôn' : 'Thêm vào phần ôn'}</Button>
+          <Button size="sm" className="w-full" disabled={savedNotice} onClick={handleSaveToSrs}>{savedNotice ? 'Added to your words' : 'Add to my words'}</Button>
         </div>
       ) : hasKey || cached ? (
-        <Button size="sm" className="mt-2 w-full" disabled={loading} onClick={() => void handleAnalyze()}>{loading ? 'Đang dịch…' : 'Dịch'}</Button>
-      ) : <p className="mt-2 text-sm text-muted">Muốn dịch thì nhập Gemini API key trong Cài đặt.</p>}
+        <Button size="sm" className="mt-2 w-full" disabled={loading} onClick={() => void handleAnalyze()}>{loading ? 'Translating…' : 'Translate'}</Button>
+      ) : <p className="mt-2 text-sm text-muted">Muốn dịch thì nhập Gemini API key trong Settings.</p>}
       {error && <p role="alert" className="mt-2 text-sm text-pen">{error}</p>}
     </div>
   );

@@ -58,7 +58,7 @@ describe('đoạn nghe', () => {
     for (const w of words) expect(text.includes(w.word)).toBe(w.inClip);
   });
   it('tên bài dễ đọc', () => {
-    expect(['IELTS11_Test1_Section2', 'ELT_IELTS17_t4_audio3', '04', 'Unit 5'].map(trackName)).toEqual(['Test 1, phần 2', 'Test 4, phần 3', 'Bài 4', 'Bài Unit 5']);
+    expect(['IELTS11_Test1_Section2', 'ELT_IELTS17_t4_audio3', '04', 'Unit 5'].map(trackName)).toEqual(['Test 1, part 2', 'Test 4, part 3', 'Track 4', 'Track Unit 5']);
   });
   it('chọn câu chép không quá dài, không quá 5 câu', () => {
     const many = Array.from({ length: 12 }, (_, i) => sentence(i, 'this is a short sentence'));

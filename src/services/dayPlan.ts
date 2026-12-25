@@ -1,3 +1,4 @@
+import { en } from './en';
 import type { ExamAttempt, SrsItem } from '../types';
 import { basicPage, lessonName } from '../data/weekGuide';
 import { focusExam, fullExam, mockTarget, nextExam, typeStats, TYPE_LABEL, TYPE_TIP, weakestType, type ExamTarget } from './examTypes';
@@ -42,18 +43,18 @@ export interface DayPlan {
 }
 
 const HOW: Record<Exclude<TaskId, 'lesson' | 'output' | 'focus'>, string> = {
-  vocab: 'Nghe từ rồi chọn nghĩa trong 3 giây, chậm quá thì mai hỏi lại.',
-  listen: 'Nghe bắt ý, chép vài câu, mở lời thoại soát chỗ sót, rồi nói theo.',
-  sound: 'Đọc quy tắc 3 dòng, nghe gõ 8 câu, nói theo 3 câu.',
-  extra: 'Nghe một lượt không nhìn chữ, trả lời 3 câu, rồi nghe lại kèm lời thoại.',
+  vocab: 'Listen and choose the meaning in 3 seconds.',
+  listen: 'Get the main idea, write some sentences, check the script, then copy the speaker.',
+  sound: 'Read a short rule, type 8 sentences, then copy 3 aloud.',
+  extra: 'Listen once without the script, answer 3 questions, then listen again with it.',
 };
-const OUTPUT_HOW = { Writing: 'Đọc gợi ý, viết một mạch, xong mới so với bài mẫu.', Speaking: 'Xem gợi ý một phút, thu âm, nghe lại rồi nói lần hai.' };
+const OUTPUT_HOW = { Writing: 'Read the tips, write without stopping, then compare with the sample.', Speaking: 'Read the tips for a minute, record, listen, then speak again.' };
 
 /** Tên đoạn nghe cho người đọc: gói, bài, đoạn, trang sách nếu tra được. */
 export function clipLabel(ref: ClipRef): { title: string; detail: string } {
   const page = basicPage(ref.pack.id, ref.track.title);
   const name = ref.pack.title.replace(/ Listening \d+$/, '').replace(/^Cambridge IELTS /, 'Cam ');
-  return { title: `${name}, ${trackName(ref.track.title)}, đoạn ${ref.track.clips.indexOf(ref.clip) + 1}`, detail: page ? `Sách Basic IELTS Listening trang ${page}` : `${Math.round(ref.clip.end - ref.clip.start)} giây` };
+  return { title: `${name}, ${trackName(ref.track.title)}, part ${ref.track.clips.indexOf(ref.clip) + 1}`, detail: page ? `Basic IELTS Listening, page ${page}` : `${Math.round(ref.clip.end - ref.clip.start)} seconds` };
 }
 
 /** Kế hoạch của một dãy ngày. Ngày sau được tính như thể các ngày trước đã học đúng lịch. */
@@ -103,22 +104,22 @@ export function planDays(ctx: PlanContext, from: number, to: number): DayPlan[] 
         newPhrases,
         hasListeningPack: ctx.packs.length > 0,
         hasExamPack: !!focus,
-        outputTitle: mock === 'Speaking' ? 'đủ ba phần' : topic,
+        outputTitle: mock === 'Speaking' ? 'all three parts' : topic && en(topic),
         examTitle: target?.label,
         focusTitle: focus?.label,
-        focusHint: weak ? `Dạng ${TYPE_LABEL[weak.type]} đang đúng ${weak.pct}%` : undefined,
+        focusHint: weak ? `${TYPE_LABEL[weak.type]}: ${weak.pct}% correct now` : undefined,
         clip: clips[0] && clipLabel(clips[0]),
         day,
       });
       const how = (id: TaskId): string => {
-        if (id === 'vocab' && newPhrases) return 'Từ thì nghe rồi chọn nghĩa trong 3 giây. Cụm thì xem một lần, cuối buổi tự gõ lại.';
+        if (id === 'vocab' && newPhrases) return 'Words: choose the meaning in 3 seconds. Phrases: read once, then type them at the end.';
         if (id === 'output') return slot ? OUTPUT_HOW[slot.skill] : '';
-        if (id === 'focus') return weak ? TYPE_TIP[weak.type] : 'Làm bấm giờ, sai câu nào tìm lại đúng chỗ có đáp án trong bài.';
+        if (id === 'focus') return weak ? TYPE_TIP[weak.type] : 'Use the timer. For each mistake, find the answer in the text.';
         if (id !== 'lesson') return HOW[id];
-        if (mock === 'Writing') return 'Task 1 trong 20 phút, Task 2 trong 40 phút, không tra từ.';
-        if (kind === 'exam') return mock ? 'Làm một mạch như ngày thi, không dừng, không tra từ.' : examSkill === 'Listening' ? 'Nghe một lượt, không tua. Nộp xong mới mở lời thoại.' : 'Mỗi bài đọc 20 phút, câu nào quá 1 phút thì bỏ qua làm sau.';
-        if (kind === 'fix') return 'Làm lại câu từng sai, đọc lời giải trước khi sang câu sau.';
-        return 'Đọc lý thuyết 3 phút, làm từng câu, sai thì đọc lời giải ngay.';
+        if (mock === 'Writing') return 'Task 1 in 20 minutes, Task 2 in 40 minutes, no dictionary.';
+        if (kind === 'exam') return mock ? 'Do it like the real test: no breaks, no dictionary.' : examSkill === 'Listening' ? 'Listen once, no rewinding. Open the script only after you submit.' : '20 minutes for each passage. Skip a question after 1 minute and come back.';
+        if (kind === 'fix') return 'Do your past mistakes again and read each explanation.';
+        return 'Read the notes for 3 minutes, then answer. Read the explanation when you are wrong.';
       };
       const extra = ctx.extra ? pickExtra(ctx.extra, lesson, ctx.extraState) : null;
       out.push({ lesson, kind, minutes, tasks: tasks.map((t) => ({ ...t, how: how(t.id) })), clips, target, focus, extra, extraMinutes: extra ? extraMinutes(extra.item, extra.kind) : 0 });

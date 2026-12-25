@@ -1,3 +1,4 @@
+import { en } from './en';
 import { lessonName } from '../data/weekGuide';
 import { DUOLINGO_LESSONS, type DuolingoLessonNode } from '../data/duolingoPath';
 import { exerciseSignature } from './exercise';
@@ -99,9 +100,9 @@ export function getFixSet(n: number, minutes: StudyMinutes): { wrong: WrongItem[
   return { wrong, fill };
 }
 
-const SKILL_VI: Record<string, string> = { Grammar: 'Ngữ pháp', Vocab: 'Từ vựng', Listening: 'Nghe', Reading: 'Đọc', Writing: 'Viết', Speaking: 'Nói' };
+const SKILL_VI: Record<string, string> = { Vocab: 'Vocabulary' };
 export const skillLabel = (s: string): string => SKILL_VI[s] ?? s;
 
 /** "LESSON 01: Be Simple Present, … (~100 câu)" → "Be Simple Present, …" */
 export const cleanTitle = (lesson: DuolingoLessonNode): string =>
-  lessonName(lesson.lessonNumber) || lesson.title.replace(/^LESSON\s+\d+:\s*/i, '').replace(/\s*\(?~?\s*\d+\s*câu\)?\s*\)?\s*$/i, (m) => (m.includes('(') ? '' : m.trim().endsWith(')') ? ')' : '')).trim();
+  lessonName(lesson.lessonNumber) || en(lesson.title.replace(/^LESSON\s+\d+:\s*/i, '').replace(/\s*\(?~?\s*\d+\s*câu\)?\s*\)?\s*$/i, (m) => (m.includes('(') ? '' : m.trim().endsWith(')') ? ')' : '')).trim());

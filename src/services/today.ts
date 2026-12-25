@@ -1,3 +1,4 @@
+import { pl } from './en';
 import type { ExamAttempt, SrsItem } from '../types';
 import type { StudyDay, TaskId } from './studyLog';
 import { SOUND_MINUTES, SOUND_TITLES, soundLessonOf } from './soundLessons';
@@ -111,25 +112,25 @@ export function buildToday(input: {
   const left = input.coreCount - input.answeredCount;
   const mock = mockSkill(input.lessonNumber);
   const slot = outputSlot(input.lessonNumber);
-  const mockName = { Listening: 'Nghe', Reading: 'Đọc', Writing: 'Viết', Speaking: 'Nói' };
+  // Tên kỹ năng trùng luôn với tên hiển thị.
   const lesson: Record<Exclude<DayKind, 'rest'>, Pick<TodayTask, 'title' | 'detail'>> = {
-    drill: { title: input.lessonTitle, detail: input.answeredCount > 0 && left > 0 ? `Còn ${left}/${input.coreCount} câu` : `${input.coreCount} câu` },
-    exam: mock === 'Writing' ? { title: 'Thi thử Viết: Task 1 và Task 2', detail: 'Bấm giờ 60 phút' }
-      : input.examTitle ? { title: `${mock ? `Thi thử ${mockName[mock]}` : 'Làm đề'}: ${input.examTitle}`, detail: mock ? 'Đủ 40 câu' : '' }
-        : { title: `${mock ? `Thi thử ${mockName[mock]}` : `Làm một đề ${dayInWeek(input.lessonNumber) === 2 ? 'Nghe' : 'Đọc'}`}`, detail: 'Chưa có gói đề trên máy này. Mở Thi thử để nhập gói hoặc chọn đề có sẵn' },
-    fix: { title: 'Chữa câu sai trong tuần', detail: [input.wrongCount ? `${input.wrongCount} câu đang chờ chữa` : '', input.fillCount ? `${input.fillCount} câu chưa làm trong tuần` : ''].filter(Boolean).join(', ') || 'Không còn câu sai nào' },
+    drill: { title: input.lessonTitle, detail: input.answeredCount > 0 && left > 0 ? `${left} of ${input.coreCount} questions left` : pl(input.coreCount, 'question') },
+    exam: mock === 'Writing' ? { title: 'Mock Writing test: Task 1 and Task 2', detail: '60 minutes, timed' }
+      : input.examTitle ? { title: `${mock ? `Mock ${mock} test` : 'Test'}: ${input.examTitle}`, detail: mock ? 'All 40 questions' : '' }
+        : { title: mock ? `Mock ${mock} test` : `Do one ${dayInWeek(input.lessonNumber) === 2 ? 'Listening' : 'Reading'} test`, detail: 'Chưa có gói đề trên máy này. Mở Tests để nhập gói hoặc chọn đề có sẵn' },
+    fix: { title: 'Fix mistakes from this week', detail: [input.wrongCount ? `${pl(input.wrongCount, 'mistake')} to fix` : '', input.fillCount ? `${pl(input.fillCount, 'new question')} from this week` : ''].filter(Boolean).join(', ') || 'No mistakes left' },
   };
   const goal = clipGoal(plan.listen ?? 0);
   const heard = Math.min(goal, input.day?.clips ?? 0);
   const words = input.newWords ?? NEW_WORDS[input.minutes];
-  const vocabTitle = [words ? `học ${words} từ mới${input.newPhrases ? ` và ${input.newPhrases} cụm từ` : ''}` : input.newPhrases ? `học ${input.newPhrases} cụm từ` : '', due || (!words && !input.newPhrases) ? `ôn ${due ? `${due} ` : ''}từ đến hạn` : ''].filter(Boolean).join(', ');
+  const vocabTitle = [words ? `learn ${pl(words, 'new word')}${input.newPhrases ? ` and ${pl(input.newPhrases, 'phrase')}` : ''}` : input.newPhrases ? `learn ${pl(input.newPhrases, 'phrase')}` : '', due || (!words && !input.newPhrases) ? `review ${due ? pl(due, 'word') : 'words'}` : ''].filter(Boolean).join(', ');
   const all: (Omit<TodayTask, 'minutes' | 'done'> | null)[] = [
     { id: 'vocab', title: vocabTitle[0].toUpperCase() + vocabTitle.slice(1), detail: '' },
-    { id: 'listen', title: input.clip ? `Nghe ${input.clip.title}` : input.hasListeningPack ? 'Nghe lại đoạn khó nhất' : 'Luyện nghe bằng audio thật', detail: !input.hasListeningPack ? 'Bấm vào để nhập gói audio trước' : [goal > 1 ? (heard && heard < goal ? `Còn ${goal - heard}/${goal} đoạn` : `${goal} đoạn`) : '', input.clip?.detail ?? ''].filter(Boolean).join('. '), blocked: !input.hasListeningPack },
-    { id: 'sound', title: `Nối âm: ${SOUND_TITLES[(soundLessonOf(input.lessonNumber) ?? 1) - 1]}`, detail: '' },
+    { id: 'listen', title: input.clip ? `Listen: ${input.clip.title}` : input.hasListeningPack ? 'Listen again to your hardest part' : 'Listening with real audio', detail: !input.hasListeningPack ? 'Bấm vào để nhập gói audio trước' : [goal > 1 ? (heard && heard < goal ? `${goal - heard} of ${goal} parts left` : `${goal} parts`) : '', input.clip?.detail ?? ''].filter(Boolean).join('. '), blocked: !input.hasListeningPack },
+    { id: 'sound', title: `Connected speech: ${SOUND_TITLES[(soundLessonOf(input.lessonNumber) ?? 1) - 1]}`, detail: '' },
     { id: 'lesson', ...lesson[kind] },
-    slot && { id: 'output', title: `${mock === 'Speaking' ? 'Thi thử Nói' : slot.skill === 'Writing' ? 'Viết' : 'Nói'}${input.outputTitle ? `: ${input.outputTitle}` : ''}`, detail: '' },
-    { id: 'focus', title: input.focusTitle ? `Luyện dạng yếu: ${input.focusTitle}` : 'Luyện dạng yếu', detail: input.hasExamPack ? input.focusHint ?? '' : 'Cần nhập gói đề trước', blocked: !input.hasExamPack },
+    slot && { id: 'output', title: `${mock === 'Speaking' ? 'Mock Speaking test' : slot.skill}${input.outputTitle ? `: ${input.outputTitle}` : ''}`, detail: '' },
+    { id: 'focus', title: input.focusTitle ? `Weak question type: ${input.focusTitle}` : 'Weak question type', detail: input.hasExamPack ? input.focusHint ?? '' : 'Cần nhập gói đề trước', blocked: !input.hasExamPack },
   ];
   return { kind, tasks: all.flatMap((t) => (t && plan[t.id] ? [{ ...t, minutes: plan[t.id]!, done: !!done[t.id] && (t.id !== 'listen' || heard >= goal) }] : [])) };
 }

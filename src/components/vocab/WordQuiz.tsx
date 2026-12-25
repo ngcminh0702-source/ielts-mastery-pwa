@@ -72,14 +72,14 @@ export const WordQuiz: React.FC<{ word: QuizWord; choices: string[]; onGrade: (g
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const message = grade === 'fast' ? 'Nhanh và đúng' : grade === 'slow' ? 'Đúng nhưng còn chậm, mai gặp lại' : 'Chưa đúng, lát nữa hỏi lại';
+  const message = grade === 'fast' ? 'Fast and correct' : grade === 'slow' ? 'Correct but slow, see it again tomorrow' : 'Not correct, try again soon';
   return (
     <div>
       <div className="flex min-h-28 items-center justify-center">
         {grade && review ? (
           <div className="text-center"><p className="text-3xl font-bold">{word.front}</p>{word.example && <p className="mt-2 text-lg">{word.example}</p>}{word.note && <p className="mt-1 text-sm text-muted">{word.note}</p>}</div>
         ) : (
-          <button type="button" onClick={sayWord} aria-label="Nghe lại từ" className="grid size-24 place-items-center rounded-full bg-brand text-on-brand hover:bg-brand-strong"><Volume2 className="size-10" /></button>
+          <button type="button" onClick={sayWord} aria-label="Play the word again" className="grid size-24 place-items-center rounded-full bg-brand text-on-brand hover:bg-brand-strong"><Volume2 className="size-10" /></button>
         )}
       </div>
       <div className="mx-auto mt-4 h-1.5 max-w-sm overflow-hidden rounded-full bg-line" aria-hidden="true">
@@ -100,8 +100,8 @@ export const WordQuiz: React.FC<{ word: QuizWord; choices: string[]; onGrade: (g
         <p aria-live="polite" className={`font-semibold ${grade === 'fast' ? 'text-ok' : grade === 'wrong' ? 'text-pen' : ''}`}>{grade ? message : ''}</p>
         {grade && (
           <div className="flex gap-2">
-            {review && (word.audio || word.example) && <Button size="lg" variant="secondary" onClick={sayExample}><Volume2 className="size-4" /> Nghe câu</Button>}
-            <Button size="lg" onClick={onNext} autoFocus>Tiếp</Button>
+            {review && (word.audio || word.example) && <Button size="lg" variant="secondary" onClick={sayExample}><Volume2 className="size-4" /> Play the sentence</Button>}
+            <Button size="lg" onClick={onNext} autoFocus>Next</Button>
           </div>
         )}
       </div>

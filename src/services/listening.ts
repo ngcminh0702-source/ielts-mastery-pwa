@@ -47,7 +47,7 @@ export const isExamAudio = (pack: ListeningPack): boolean => pack.id.startsWith(
 /** Tên bài cho người đọc: "IELTS11_Test1_Section2" thành "Test 1, phần 2", "04" thành "Bài 4". */
 export function trackName(title: string): string {
   const exam = title.match(/(?:^|[_\s])t(?:est)?\s*(\d+)[_\s]+(?:section|audio|part)\s*(\d+)/i);
-  return exam ? `Test ${exam[1]}, phần ${exam[2]}` : `Bài ${title.replace(/^0+(?=\d)/, '')}`;
+  return exam ? `Test ${exam[1]}, part ${exam[2]}` : `Track ${title.replace(/^0+(?=\d)/, '')}`;
 }
 
 /** Đoạn thuộc đề nào, ví dụ cam12-t5. Gói luyện thường thì không có. */

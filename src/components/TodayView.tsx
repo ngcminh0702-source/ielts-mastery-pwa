@@ -1,3 +1,4 @@
+import { pl } from '../services/en';
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -22,9 +23,9 @@ import { Button } from './ui';
 import { SessionPlayer, type SessionMode } from './lesson/SessionPlayer';
 import type { NavTab } from '../App';
 
-const DAY_NAMES = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-const SHORT: Record<string, string> = { vocab: 'Từ vựng', listen: 'Luyện nghe', sound: 'Nối âm', output: 'Viết hoặc nói', focus: 'Luyện dạng yếu', drill: 'Bài học', exam: 'Làm đề', fix: 'Chữa câu sai' };
+const SHORT: Record<string, string> = { vocab: 'Vocabulary', listen: 'Listening', sound: 'Connected speech', output: 'Writing or speaking', focus: 'Weak question type', drill: 'Lesson', exam: 'Test', fix: 'Fix mistakes' };
 
 export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onNavigate }) => {
   const { progress, settings, todayActiveSeconds, completeCurrentLessonDay, srsItems } = useApp();
@@ -47,7 +48,7 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
   const busy = !!day?.busy && kind !== 'rest';
   const due = Math.min(MAX_REVIEW, srsItems.filter(isDueToday).length);
   const tasks = !busy ? plan0.tasks : due || day?.tasks.vocab
-    ? [{ id: 'vocab' as const, title: due ? `Ôn ${due} từ đến hạn` : 'Ôn từ đến hạn', detail: '', how: 'Nghe từ rồi chọn nghĩa trong 3 giây. Hôm nay không có từ mới.', minutes: Math.max(2, Math.ceil(due / 5)), done: !!day?.tasks.vocab }] : [];
+    ? [{ id: 'vocab' as const, title: due ? `Review ${pl(due, 'word')}` : 'Review words', detail: '', how: 'Listen and choose the meaning in 3 seconds. No new words today.', minutes: Math.max(2, Math.ceil(due / 5)), done: !!day?.tasks.vocab }] : [];
   const off = daysOff(log, progress.completedDays, today);
   const [sound, setSound] = useState<number | null>(null);
   const [showWeek, setShowWeek] = useState(false);
@@ -79,39 +80,39 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
     <div className="mx-auto max-w-3xl">
       <section className="notebook overflow-hidden rounded-xl border border-line">
         <div className="notebook-margin ml-5 px-5 pb-8 pt-7 sm:ml-14 sm:px-8 sm:pb-10 sm:pt-9">
-          <p className="text-muted">Tuần {weekOf(lessonNumber)}, ngày {dayInWeek(lessonNumber)}</p>
+          <p className="text-muted">Week {weekOf(lessonNumber)}, day {dayInWeek(lessonNumber)}</p>
           {kind === 'rest' ? (
             <>
-              <h1 className="mt-1 text-3xl font-bold text-balance sm:text-4xl">{day?.tasks.lesson ? 'Nghỉ thôi, mai học tiếp' : 'Hôm nay nghỉ'}</h1>
-              <p className="mt-3 max-w-prose text-lg leading-relaxed">Não cần một ngày để nhớ lâu những gì đã học. Muốn thì ôn vài từ, không bắt buộc.</p>
+              <h1 className="mt-1 text-3xl font-bold text-balance sm:text-4xl">{day?.tasks.lesson ? 'Rest now, see you tomorrow' : 'Rest day'}</h1>
+              <p className="mt-3 max-w-prose text-lg leading-relaxed">Your brain needs a day off to remember. You can review a few words if you like.</p>
               <div className="mt-6 flex flex-wrap gap-2">
                 {!day?.tasks.lesson && (
-                  <Button size="lg" onClick={() => { setCompleted(lessonNumber); markTask('lesson', lessonNumber); completeCurrentLessonDay(0); }}>Nghỉ, mai sang tuần mới</Button>
+                  <Button size="lg" onClick={() => { setCompleted(lessonNumber); markTask('lesson', lessonNumber); completeCurrentLessonDay(0); }}>Rest, new week tomorrow</Button>
                 )}
-                <Button size="lg" variant="secondary" onClick={() => onNavigate('vocab')}>Ôn từ vựng</Button>
+                <Button size="lg" variant="secondary" onClick={() => onNavigate('vocab')}>Review words</Button>
               </div>
             </>
           ) : next ? (
             <>
-              <h1 className="mt-1 text-3xl font-bold text-balance sm:text-4xl">{startedAny ? `Còn khoảng ${minutesLeft} phút nữa` : `Hôm nay học ${minutesLeft} phút`}</h1>
-              {off > 0 && !startedAny && !busy && <p className="mt-3 max-w-prose leading-relaxed">Nghỉ {off} ngày rồi. Học tiếp đúng bài đang dở, không phải học bù.</p>}
-              {busy && <p className="mt-3 max-w-prose leading-relaxed">Ôn từ rồi nghe một bài là đủ. Bài học để hôm sau, không bị tính là bỏ.</p>}
+              <h1 className="mt-1 text-3xl font-bold text-balance sm:text-4xl">{startedAny ? `About ${minutesLeft} minutes left` : `${minutesLeft} minutes today`}</h1>
+              {off > 0 && !startedAny && !busy && <p className="mt-3 max-w-prose leading-relaxed">You missed {pl(off, 'day')}. Continue from the same lesson, nothing to catch up.</p>}
+              {busy && <p className="mt-3 max-w-prose leading-relaxed">Review your words and listen once. The lesson can wait, it does not count as missed.</p>}
               <Button size="lg" className="mt-6 w-full sm:w-auto sm:px-8" onClick={() => start(next.id)}>
-                {startedAny ? 'Học tiếp' : 'Bắt đầu'}: {SHORT[next.id === 'lesson' ? kind : next.id]} <ArrowRight className="size-5" />
+                {startedAny ? 'Continue' : 'Start'}: {SHORT[next.id === 'lesson' ? kind : next.id]} <ArrowRight className="size-5" />
               </Button>
             </>
           ) : busyListening ? (
             <>
-              <h1 className="mt-1 text-3xl font-bold text-balance sm:text-4xl">Còn một bài nghe {plan0.extraMinutes} phút</h1>
-              <Button size="lg" className="mt-6 w-full sm:w-auto sm:px-8" onClick={() => document.getElementById('nghe-them')?.scrollIntoView({ behavior: 'smooth' })}>Tới bài nghe <ArrowRight className="size-5" /></Button>
+              <h1 className="mt-1 text-3xl font-bold text-balance sm:text-4xl">One more listening, {plan0.extraMinutes} minutes</h1>
+              <Button size="lg" className="mt-6 w-full sm:w-auto sm:px-8" onClick={() => document.getElementById('nghe-them')?.scrollIntoView({ behavior: 'smooth' })}>Go to listening <ArrowRight className="size-5" /></Button>
             </>
           ) : (
             <>
-              <h1 className="mt-1 text-3xl font-bold text-balance sm:text-4xl">Xong việc hôm nay</h1>
-              <p className="mt-3 text-lg">Đã học {studiedMin} phút. {busy ? 'Mai học tiếp bài đang dở.' : 'Mai mở lại là có bài mới.'}</p>
+              <h1 className="mt-1 text-3xl font-bold text-balance sm:text-4xl">All done for today</h1>
+              <p className="mt-3 text-lg">You studied for {studiedMin} minutes. {busy ? 'Continue your lesson tomorrow.' : 'A new lesson is ready tomorrow.'}</p>
               <div className="mt-6 flex flex-wrap gap-2">
-                {!busy && kind === 'drill' && <Button variant="secondary" onClick={() => setRunning({ mode: 'extra', lesson: lessonNumber })}>Luyện thêm 20 câu</Button>}
-                <Button variant="secondary" onClick={() => onNavigate('progress')}>Xem tiến bộ</Button>
+                {!busy && kind === 'drill' && <Button variant="secondary" onClick={() => setRunning({ mode: 'extra', lesson: lessonNumber })}>20 more questions</Button>}
+                <Button variant="secondary" onClick={() => onNavigate('progress')}>See my progress</Button>
               </div>
             </>
           )}
@@ -120,8 +121,8 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
 
       {leftover !== null && (
         <section className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border border-line bg-surface px-4 py-4 sm:px-5">
-          <div className="min-w-0 flex-1 basis-64"><h2 className="font-semibold">Còn một bài viết dở</h2><p className="text-sm text-muted">Tuần {weekOf(leftover)}, ngày {dayInWeek(leftover)}. Chữ đã gõ vẫn còn nguyên.</p></div>
-          <Button variant="secondary" disabled={!bank} onClick={() => setOutput({ lesson: leftover, minutes: outputMinutes(leftover) || 60 })}>Viết tiếp</Button>
+          <div className="min-w-0 flex-1 basis-64"><h2 className="font-semibold">Unfinished writing</h2><p className="text-sm text-muted">Week {weekOf(leftover)}, day {dayInWeek(leftover)}. Your text is saved.</p></div>
+          <Button variant="secondary" disabled={!bank} onClick={() => setOutput({ lesson: leftover, minutes: outputMinutes(leftover) || 60 })}>Continue writing</Button>
         </section>
       )}
 
@@ -133,9 +134,9 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
                 <span className={`grid size-7 shrink-0 place-items-center rounded-md border-2 ${t.done ? 'border-ok bg-ok text-surface' : 'border-line'}`}>{t.done && <Check className="size-4" strokeWidth={3} />}</span>
                 <span className="min-w-0 flex-1">
                   <span className={`block font-semibold ${t.done ? 'text-muted' : ''}`}>{t.title}</span>
-                  {t.done ? <span className="block text-sm text-muted">Đã xong</span> : <>{t.detail && <span className="block text-sm">{t.detail}</span>}{t.how && <span className="block text-sm text-muted">{t.how}</span>}</>}
+                  {t.done ? <span className="block text-sm text-muted">Done</span> : <>{t.detail && <span className="block text-sm">{t.detail}</span>}{t.how && <span className="block text-sm text-muted">{t.how}</span>}</>}
                 </span>
-                <span className="shrink-0 text-sm text-muted tabular-nums">{t.minutes} phút</span>
+                <span className="shrink-0 text-sm text-muted tabular-nums">{t.minutes} min</span>
               </button>
             </li>
           ))}
@@ -146,33 +147,33 @@ export const TodayView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
 
       {kind !== 'rest' && !day?.tasks.lesson && (
         <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-          {busy ? 'Đang ở chế độ bận, chỉ ôn từ và nghe.' : 'Không đủ giờ? Chỉ ôn từ và nghe một bài thôi.'}
-          <Button size="sm" variant="secondary" onClick={() => setBusy(!busy)}>{busy ? 'Có giờ rồi, học đủ' : 'Hôm nay bận'}</Button>
+          {busy ? 'Busy day: words and listening only.' : 'No time? Just review words and listen once.'}
+          <Button size="sm" variant="secondary" onClick={() => setBusy(!busy)}>{busy ? 'I have time now' : 'Busy today'}</Button>
         </p>
       )}
 
-      {kind !== 'rest' && !busy && book && <p className="mt-4 text-sm text-muted">Còn sức thì mở sách <span className="font-medium text-ink">{book.book}</span>: {book.part}. Mỗi tuần một unit, không bắt buộc.</p>}
+      {kind !== 'rest' && !busy && book && <p className="mt-4 text-sm text-muted">Extra book: <span className="font-medium text-ink">{book.book}</span>: {book.part}. One unit a week, optional.</p>}
 
       <section className="mt-6">
-        <Button variant="secondary" aria-expanded={showWeek} onClick={() => setShowWeek((v) => !v)}>{showWeek ? 'Ẩn kế hoạch tuần' : 'Xem trước cả tuần'}</Button>
+        <Button variant="secondary" aria-expanded={showWeek} onClick={() => setShowWeek((v) => !v)}>{showWeek ? 'Hide the week' : 'See the whole week'}</Button>
         {showWeek && <WeekPlan days={weekDays} current={lessonNumber} isDone={(l) => l < (progress.currentLessonDay || 1) || isCompleted(l)} />}
       </section>
 
       <section className="mt-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div>
-          <h2 className="font-semibold">7 ngày qua</h2>
+          <h2 className="font-semibold">Last 7 days</h2>
           <ol className="mt-3 flex gap-2">
             {week.map((d) => (
               <li key={d} className="text-center">
-                <span className={`grid size-9 place-items-center rounded-md border text-sm font-semibold ${studied(d) ? 'border-transparent bg-marker text-marker-ink' : 'border-line text-muted'} ${d === today ? 'ring-2 ring-brand' : ''}`} title={studied(d) ? 'Có học' : 'Chưa học'}>
-                  {Number(d.slice(8))}<span className="sr-only">{studied(d) ? ' có học' : ' chưa học'}</span>
+                <span className={`grid size-9 place-items-center rounded-md border text-sm font-semibold ${studied(d) ? 'border-transparent bg-marker text-marker-ink' : 'border-line text-muted'} ${d === today ? 'ring-2 ring-brand' : ''}`} title={studied(d) ? 'Studied' : 'Not studied'}>
+                  {Number(d.slice(8))}<span className="sr-only">{studied(d) ? ' studied' : ' not studied'}</span>
                 </span>
                 <span className="mt-1 block text-xs text-muted">{DAY_NAMES[new Date(`${d}T00:00:00`).getDay()]}</span>
               </li>
             ))}
           </ol>
         </div>
-        <Button variant="secondary" onClick={() => onNavigate('roadmap')}>Lộ trình 36 tuần</Button>
+        <Button variant="secondary" onClick={() => onNavigate('roadmap')}>36-week plan</Button>
       </section>
 
       {sound && <SoundSession n={sound} onClose={() => setSound(null)} />}

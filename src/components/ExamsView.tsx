@@ -1,3 +1,4 @@
+import { en } from '../services/en';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -14,7 +15,7 @@ import { PackImport } from './listening/PackImport';
 import { Button, Card, Dialog } from './ui';
 
 const SKILLS: ExamSkill[] = ['Listening', 'Reading', 'Writing', 'Speaking'];
-const LEVELS: Record<ExamTier, string> = { 1: 'Dưới 5.0', 2: '5.0 đến 6.0', 3: '6.0 đến 6.5', 4: '6.5 trở lên' };
+const LEVELS: Record<ExamTier, string> = { 1: 'Below 5.0', 2: '5.0 to 6.0', 3: '6.0 to 6.5', 4: '6.5 and above' };
 /** Bỏ phần đầu kiểu "Tầng 1 Mini-Exam #1 —" và phần band ở cuối, vì đã có ô chọn trình độ. */
 const examTitle = (t: string) => t.replace(/^(Reading|Listening|Writing|Speaking):\s*/, '').replace(/^Tầng \d[^—]*—\s*/, '').replace(/\s*\([^()]*(→|Band)[^()]*\)\s*$/, '');
 const shortDate = (iso: string) => `${Number(iso.slice(8))}/${Number(iso.slice(5, 7))}`;
@@ -46,15 +47,15 @@ export const ExamsView: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="text-3xl font-bold">Thi thử</h1>
+      <h1 className="text-3xl font-bold">Tests</h1>
 
       <section className="mt-5">
-        <h2 className="text-xl font-bold">Đề Cambridge</h2>
+        <h2 className="text-xl font-bold">Cambridge tests</h2>
         {exams.length > 0 ? exams.map((p) => (
           <Card key={p.id} className="mt-3 overflow-hidden">
             <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
-              <div><h3 className="font-semibold">{p.title}</h3>{isReserved(p.id) && <p className="text-sm text-muted">Để dành cho thi thử từ tuần 20. Làm trước thì điểm thi thử sẽ cao hơn thật.</p>}</div>
-              <button type="button" aria-label={`Xóa ${p.title} khỏi trình duyệt`} onClick={() => { if (window.confirm(`Xóa ${p.title} khỏi trình duyệt này? File gốc trên máy và điểm đã làm vẫn còn.`)) void deletePack(p.id); }} className="grid size-10 place-items-center rounded-lg text-muted hover:bg-pen-soft hover:text-pen"><Trash2 className="size-4" /></button>
+              <div><h3 className="font-semibold">{p.title}</h3>{isReserved(p.id) && <p className="text-sm text-muted">Saved for the mock tests from week 20. If you do it early, your mock score will be too high.</p>}</div>
+              <button type="button" aria-label={`Delete ${p.title} from this browser`} onClick={() => { if (window.confirm(`Xóa ${p.title} khỏi trình duyệt này? File gốc trên máy và điểm đã làm vẫn còn.`)) void deletePack(p.id); }} className="grid size-10 place-items-center rounded-lg text-muted hover:bg-pen-soft hover:text-pen"><Trash2 className="size-4" /></button>
             </div>
             <ul className="divide-y divide-line">
               {(p.tests ?? []).map((t) => (
@@ -73,31 +74,31 @@ export const ExamsView: React.FC = () => {
           </Card>
         )) : ready && (
           <Card className="mt-3 p-5 sm:p-7">
-            <p className="font-semibold">Nhập gói đề để làm đề thật ngay trên web</p>
-            <p className="mt-1 max-w-prose text-muted">Trang đề nằm bên trái, phiếu trả lời bên phải, nộp là có điểm. Đề chỉ lưu trong trình duyệt này.</p>
-            <div className="mt-4"><PackImport label="Chọn file đề" /></div>
+            <p className="font-semibold">Import a test pack</p>
+            <p className="mt-1 max-w-prose text-muted">Bấm nút dưới rồi chọn file đề (.ieltspack) trên máy. Nhập một lần là làm được đề thật ngay trên web. Đề chỉ lưu trong trình duyệt này.</p>
+            <div className="mt-4"><PackImport label="Choose a test file" /></div>
           </Card>
         )}
-        {exams.length > 0 && <div className="mt-3"><PackImport label="Nhập thêm đề" variant="secondary" /></div>}
+        {exams.length > 0 && <div className="mt-3"><PackImport label="Import more tests" variant="secondary" /></div>}
       </section>
 
       <PracticeBank best={best} onOpen={(paper, skill) => setActive({ kind: 'paper', paper, skill })} />
 
       <section className="mt-10">
-        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">Đã làm</h2><Button size="sm" variant="secondary" onClick={() => setLogging(true)}>Ghi điểm đề làm trên giấy</Button></div>
-        {examHistory.length === 0 ? <p className="mt-3 text-muted">Chưa làm đề nào. Làm xong một đề là điểm hiện ở đây.</p> : (
+        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">Finished</h2><Button size="sm" variant="secondary" onClick={() => setLogging(true)}>Add a paper test score</Button></div>
+        {examHistory.length === 0 ? <p className="mt-3 text-muted">No tests yet. Your scores will show here.</p> : (
           <ul className="mt-3 divide-y divide-line border-y border-line">
             {history.map((a) => (
               <li key={a.id} className="flex items-center gap-3 py-2.5">
                 <span className="w-11 shrink-0 text-sm text-muted tabular-nums">{shortDate(a.date)}</span>
-                <span className="min-w-0 flex-1"><span className="block truncate font-medium">{a.examTitle}</span><span className="block text-sm text-muted">{skillLabel(a.skill)}{a.totalCount ? `, đúng ${a.correctCount ?? 0}/${a.totalCount}` : ''}, {a.durationMinutes} phút{a.note ? `, ${a.note}` : ''}</span></span>
+                <span className="min-w-0 flex-1"><span className="block truncate font-medium">{en(a.examTitle)}</span><span className="block text-sm text-muted">{skillLabel(a.skill)}{a.totalCount ? `, ${a.correctCount ?? 0}/${a.totalCount} correct` : ''}, {a.durationMinutes} min{a.note ? `, ${en(a.note)}` : ''}</span></span>
                 <strong className="text-lg tabular-nums">{a.estimatedBand.toFixed(1)}</strong>
-                <button type="button" aria-label={`Xóa lần làm ${a.examTitle}`} onClick={() => { if (window.confirm('Xóa lần làm này?')) deleteExamAttempt(a.id); }} className="grid size-10 place-items-center rounded-lg text-muted hover:bg-pen-soft hover:text-pen"><Trash2 className="size-4" /></button>
+                <button type="button" aria-label={`Delete this result: ${a.examTitle}`} onClick={() => { if (window.confirm('Delete this result?')) deleteExamAttempt(a.id); }} className="grid size-10 place-items-center rounded-lg text-muted hover:bg-pen-soft hover:text-pen"><Trash2 className="size-4" /></button>
               </li>
             ))}
           </ul>
         )}
-        {examHistory.length > 5 && <Button size="sm" variant="quiet" className="mt-2" onClick={() => setAllHistory(!allHistory)}>{allHistory ? 'Thu gọn' : `Xem cả ${examHistory.length} lần`}</Button>}
+        {examHistory.length > 5 && <Button size="sm" variant="quiet" className="mt-2" onClick={() => setAllHistory(!allHistory)}>{allHistory ? 'Show less' : `Show all ${examHistory.length}`}</Button>}
       </section>
 
       {active?.kind === 'pack' && <PackExam key={`${active.test.id}-${active.skill}`} pack={active.pack} test={active.test} skill={active.skill} target={active.target} onClose={() => setActive(null)} />}
@@ -124,30 +125,30 @@ const PracticeBank: React.FC<{ best: Map<string, ExamAttempt>; onOpen: (p: ExamP
     setError('');
     try {
       const paper = await loadExamPaperById(e.id, e.packKey);
-      if (paper) onOpen(paper, skill); else setError('Không tìm thấy đề này.');
+      if (paper) onOpen(paper, skill); else setError('This test was not found.');
     } catch {
-      setError('Chưa tải được đề. Kiểm tra mạng rồi bấm lại.');
+      setError('The test did not load. Check your internet and try again.');
     }
   };
   const field = 'h-11 rounded-lg border-2 border-line bg-surface px-3 text-base focus:border-brand focus:outline-none';
   return (
     <section className="mt-10">
-      <h2 className="text-xl font-bold">Đề luyện ngắn</h2>
-      <p className="mt-1 max-w-prose text-muted">Đề soạn theo dạng IELTS, ngắn hơn đề thật. Hợp để luyện từng dạng câu, còn đo band thì làm đề Cambridge.</p>
-      <div className="mt-4 flex gap-1 overflow-x-auto" role="group" aria-label="Kỹ năng">{SKILLS.map((s) => <Button key={s} size="sm" variant={s === skill ? 'primary' : 'secondary'} aria-pressed={s === skill} onClick={() => { setSkill(s); setCount(8); }}>{skillLabel(s)}</Button>)}</div>
+      <h2 className="text-xl font-bold">Short practice tests</h2>
+      <p className="mt-1 max-w-prose text-muted">IELTS-style tests, shorter than the real ones. Use them to practise question types. Use Cambridge tests to check your band.</p>
+      <div className="mt-4 flex gap-1 overflow-x-auto" role="group" aria-label="Skill">{SKILLS.map((s) => <Button key={s} size="sm" variant={s === skill ? 'primary' : 'secondary'} aria-pressed={s === skill} onClick={() => { setSkill(s); setCount(8); }}>{skillLabel(s)}</Button>)}</div>
       <div className="mt-3 flex flex-wrap gap-2">
-        <select aria-label="Trình độ" value={tier} disabled={!!q} onChange={(e) => { setTier(Number(e.target.value) as ExamTier); setCount(8); }} className={field}>{([1, 2, 3, 4] as const).map((t) => <option key={t} value={t}>{LEVELS[t]}</option>)}</select>
-        <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); setCount(8); }} placeholder="Tìm theo chủ đề" aria-label="Tìm đề theo chủ đề" className={`${field} min-w-0 flex-1`} />
+        <select aria-label="Level" value={tier} disabled={!!q} onChange={(e) => { setTier(Number(e.target.value) as ExamTier); setCount(8); }} className={field}>{([1, 2, 3, 4] as const).map((t) => <option key={t} value={t}>{LEVELS[t]}</option>)}</select>
+        <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); setCount(8); }} placeholder="Search by topic" aria-label="Search tests by topic" className={`${field} min-w-0 flex-1`} />
       </div>
       {error && <p className="mt-2 text-pen">{error}</p>}
-      {list.length === 0 ? <p className="mt-4 text-muted">Không có đề {skillLabel(skill).toLowerCase()} nào khớp. Thử trình độ khác.</p> : (
+      {list.length === 0 ? <p className="mt-4 text-muted">No {skillLabel(skill).toLowerCase()} tests found. Try another level.</p> : (
         <ul className="mt-3 divide-y divide-line rounded-xl border border-line bg-surface">
           {list.slice(0, count).map((e) => { const b = best.get(e.id); return (
-            <li key={e.id}><button type="button" onClick={() => void open(e)} className="flex min-h-15 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-brand-soft sm:px-5"><span className="min-w-0 flex-1"><span className="block font-medium">{examTitle(e.title)}</span><span className="block text-sm text-muted">{e.topic}</span></span>{b && <span className="rounded bg-ok-soft px-2 py-0.5 font-semibold text-ok tabular-nums">{b.estimatedBand.toFixed(1)}</span>}</button></li>
+            <li key={e.id}><button type="button" onClick={() => void open(e)} className="flex min-h-15 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-brand-soft sm:px-5"><span className="min-w-0 flex-1"><span className="block font-medium">{en(examTitle(e.title))}</span><span className="block text-sm text-muted">{en(e.topic)}</span></span>{b && <span className="rounded bg-ok-soft px-2 py-0.5 font-semibold text-ok tabular-nums">{b.estimatedBand.toFixed(1)}</span>}</button></li>
           ); })}
         </ul>
       )}
-      {count < list.length && <Button size="sm" variant="quiet" className="mt-2" onClick={() => setCount(count + 12)}>Xem thêm {list.length - count} đề</Button>}
+      {count < list.length && <Button size="sm" variant="quiet" className="mt-2" onClick={() => setCount(count + 12)}>Show {list.length - count} more</Button>}
     </section>
   );
 };
@@ -168,14 +169,14 @@ const PaperLog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   };
   const field = 'mt-1 h-11 w-full rounded-lg border-2 border-line bg-surface px-3 text-base focus:border-brand focus:outline-none';
   return (
-    <Dialog title="Ghi điểm đề làm trên giấy" onClose={onClose}>
+    <Dialog title="Add a paper test score" onClose={onClose}>
       <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
-        <label className="font-medium sm:col-span-2">Tên đề<input value={f.title} onChange={set('title')} className={field} /></label>
-        <label className="font-medium">Kỹ năng<select value={f.skill} onChange={set('skill')} className={field}>{SKILLS.map((s) => <option key={s} value={s}>{skillLabel(s)}</option>)}</select></label>
-        <label className="font-medium">Số phút<input type="number" min={1} value={f.minutes} onChange={set('minutes')} className={field} /></label>
-        {counted ? <><label className="font-medium">Số câu đúng<input type="number" min={0} value={f.correct} onChange={set('correct')} className={field} /></label><label className="font-medium">Tổng số câu<input type="number" min={1} value={f.total} onChange={set('total')} className={field} /></label></>
+        <label className="font-medium sm:col-span-2">Test name<input value={f.title} onChange={set('title')} className={field} /></label>
+        <label className="font-medium">Skill<select value={f.skill} onChange={set('skill')} className={field}>{SKILLS.map((s) => <option key={s} value={s}>{skillLabel(s)}</option>)}</select></label>
+        <label className="font-medium">Minutes<input type="number" min={1} value={f.minutes} onChange={set('minutes')} className={field} /></label>
+        {counted ? <><label className="font-medium">Correct answers<input type="number" min={0} value={f.correct} onChange={set('correct')} className={field} /></label><label className="font-medium">Total questions<input type="number" min={1} value={f.total} onChange={set('total')} className={field} /></label></>
           : <label className="font-medium">Band<input type="number" min={1} max={9} step={0.5} value={f.band} onChange={set('band')} className={field} /></label>}
-        <div className="flex justify-end gap-2 sm:col-span-2"><Button variant="secondary" onClick={onClose}>Thôi</Button><Button type="submit" disabled={!valid}>Lưu điểm</Button></div>
+        <div className="flex justify-end gap-2 sm:col-span-2"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit" disabled={!valid}>Save score</Button></div>
       </form>
     </Dialog>
   );

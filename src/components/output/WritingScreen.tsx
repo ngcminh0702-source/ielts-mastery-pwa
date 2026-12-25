@@ -66,7 +66,7 @@ export const WritingScreen: React.FC<Props> = ({ id, title, parts, short, minute
       setMarks((m) => ({ ...m, [at]: { mark: result, text: sent } }));
       fixesToLog(result, 'Writing', `${title}${parts.length > 1 ? `, Task ${at + 1}` : ''}`).forEach(addErrorLog);
     } catch (err) {
-      setErrors((e) => ({ ...e, [at]: err instanceof Error ? err.message : 'Chưa chấm được. Bài vẫn còn nguyên, bấm lại sau.' }));
+      setErrors((e) => ({ ...e, [at]: err instanceof Error ? err.message : 'Not marked yet. Your text is safe, try again later.' }));
     } finally {
       setBusy(false);
     }
@@ -88,49 +88,49 @@ export const WritingScreen: React.FC<Props> = ({ id, title, parts, short, minute
   const hasKey = settings.geminiApiKey.trim() !== '';
 
   return (
-    <ExamShell title={title} onClose={onClose} clock={phase !== 'write' ? undefined : sec > limit ? `Quá ${formatClock(sec - limit)}` : formatClock(limit - sec)} clockAlert={sec > limit}>
+    <ExamShell title={title} onClose={onClose} clock={phase !== 'write' ? undefined : sec > limit ? `Over ${formatClock(sec - limit)}` : formatClock(limit - sec)} clockAlert={sec > limit}>
       <main className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-4 sm:py-8">
         <div className="mx-auto max-w-3xl">
           {parts.length > 1 && <div className="mb-3 flex gap-1">{parts.map((_, i) => <Button key={i} size="sm" variant={i === index ? 'primary' : 'secondary'} onClick={() => setIndex(i)}>Task {i + 1}</Button>)}</div>}
           <section className="rounded-xl border border-line bg-surface p-4 sm:p-6">
-            <p className="text-sm text-muted">{short ? 'Hôm nay ít giờ: viết mở bài và một đoạn thân là đủ' : `${rule.label}, ít nhất ${need} từ`}</p>
+            <p className="text-sm text-muted">{short ? 'Short day: write the introduction and one body paragraph' : `${rule.label}, at least ${need} words`}</p>
             <h2 className="mt-1 max-w-prose text-lg font-semibold leading-relaxed">{part.prompt}</h2>
             {part.data && <TaskFigure data={part.data} />}
             {!mock && part.guide && (
               <details className="mt-4 rounded-lg bg-brand-soft px-4 py-3" open={!text}>
-                <summary className="cursor-pointer font-semibold">Gợi ý trước khi viết</summary>
+                <summary className="cursor-pointer font-semibold">Tips before you write</summary>
                 <ul className="mt-2 list-disc space-y-1 pl-5">{part.guide.map((g) => <li key={g}>{g}</li>)}</ul>
-                {part.phrases && <p className="mt-3"><span className="font-semibold">Cụm từ nên dùng:</span> {part.phrases.join('; ')}</p>}
+                {part.phrases && <p className="mt-3"><span className="font-semibold">Useful phrases:</span> {part.phrases.join('; ')}</p>}
               </details>
             )}
             {!mock && learned.length > 0 && (
-              <p className="mt-3 leading-relaxed"><span className="font-semibold">Vừa học, thử dùng ít nhất một cụm:</span> {learned.map((p, i) => { const used = gapOf(text, p) !== null; return <React.Fragment key={p}>{i > 0 && ', '}<span className={used ? 'font-semibold text-ok' : ''}>{p}{used && ' (đã dùng)'}</span></React.Fragment>; })}</p>
+              <p className="mt-3 leading-relaxed"><span className="font-semibold">Try to use one of your new phrases:</span> {learned.map((p, i) => { const used = gapOf(text, p) !== null; return <React.Fragment key={p}>{i > 0 && ', '}<span className={used ? 'font-semibold text-ok' : ''}>{p}{used && ' (used)'}</span></React.Fragment>; })}</p>
             )}
-            <textarea value={text} readOnly={busy || phase === 'done'} onChange={(e) => setTexts((t) => t.map((x, i) => (i === index ? e.target.value : x)))} rows={part.kind === 'sentences' ? 8 : 14} lang="en" spellCheck={!mock} aria-label="Bài viết của bạn" placeholder="Viết bằng tiếng Anh ở đây" className="mt-4 w-full rounded-lg border-2 border-line bg-surface p-3 text-base leading-relaxed focus:border-brand focus:outline-none" />
-            <p className="mt-1 text-sm tabular-nums"><span className={words >= need ? 'text-ok' : 'text-muted'}>{words}/{need} từ</span>{text && !saveFailed && <span className="text-muted">, đã tự lưu</span>}</p>
+            <textarea value={text} readOnly={busy || phase === 'done'} onChange={(e) => setTexts((t) => t.map((x, i) => (i === index ? e.target.value : x)))} rows={part.kind === 'sentences' ? 8 : 14} lang="en" spellCheck={!mock} aria-label="Your writing" placeholder="Write here in English" className="mt-4 w-full rounded-lg border-2 border-line bg-surface p-3 text-base leading-relaxed focus:border-brand focus:outline-none" />
+            <p className="mt-1 text-sm tabular-nums"><span className={words >= need ? 'text-ok' : 'text-muted'}>{words}/{need} words</span>{text && !saveFailed && <span className="text-muted">, saved</span>}</p>
             {saveFailed && <p role="alert" className="mt-1 text-sm text-pen">Trình duyệt hết chỗ nên bài chưa được lưu. Hãy chép bài ra chỗ khác trước khi đóng.</p>}
-            {phase === 'write' && <Button size="lg" className="mt-4" disabled={!enough} onClick={() => setPhase('check')}>Viết xong, xem lại bài</Button>}
-            {phase === 'write' && parts.length > 1 && !enough && <p className="mt-2 text-sm text-muted">Viết cả hai Task rồi mới nộp.</p>}
+            {phase === 'write' && <Button size="lg" className="mt-4" disabled={!enough} onClick={() => setPhase('check')}>Finished, review it</Button>}
+            {phase === 'write' && parts.length > 1 && !enough && <p className="mt-2 text-sm text-muted">Write both tasks before you finish.</p>}
           </section>
 
           {phase !== 'write' && (
             <>
               {hasKey ? (
                 <div className="mt-4 rounded-lg border border-line bg-surface p-4">
-                  <Button disabled={busy || phase === 'done' || words < 20 || current?.text === text} onClick={mark}>{busy ? 'Đang chấm…' : current?.text === text ? 'Đã chấm' : parts.length > 1 ? `Nhờ AI chấm Task ${index + 1}` : 'Nhờ AI chấm'}</Button>
+                  <Button disabled={busy || phase === 'done' || words < 20 || current?.text === text} onClick={mark}>{busy ? 'Marking…' : current?.text === text ? 'Marked' : parts.length > 1 ? `Mark Task ${index + 1} with AI` : 'Mark with AI'}</Button>
                   <p className="mt-2 text-sm text-muted">Bài viết được gửi tới Google Gemini để chấm.</p>
                   {errors[index] && <p role="alert" className="mt-2 text-pen">{errors[index]}</p>}
                 </div>
-              ) : <p className="mt-4 text-sm text-muted">Muốn AI chấm thì nhập Gemini API key trong Cài đặt. Không có vẫn tự chấm được ở dưới.</p>}
+              ) : <p className="mt-4 text-sm text-muted">Muốn AI chấm thì nhập Gemini API key trong Settings. Không có vẫn tự chấm được ở dưới.</p>}
               {current && <MarkCard mark={current.mark} repeated={repeatedErrors(errorLogs, 'Writing')} />}
               {part.sample && (
-                <details className="mt-4 rounded-lg border border-line bg-surface p-4"><summary className="cursor-pointer font-semibold">Xem bài mẫu</summary><p className="mt-3 max-w-prose whitespace-pre-line leading-relaxed" lang="en">{part.sample}</p></details>
+                <details className="mt-4 rounded-lg border border-line bg-surface p-4"><summary className="cursor-pointer font-semibold">Show a sample answer</summary><p className="mt-3 max-w-prose whitespace-pre-line leading-relaxed" lang="en">{part.sample}</p></details>
               )}
               {aiBand === null && phase !== 'done' && <SelfCheck items={WRITING_CHECK} picks={picks} onPick={(i, k) => setPicks((p) => ({ ...p, [i]: k }))} />}
               <div className="mt-5 flex flex-wrap items-center gap-3">
-                {phase === 'done' ? <><p className="font-semibold text-ok">Đã lưu buổi viết{saved !== null ? `, band ${saved.toFixed(1)}` : ''}</p><Button onClick={onClose}>Về trang Hôm nay</Button></> : <Button size="lg" disabled={busy || (mock && band === null)} onClick={finish}>Lưu và kết thúc</Button>}
+                {phase === 'done' ? <><p className="font-semibold text-ok">Writing saved{saved !== null ? `, band ${saved.toFixed(1)}` : ''}</p><Button onClick={onClose}>Go to Today</Button></> : <Button size="lg" disabled={busy || (mock && band === null)} onClick={finish}>Save and finish</Button>}
               </div>
-              {phase === 'check' && mock && band === null && <p className="mt-2 text-sm text-muted">Bài thi thử cần có điểm: nhờ AI chấm cả hai Task, hoặc tự chấm đủ bốn mục.</p>}
+              {phase === 'check' && mock && band === null && <p className="mt-2 text-sm text-muted">A mock test needs a score. Ask the AI to mark both tasks, or mark all four lines yourself.</p>}
             </>
           )}
         </div>
