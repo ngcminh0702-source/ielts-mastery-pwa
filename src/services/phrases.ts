@@ -2,17 +2,29 @@ import type { SrsItem } from '../types';
 import { compareDictation, type DictationResult } from './dictation';
 import { FAST_MS } from './srs';
 
-export interface Phrase { week: number; text: string; meaning: string; example: string }
+export interface Phrase { week: number; text: string; meaning: string; example: string; compound?: boolean }
+/** Tuần 1 đến 4 chỉ có từ ghép, từ tuần 5 học thêm cụm từ. */
 export const PHRASE_FIRST_WEEK = 5;
 export const PHRASE_LAST_WEEK = 32;
 export const PHRASES_PER_WEEK = 15;
-export const PHRASES_PER_DAY = 3;
+export const COMPOUNDS_EARLY = 10;
+export const COMPOUNDS_LATER = 5;
+/** Tuần 1 đến 4: 2 từ ghép mỗi ngày. Từ tuần 5: 3 cụm và 1 từ ghép. */
+export const phrasesPerDay = (week: number): number => (week < PHRASE_FIRST_WEEK ? 2 : 4);
 const NOTE = 'Cụm tuần ';
 
 let data: Promise<Phrase[]> | null = null;
 export const loadPhrases = (): Promise<Phrase[]> => {
-  data ??= import('../data/phrases.json').then((m) => Object.entries(m.default as unknown as Record<string, [string, string, string][]>)
-    .flatMap(([week, list]) => list.map(([text, meaning, example]) => ({ week: Number(week), text, meaning, example }))))
+  type Raw = Record<string, [string, string, string][]>;
+  data ??= Promise.all([import('../data/phrases.json'), import('../data/compounds.json')]).then(([p, c]) => {
+    const phrases = p.default as unknown as Raw;
+    return Object.entries(c.default as unknown as Raw).flatMap(([week, compounds]) => {
+      const list = [...(phrases[week] ?? [])];
+      // Cứ 3 cụm xen 1 từ ghép, để ngày nào cũng có cả hai.
+      return compounds.flatMap((x, i) => [...list.slice(i * 3, i * 3 + 3).map((y) => ({ y, compound: false })), { y: x, compound: true }])
+        .map(({ y: [text, meaning, example], compound }) => ({ week: Number(week), text, meaning, example, compound }));
+    });
+  })
     .catch((err) => { data = null; throw err; });
   return data;
 };
@@ -22,8 +34,11 @@ export const isPhrase = (i: Pick<SrsItem, 'type' | 'structureNote'>): boolean =>
 export const phraseCard = (p: Phrase) => ({ type: 'phrasal' as const, front: p.text, back: p.meaning, example: p.example, structureNote: `${NOTE}${p.week}` });
 
 /** Số cụm mới còn học được tính đến tuần này. */
-export const phrasesLeft = (week: number, known: number): number =>
-  Math.max(0, (Math.min(week, PHRASE_LAST_WEEK) - PHRASE_FIRST_WEEK + 1) * PHRASES_PER_WEEK - known);
+export const phrasesLeft = (week: number, known: number): number => {
+  const w = Math.min(week, PHRASE_LAST_WEEK);
+  const later = Math.max(0, w - PHRASE_FIRST_WEEK + 1);
+  return Math.max(0, (w - later) * COMPOUNDS_EARLY + later * (PHRASES_PER_WEEK + COMPOUNDS_LATER) - known);
+};
 
 /** Cụm của tuần này trước, thiếu thì lấy cụm còn sót của tuần gần nhất. */
 export function pickPhrases(list: Phrase[], week: number, items: SrsItem[], count: number): Phrase[] {

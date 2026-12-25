@@ -7,7 +7,7 @@ import { clipQueue, takeClips, trackName, type ClipProgress, type ClipRef } from
 import { findSpeaking, findWriting, type OutputBank } from './outputTasks';
 import type { ExamPack, ListeningPack } from './packTypes';
 import type { StudyDay, TaskId } from './studyLog';
-import { isPhrase, phrasesLeft, PHRASES_PER_DAY } from './phrases';
+import { isPhrase, phrasesLeft, phrasesPerDay } from './phrases';
 import { buildToday, clipGoal, NEW_WORDS, planDay, type TodayTask } from './today';
 import { dayInWeek, getDayKind, minutesForWeek, mockSkill, outputSlot, weekOf, type DayKind, type StudyMinutes } from './weekPlan';
 
@@ -85,7 +85,7 @@ export function planDays(ctx: PlanContext, from: number, to: number): DayPlan[] 
     const focus = plan.focus && !past ? focusExam(ctx.exams, history as ExamAttempt[], weak?.skill ?? (lesson % 2 ? 'Listening' : 'Reading'), weak?.type) : null;
     const newWords = deckLeft === undefined ? undefined : Math.min(deckLeft, NEW_WORDS[minutes]);
     if (deckLeft !== undefined && !past && kind !== 'rest') deckLeft -= newWords ?? 0;
-    const newPhrases = past || kind === 'rest' ? 0 : Math.min(PHRASES_PER_DAY, phrasesLeft(weekOf(lesson), phrases));
+    const newPhrases = past || kind === 'rest' ? 0 : Math.min(phrasesPerDay(weekOf(lesson)), phrasesLeft(weekOf(lesson), phrases));
     phrases += newPhrases;
 
     if (lesson >= from) {

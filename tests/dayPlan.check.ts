@@ -45,10 +45,10 @@ function common(days: DayPlan[]) {
   }
 }
 describe('kế hoạch 252 ngày', () => {
-  it('cụm từ: học hết đúng 420 cụm trong tuần 5 đến 32, không ngày nào quá 3 cụm', () => {
+  it('cụm từ: học hết 600 cụm và từ ghép trong tuần 1 đến 32, tuần 1 đến 4 mỗi ngày tối đa 2, sau đó tối đa 4', () => {
     const n = planDays(ctx([]), 1, 252).map((d) => [Math.ceil(d.lesson / 7), Number(/(\d+) cụm từ/.exec(d.tasks[0]?.title ?? '')?.[1] ?? 0)]);
-    expect(n.reduce((a, [, x]) => a + x, 0)).toBe(420);
-    for (const [w, x] of n) { expect(x).toBeLessThanOrEqual(3); if (x) { expect(w).toBeGreaterThan(4); expect(w).toBeLessThan(33); } }
+    expect(n.reduce((a, [, x]) => a + x, 0)).toBe(600);
+    for (const [w, x] of n) { expect(x).toBeLessThanOrEqual(w < 5 ? 2 : 4); if (x) expect(w).toBeLessThan(33); }
   });
   it('chưa nhập gói nào: vẫn đủ tên, việc cần gói thì chỉ chỗ nhập', () => {
     const days = planDays(ctx([]), 1, 252);

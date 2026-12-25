@@ -4,7 +4,7 @@ import { useApp } from '../context/AppContext';
 import { buildChoices, COMMON_WORDS, loadDeck, pickNewWords, type DeckEntry } from '../services/deck';
 import { normalizeWord } from '../services/dictation';
 import { useListeningPacks } from '../services/packStore';
-import { canReverse, isPhrase, learnedWords, loadPhrases, phraseCard, PHRASES_PER_DAY, pickPhrases, reverseQuota, type Phrase } from '../services/phrases';
+import { canReverse, isPhrase, learnedWords, loadPhrases, phraseCard, phrasesPerDay, pickPhrases, reverseQuota, type Phrase } from '../services/phrases';
 import { speak } from '../services/speech';
 import { addDaysISO, FAST_MS, getTodayISO, isDueToday, SRS_INTERVALS, type SrsGrade } from '../services/srs';
 import { addToLog, markTask, useStudyLog } from '../services/studyLog';
@@ -13,6 +13,7 @@ import { weekOf } from '../services/weekPlan';
 import type { SrsItem, SrsType } from '../types';
 import type { NavTab } from '../App';
 import { Button, Card, Meter } from './ui';
+import { CompoundNote } from './vocab/CompoundNote';
 import { PhraseIntro, RecallCard } from './vocab/RecallCard';
 import { WordQuiz, type QuizWord } from './vocab/WordQuiz';
 
@@ -38,7 +39,7 @@ export const VocabView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
   const due = useMemo(() => srsItems.filter(isDueToday), [srsItems]);
   const newLeft = day?.busy ? 0 : Math.max(0, NEW_WORDS[settings.dailyMinutes] - (day?.wordsNew ?? 0));
   const week = weekOf(lessonForToday(progress.currentLessonDay || 1, day));
-  const newPhrases = useMemo(() => pickPhrases(phrases, week, srsItems, day?.busy ? 0 : PHRASES_PER_DAY - (day?.phrasesNew ?? 0)), [phrases, week, srsItems, day]);
+  const newPhrases = useMemo(() => pickPhrases(phrases, week, srsItems, day?.busy ? 0 : phrasesPerDay(week) - (day?.phrasesNew ?? 0)), [phrases, week, srsItems, day]);
   const phrasesKnown = srsItems.filter(isPhrase).length;
   const deckKnown = useMemo(() => { const f = new Set(srsItems.map((i) => i.front.toLowerCase())); return { common: deck.slice(0, COMMON_WORDS).filter((d) => f.has(d.w)).length, more: deck.slice(COMMON_WORDS).filter((d) => f.has(d.w)).length }; }, [deck, srsItems]);
   const fast = srsItems.filter((i) => i.lastMs !== undefined && i.lastMs <= FAST_MS).length;
@@ -78,6 +79,7 @@ export const VocabView: React.FC<{ onNavigate: (tab: NavTab) => void }> = ({ onN
         <div><dt className="text-sm text-muted">Phản xạ dưới 3 giây</dt><dd className="mt-1 text-2xl font-bold tabular-nums">{fast}<span className="text-base font-medium text-muted"> từ</span></dd></div>
         {phrases.length > 0 && (phrasesKnown > 0 || newPhrases.length > 0) && <div><dt className="text-sm text-muted">Cụm từ</dt><dd className="mt-1 text-2xl font-bold tabular-nums">{phrasesKnown}<span className="text-base font-medium text-muted"> / {phrases.length}</span></dd><Meter value={(phrasesKnown / phrases.length) * 100} label="Đã học trong bộ cụm từ" className="mt-2" /></div>}
       </dl>
+      <CompoundNote />
       <CardList />
       <p className="mt-8 text-sm text-muted">Danh sách từ: New General Service List 1.2 và New Academic Word List 1.2 (Browne, Culligan & Phillips), giấy phép CC BY-SA 4.0. Nghĩa và câu ví dụ do web này soạn, dùng cùng giấy phép.</p>
     </div>
